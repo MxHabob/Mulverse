@@ -1,6 +1,7 @@
 import {
   signApprovalCertificate,
   verifyApprovalCertificate,
+  verifyV3OrderToken,
 } from "#lib/server/order-signing.js";
 
 export type TelegramOrdersConfig = {
@@ -18,6 +19,8 @@ export type TelegramOrderNotification = {
   quantity: number;
   totalFormatted: string;
   currency: string;
+  landedCostYer?: number;
+  netProfitYer?: number;
   warrantyDays?: number;
   walletLabel?: string;
   orderUrl: string;
@@ -53,8 +56,12 @@ export type TelegramWebhookUpdate = {
 const SUPPLIER_NAME_BY_CODE: Readonly<Record<string, string>> = {
   "mulverse-RE": "@Rainnystorebot",
   "mulverse-HP": "@PremiKeyBot",
+  "mulverse-CO3": "Canboso #3",
   "mulverse-NL": "@Novasubglo_bot",
+  "mulverse-SD": "Sajid Official",
   "mulverse-ST": "@storeBatmanBot",
+  "mulverse-SY": "Scoopy",
+  "mulverse-PD": "Pai World",
   "mulverse-PR": "@ProdSellerBot",
   "mulverse-AS": "@aitoolify_bot",
 };
@@ -167,6 +174,9 @@ export async function sendOrderToTelegramAdmin(
     adminSupplier ? `🏷 <b>المزود:</b> ${escapeHtml(adminSupplier)}` : null,
     `🔢 <b>الكمية:</b> ${order.quantity}`,
     `💰 <b>الإجمالي:</b> <b>${escapeHtml(order.totalFormatted)}</b>`,
+    order.landedCostYer !== undefined && order.netProfitYer !== undefined
+      ? `📊 <b>التكلفة / صافي الربح:</b> ${order.landedCostYer.toLocaleString("en-US")} ر.ي / <b>+${order.netProfitYer.toLocaleString("en-US")} ر.ي</b>`
+      : null,
     `🛡 <b>الضمان:</b> ${warrantyDays > 0 ? `${warrantyDays} يوم` : "بدون ضمان"}`,
     order.walletLabel
       ? `🏦 <b>المحفظة:</b> ${escapeHtml(order.walletLabel)}`
@@ -252,7 +262,10 @@ function formatCardLinesAsHtml(
         /#([A-Z0-9-]{6,})/g,
         "#<code>$1</code>",
       );
-      // Bold Arabic field labels (e.g. "📦 المنتج: ...")
+      // Bold Arabic/label prefixes only (skip URL schemes like https:)
+      if (/^https?:/i.test(line.trim())) {
+        return withCopyableId;
+      }
       return withCopyableId.replace(/^([^:]{2,26}:)/, "<b>$1</b>");
     })
     .join("\n");
@@ -296,25 +309,30 @@ export async function handleTelegramWebhookUpdate(
 
       let certParam: string | null = arg;
       let orderIdHint: string | undefined;
+      let orderDigestHint: string | undefined;
+      let tamperedUrl = false;
       try {
         if (arg.includes("http")) {
           const parsedUrl = new URL(arg);
           certParam = parsedUrl.searchParams.get("cert");
           const kParam = parsedUrl.searchParams.get("k");
-          if (kParam?.includes(".")) {
-            const decoded = Buffer.from(
-              kParam.slice(0, kParam.lastIndexOf(".")),
-              "base64url",
-            ).toString("utf8");
-            const parts = decoded.split("|");
-            if (parts[0] === "v3") orderIdHint = parts[1];
+          if (kParam) {
+            const verifiedK = verifyV3OrderToken(kParam, env);
+            if (!verifiedK) {
+              tamperedUrl = true;
+            } else {
+              orderIdHint = verifiedK.orderId;
+              orderDigestHint = verifiedK.orderDigest;
+            }
           }
         }
       } catch {
         // treat arg as raw cert token
       }
 
-      const cert = verifyApprovalCertificate(certParam, orderIdHint, env);
+      const cert = tamperedUrl
+        ? null
+        : verifyApprovalCertificate(certParam, orderIdHint, env, orderDigestHint);
       const replyText = cert
         ? `✅ شهادة اعتماد صالحة\nرقم الطلب: #${cert.orderId}\nالحالة: ${cert.status}\nتاريخ الاعتماد: ${formatUtcDate(cert.approvedAt)}${
             cert.warrantyEndsAt
@@ -365,6 +383,20 @@ export async function handleTelegramWebhookUpdate(
       return { handled: true, action: "already_approved" };
     }
 
+    const baseOrderUrl = extractOrderUrlFromMessage(
+      currentText,
+      cb.message.entities,
+    );
+    let orderDigest: string | undefined;
+    if (baseOrderUrl) {
+      try {
+        const kParam = new URL(baseOrderUrl).searchParams.get("k");
+        orderDigest = verifyV3OrderToken(kParam, env)?.orderDigest;
+      } catch {
+        // ignore URL parse error
+      }
+    }
+
     const warrantyDays = Math.max(0, Number.parseInt(extra ?? "0", 10) || 0);
     const warrantyEndsAt =
       warrantyDays > 0 ? nowSec + warrantyDays * 86_400 : undefined;
@@ -375,13 +407,9 @@ export async function handleTelegramWebhookUpdate(
         approvedAt: nowSec,
         warrantyEndsAt,
         adminTag,
+        orderDigest,
       },
       env,
-    );
-
-    const baseOrderUrl = extractOrderUrlFromMessage(
-      currentText,
-      cb.message.entities,
     );
     const updatedBody = [
       formatCardLinesAsHtml(currentText, "✅ معتمد ومفعّل", baseOrderUrl),
@@ -442,9 +470,15 @@ export async function handleTelegramWebhookUpdate(
       currentText,
       cb.message.entities,
     );
+    const countMatch = currentText.match(/استبدالات الضمان:\s*(\d+)/);
+    const nextCount = (countMatch ? Number.parseInt(countMatch[1], 10) : 0) + 1;
+    const strippedText = currentText
+      .split("\n")
+      .filter((line) => !line.startsWith("🔄"))
+      .join("\n");
     const updatedBody = [
-      formatCardLinesAsHtml(currentText, undefined, baseOrderUrl),
-      `🔄 <b>استبدال ضمان:</b> ${formatUtcDate(nowSec)} بواسطة ${escapeHtml(adminTag)}${
+      formatCardLinesAsHtml(strippedText, undefined, baseOrderUrl),
+      `🔄 <b>استبدالات الضمان:</b> ${nextCount} (آخرها ${formatUtcDate(nowSec)} بواسطة ${escapeHtml(adminTag)})${
         isExpired ? " ⚠️ (بعد انتهاء الضمان)" : ""
       }`,
     ].join("\n");
@@ -478,6 +512,24 @@ export async function handleTelegramWebhookUpdate(
   }
 
   if (action === "reject" || action === "ignore" || action === "refund") {
+    const isAlreadyApproved = currentText.includes("✅ معتمد ومفعّل");
+    const isAlreadyRefunded = currentText.includes("💸 مسترجع");
+    if ((action === "reject" || action === "ignore") && (isAlreadyApproved || isAlreadyRefunded)) {
+      await callTelegramApi(cfg.botToken, "answerCallbackQuery", {
+        callback_query_id: cb.id,
+        text: "لا يمكن رفض أو تجاهل طلب معتمد مسبقاً.",
+        show_alert: true,
+      });
+      return { handled: true, action: "invalid_transition" };
+    }
+    if (action === "refund" && isAlreadyRefunded) {
+      await callTelegramApi(cfg.botToken, "answerCallbackQuery", {
+        callback_query_id: cb.id,
+        text: "تم تسجيل الاسترجاع مسبقاً.",
+      });
+      return { handled: true, action: "already_refunded" };
+    }
+
     const header =
       action === "reject"
         ? "❌ مرفوض"

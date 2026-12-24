@@ -433,7 +433,7 @@ async function openWhatsappOrder(): Promise<void> {
     const walletLabel = selectedMethod
       ? getText(selectedMethod.name, "ar")
       : undefined;
-    const dedupeKey = `mv_order_sent:${app.slug}:${currencySubscription.id}:${quantityState}:${curVal}:${selectedMethod?.id ?? ""}`;
+    const dedupeKey = `mv_order_sent:${app.slug}:${currencySubscription.id}:${quantityState}:${curVal}`;
     let alreadyDispatched = false;
     let cachedUrl: string | null = null;
     let cachedOrderId: string | null = null;
@@ -467,7 +467,6 @@ async function openWhatsappOrder(): Promise<void> {
           currency: curVal,
           dispatch: true,
           walletLabel,
-          orderId: signedOrderId ?? undefined,
         })
         .catch(() => null);
       if (signed?.url) {

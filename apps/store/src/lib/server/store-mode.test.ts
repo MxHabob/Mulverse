@@ -161,93 +161,89 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(isAllowedReadOnlySupplierPath("scoopy", "/orders"), false);
   });
 
-  it("applies unified markup with monotonic min-profit floor and launch discount across all price points", () => {
+  it("applies progressive hybrid pricing with landed cost, floor, cap, and non-eroding launch compare-at", () => {
     const cfg = resolveLivePricingConfig({
       MULVERSE_USD_TO_YER_RATE: "590",
-      MULVERSE_DISPLAY_USD_TO_YER_RATE: "535",
+      MULVERSE_DISPLAY_USD_TO_YER_RATE: "590",
       MULVERSE_SAR_TO_YER_RATE: "145",
-      MULVERSE_PROFIT_PERCENT: "40",
-      MULVERSE_MIN_PROFIT_YER: "150",
-      MULVERSE_LAUNCH_DISCOUNT_PERCENT: "25",
+      MULVERSE_OP_FEE_PERCENT: "3",
+      MULVERSE_OP_FEE_FIXED_YER: "0",
+      MULVERSE_PROFIT_SCALE: "1",
+      MULVERSE_MIN_PROFIT_YER: "300",
+      MULVERSE_MAX_PROFIT_YER: "9000",
+      MULVERSE_LAUNCH_DISCOUNT_PERCENT: "15",
     });
 
     assert.equal(cfg.usdToYer, 590);
-    assert.equal(cfg.displayUsdToYer, 535);
+    assert.equal(cfg.displayUsdToYer, 590);
     assert.equal(cfg.sarToYer, 145);
-    assert.equal(cfg.profitPercent, 40);
-    assert.equal(cfg.minNetProfitYer, 150);
-    assert.equal(cfg.launchDiscountPercent, 25);
+    assert.equal(cfg.opFeePercent, 3);
+    assert.equal(cfg.minNetProfitYer, 300);
+    assert.equal(cfg.maxNetProfitYer, 9000);
+    assert.equal(cfg.launchDiscountPercent, 15);
 
-    // 1. Very low-cost item ($0.20 = 118 YER at 590): +40% = 165.2 YER, but minNetProfitYer (150) -> 268 YER -> 300 YER
+    // 1. Small item ($0.50 = 295 YER base, ~304 YER landed): protected by 300 YER min profit floor -> 650 YER sell
     const tiny = computeLiveOfferQuote({
-      wholesaleCost: 0.2,
+      wholesaleCost: 0.5,
       wholesaleCurrency: "USD",
       config: cfg,
     });
     assert.equal(tiny.pricingTier, "min-profit-floor");
-    assert.equal(tiny.officialMarkupPercent, 40);
-    assert.equal(tiny.officialPriceYer, 300);
-    assert.equal(tiny.sellPriceYer, 300);
-    assert.equal(tiny.discountApplied, false);
+    assert.ok(tiny.netProfitYer >= 300);
+    assert.ok(tiny.sellPriceYer >= tiny.minFloorYer);
+    assert.ok(tiny.officialPriceYer > tiny.sellPriceYer);
 
-    // 2. Previously "micro" boundary ($1.95 vs $2.05): monotonic ordering, no cliff inversion!
-    const belowTwo = computeLiveOfferQuote({
-      wholesaleCost: 1.95,
-      wholesaleCurrency: "USD",
-      config: cfg,
-    });
-    const aboveTwo = computeLiveOfferQuote({
-      wholesaleCost: 2.05,
-      wholesaleCurrency: "USD",
-      config: cfg,
-    });
-    assert.ok(belowTwo.officialPriceYer <= aboveTwo.officialPriceYer);
-    assert.ok(belowTwo.sellPriceYer <= aboveTwo.sellPriceYer);
-    assert.equal(belowTwo.discountApplied, true);
-    assert.equal(aboveTwo.discountApplied, true);
+    // 2. Monotonicity across bracket boundaries ($4.95 vs $5.05, $19.95 vs $20.05): zero cliff inversions!
+    const pairs = [
+      [4.95, 5.05],
+      [19.95, 20.05],
+      [59.95, 60.05],
+    ];
+    for (const [low, high] of pairs) {
+      const qLow = computeLiveOfferQuote({ wholesaleCost: low, wholesaleCurrency: "USD", config: cfg });
+      const qHigh = computeLiveOfferQuote({ wholesaleCost: high, wholesaleCurrency: "USD", config: cfg });
+      assert.ok(qLow.sellPriceYer <= qHigh.sellPriceYer, `Expected ${low} <= ${high}`);
+      assert.ok(qLow.officialPriceYer <= qHigh.officialPriceYer);
+    }
 
-    // 3. Standard item ($10 USDT = 5900 YER wholesale at 590):
-    // +40% = 8260 -> 8300 YER official; -25% = 6225 -> 6250 YER sell
-    // Display USD uses displayUsdToYer (535): 6250 / 535 = 11.682 -> 11.70 USD (preserving YER value at 535!)
-    const std = computeLiveOfferQuote({
+    // 3. Mid-tier item ($10) vs Large item ($100): margin % scales down fairly while cash profit scales up
+    const mid = computeLiveOfferQuote({
       wholesaleCost: 10,
       wholesaleCurrency: "USD",
       config: cfg,
     });
-    assert.equal(std.pricingTier, "standard");
-    assert.equal(std.officialMarkupPercent, 40);
-    assert.equal(std.discountApplied, true);
-    assert.equal(std.baseCostYer, 5900);
-    assert.equal(std.officialPriceYer, 8300);
-    assert.equal(std.sellPriceYer, 6250);
-    assert.equal(std.sellPriceUsd, 11.7);
-    assert.ok(std.sellPriceUsd * cfg.displayUsdToYer >= std.sellPriceYer);
-    assert.equal(std.discountPercent, 25);
-
-    // 4. Zero-loss safety guard: even if MULVERSE_PROFIT_PERCENT=10 with 25% discount, NEVER sells below +5% net profit or minNetProfitYer
-    const lowMarginCfg = resolveLivePricingConfig({
-      MULVERSE_USD_TO_YER_RATE: "590",
-      MULVERSE_DISPLAY_USD_TO_YER_RATE: "535",
-      MULVERSE_SAR_TO_YER_RATE: "145",
-      MULVERSE_PROFIT_PERCENT: "10",
-      MULVERSE_MIN_PROFIT_YER: "150",
-      MULVERSE_LAUNCH_DISCOUNT_PERCENT: "25",
-    });
-    const protectedQuote = computeLiveOfferQuote({
-      wholesaleCost: 10,
+    const large = computeLiveOfferQuote({
+      wholesaleCost: 100,
       wholesaleCurrency: "USD",
-      config: lowMarginCfg,
+      config: cfg,
     });
-    assert.ok(protectedQuote.sellPriceYer >= 5900 * 1.05);
-    assert.ok(protectedQuote.sellPriceYer <= protectedQuote.officialPriceYer);
+    assert.equal(mid.pricingTier, "progressive");
+    assert.equal(large.pricingTier, "progressive");
+    assert.ok(mid.netMarginPercent > large.netMarginPercent);
+    assert.ok(large.netProfitYer > mid.netProfitYer);
+    assert.ok(large.netProfitYer <= 9000);
 
-    // 5. Launch discount disabled (0): all items sell at exact official prices with zero discount
+    // 4. Very large item ($200): profit capped at maxNetProfitYer (9000 YER + rounding) instead of exploding
+    const mega = computeLiveOfferQuote({
+      wholesaleCost: 200,
+      wholesaleCurrency: "USD",
+      config: cfg,
+    });
+    assert.equal(mega.pricingTier, "profit-cap");
+    assert.ok(mega.netProfitYer <= 9050);
+
+    // 5. Unsupported wholesale currency throws instead of silently assuming 1:1 USD
+    assert.throws(() =>
+      computeLiveOfferQuote({
+        wholesaleCost: 100,
+        wholesaleCurrency: "JPY",
+        config: cfg,
+      }),
+    );
+
+    // 6. Launch discount disabled (0): officialPrice === sellPrice, discountApplied === false
     const noLaunchCfg = resolveLivePricingConfig({
       MULVERSE_USD_TO_YER_RATE: "590",
-      MULVERSE_DISPLAY_USD_TO_YER_RATE: "535",
-      MULVERSE_SAR_TO_YER_RATE: "145",
-      MULVERSE_PROFIT_PERCENT: "40",
-      MULVERSE_MIN_PROFIT_YER: "150",
       MULVERSE_LAUNCH_DISCOUNT_PERCENT: "0",
     });
     const noPromo = computeLiveOfferQuote({
@@ -256,8 +252,7 @@ describe("store environment & direct live supplier sync", () => {
       config: noLaunchCfg,
     });
     assert.equal(noPromo.discountApplied, false);
-    assert.equal(noPromo.sellPriceYer, 8300);
-    assert.equal(noPromo.officialPriceYer, 8300);
+    assert.equal(noPromo.sellPriceYer, noPromo.officialPriceYer);
   });
 
   it("detects visitor currency via cookie or Geo-IP with YER as the fallback default", () => {

@@ -991,4 +991,24 @@ describe("popularity sorting, Shahid placement, orbits, and search suggestions",
       true,
     );
   });
+
+  it("binds c1 approval certificates to orderDigest when provided", () => {
+    const env = { MULVERSE_ORDER_SIGNING_SECRET: "test-secret-key-1234567890" };
+    const cert = signApprovalCertificate(
+      {
+        orderId: "MV-261225-ABCD",
+        status: "approved",
+        approvedAt: 1766620000,
+        orderDigest: "digestA123",
+      },
+      env,
+    );
+    assert.ok(
+      verifyApprovalCertificate(cert, "MV-261225-ABCD", env, "digestA123")?.valid,
+    );
+    assert.equal(
+      verifyApprovalCertificate(cert, "MV-261225-ABCD", env, "digestB999"),
+      null,
+    );
+  });
 });

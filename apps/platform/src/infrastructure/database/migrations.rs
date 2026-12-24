@@ -42,6 +42,31 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::roles::Entity);
     ensure_entity!(db, schema, entities::deployments::Entity);
     ensure_entity!(db, schema, entities::deployment_endpoints::Entity);
+    db.execute_unprepared(
+        "DO $$
+         BEGIN
+             IF EXISTS (
+                 SELECT 1
+                 FROM pg_constraint c
+                 JOIN pg_class t ON t.oid = c.conrelid
+                 JOIN pg_namespace n ON n.oid = t.relnamespace
+                 WHERE n.nspname = current_schema()
+                   AND t.relname = 'deployment_endpoints'
+                   AND c.conname = 'fk-deployment_endpoints-deployment_id'
+                   AND c.confrelid <> to_regclass(format('%I.application_deployments', current_schema()))
+             ) THEN
+                 DELETE FROM deployment_endpoints
+                 WHERE deployment_id NOT IN (SELECT id FROM application_deployments);
+                 ALTER TABLE deployment_endpoints
+                     DROP CONSTRAINT \"fk-deployment_endpoints-deployment_id\";
+                 ALTER TABLE deployment_endpoints
+                     ADD CONSTRAINT \"fk-deployment_endpoints-deployment_id\"
+                     FOREIGN KEY (deployment_id)
+                     REFERENCES application_deployments(id);
+             END IF;
+         END $$;",
+    )
+    .await?;
     db.execute_unprepared("ALTER TABLE IF EXISTS orbis_api_keys RENAME TO service_api_keys;")
         .await?;
     let service_api_keys_table = schema
