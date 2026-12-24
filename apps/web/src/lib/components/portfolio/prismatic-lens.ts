@@ -22,15 +22,15 @@ const VERTEX_SHADER = `
     float distFromFlat = max(abs(worldY) - flatHalf, 0.0);
     float signedEdgeY = sign(worldY) * distFromFlat;
 
-    float activeCurve = uCurve * (1.0 + velEase * 1.15);
-    float maxAngle = mix(0.46, 0.74, velEase);
+    float activeCurve = uCurve * (1.0 + velEase * 1.05);
+    float maxAngle = mix(0.42, 0.68, velEase);
     float angle = clamp(signedEdgeY * activeCurve, -maxAngle, maxAngle);
     pos.y += (sin(angle) / activeCurve) - signedEdgeY;
     pos.z += (1.0 - cos(angle)) / activeCurve;
 
-    // Subtle directional lean driven by scroll velocity
+    // Subtle directional lean driven by scroll velocity (bounded for narrow viewports)
     float normLocalY = pos.y / max(uPlaneSize.y, 1.0);
-    pos.z -= clamp(uVelocity, -28.0, 28.0) * normLocalY * 0.65;
+    pos.z -= clamp(uVelocity, -24.0, 24.0) * normLocalY * 0.45;
 
     vAngle = angle;
 
@@ -167,13 +167,6 @@ export function createPrismaticLensScene(
   items: PrismaticCardItem[],
   scroller: HTMLElement | null,
 ): () => void {
-  if (
-    window.matchMedia("(max-width: 811px), (pointer: coarse)").matches
-  ) {
-    canvas.style.display = "none";
-    return () => {};
-  }
-
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -187,12 +180,13 @@ export function createPrismaticLensScene(
     return () => {};
   }
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const maxDpr = window.innerWidth < 812 ? 1.25 : 1.5;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   canvas.style.visibility = "hidden";
 
   const scene = new THREE.Scene();
-  let width = window.innerWidth;
-  let height = window.innerHeight;
+  let width = canvas.clientWidth || window.innerWidth;
+  let height = canvas.clientHeight || window.innerHeight;
 
   const FOV = 45;
   const getCameraDistance = (h: number) =>
@@ -209,7 +203,7 @@ export function createPrismaticLensScene(
   );
   camera.position.z = initialCameraDistance;
 
-  const geometry = new THREE.PlaneGeometry(1, 1, 24, 24);
+  const geometry = new THREE.PlaneGeometry(1, 1, 16, 16);
   const loader = new THREE.TextureLoader();
   const textures: THREE.Texture[] = [];
   const entries: CardMeshEntry[] = [];
@@ -306,6 +300,13 @@ export function createPrismaticLensScene(
     });
   }
 
+  const pendingTextureQueue: Array<{
+    entry: CardMeshEntry;
+    texture: THREE.Texture;
+    imgW: number;
+    imgH: number;
+  }> = [];
+
   const startTextureLoads = () => {
     if (texturesStarted || destroyed) return;
     texturesStarted = true;
@@ -331,12 +332,12 @@ export function createPrismaticLensScene(
               height?: number;
             }
           | undefined;
-        entry.material.uniforms.uTexture.value = texture;
-        entry.material.uniforms.uImageSize.value.set(
-          img?.naturalWidth || img?.width || 1200,
-          img?.naturalHeight || img?.height || 800,
-        );
-        entry.material.uniforms.uHasTexture.value = 1;
+        pendingTextureQueue.push({
+          entry,
+          texture,
+          imgW: img?.naturalWidth || img?.width || 1200,
+          imgH: img?.naturalHeight || img?.height || 800,
+        });
         scheduleFrame();
       });
     }
@@ -357,6 +358,18 @@ export function createPrismaticLensScene(
       lastFrameTime = now;
       renderer.clear();
       return;
+    }
+
+    // Upload at most 1 texture per frame to prevent GPU/main-thread micro-freezes
+    const nextUpload = pendingTextureQueue.shift();
+    if (nextUpload) {
+      renderer.initTexture(nextUpload.texture);
+      nextUpload.entry.material.uniforms.uTexture.value = nextUpload.texture;
+      nextUpload.entry.material.uniforms.uImageSize.value.set(
+        nextUpload.imgW,
+        nextUpload.imgH,
+      );
+      nextUpload.entry.material.uniforms.uHasTexture.value = 1;
     }
 
     const dtMs = Math.max(4, Math.min(48, now - lastFrameTime));
@@ -460,8 +473,8 @@ export function createPrismaticLensScene(
       }
     }
 
-    // Keep animating while velocity or 3D hover states are settling
-    if (needsMoreFrames) {
+    // Keep animating while velocity, texture uploads, or 3D hover states are settling
+    if (needsMoreFrames || pendingTextureQueue.length > 0) {
       scheduleFrame();
     }
   };

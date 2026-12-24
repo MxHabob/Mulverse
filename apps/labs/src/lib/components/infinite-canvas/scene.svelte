@@ -118,6 +118,7 @@ let {
 const { camera, renderer, scene } = useThrelte();
 const orbGeometry = new THREE.PlaneGeometry(2.6, 2.6);
 const backdrop = createSpaceBackdrop(900);
+scene.add(backdrop.points);
 const textureLoader = new THREE.TextureLoader();
 const textureCache = new Map<string, THREE.Texture>();
 const paletteCache = new Map<string, ExtractedPalette>();
@@ -750,6 +751,7 @@ $effect(() => {
 
 useTask((delta) => {
   updateCamera(delta);
+  backdrop.points.position.copy(camera.current.position);
   updatePlaneFades(delta);
   backdrop.update(elapsedTime, prefersReducedMotion());
 });
@@ -758,7 +760,7 @@ onMount(() => {
   const activeCamera = camera.current;
   activeCamera.position.set(0, 0, INITIAL_CAMERA_Z);
   state.basePos = { x: 0, y: 0, z: INITIAL_CAMERA_Z };
-  scene.add(backdrop.points);
+  backdrop.points.position.copy(activeCamera.position);
   updateChunks(0, 0, 0);
   void loadTextures();
 
