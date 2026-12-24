@@ -347,7 +347,10 @@ export function createFloatingMeshScene(
   const updateScroll = (): void => {
     const scrollTop = scroller ? scroller.scrollTop : window.scrollY;
     const viewportHeight = Math.max(window.innerHeight, 1);
-    targetScroll = Math.min(1, Math.max(0, scrollTop / (viewportHeight * 0.85)));
+    targetScroll = Math.min(
+      1,
+      Math.max(0, scrollTop / (viewportHeight * 0.85)),
+    );
   };
 
   const resize = (): void => {

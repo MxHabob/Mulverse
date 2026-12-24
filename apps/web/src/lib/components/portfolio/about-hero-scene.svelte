@@ -171,7 +171,11 @@ onMount(() => {
     elapsed += dt;
 
     // Retract ONLY the hand downward toward the camera after detailPanel exits; keep the floating emblem visible
-    const teamFade = THREE.MathUtils.smoothstep(sceneState.progress, 0.52, 0.62);
+    const teamFade = THREE.MathUtils.smoothstep(
+      sceneState.progress,
+      0.52,
+      0.62,
+    );
     const retractEase = teamFade * teamFade * (3 - 2 * teamFade);
 
     if (armModel) {

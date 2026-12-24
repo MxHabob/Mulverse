@@ -247,10 +247,8 @@ export function createPrismaticLensScene(
       }
       const rect = entry.element.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      entry.targetTiltX =
-        ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      entry.targetTiltY =
-        ((event.clientY - rect.top) / rect.height) * 2 - 1;
+      entry.targetTiltX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      entry.targetTiltY = ((event.clientY - rect.top) / rect.height) * 2 - 1;
       scheduleFrame();
     };
     const onLeave = () => {

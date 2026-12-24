@@ -1,7 +1,7 @@
 export { default as people, getPerson, getPersonSlugs } from "./people";
 export { default as founder } from "./people/founder";
 export { mulverse, awards, partnerBrands } from "./company";
-export { products, featuredProducts, getProduct } from "./products";
+export { projects, featuredProjects, getProject } from "./projects";
 export type { PersonSlug } from "./people";
 export type {
   Links,

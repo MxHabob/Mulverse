@@ -387,11 +387,7 @@ export class LightGradient {
     for (let y = 0; y < height; y += 1) {
       const signedV = 1 - (2 * y) / (height - 1);
       const vertical = THREE.MathUtils.smoothstep(signedV, -1.1, 1.1);
-      const coreMix = THREE.MathUtils.smoothstep(
-        Math.abs(signedV),
-        0.15,
-        0.85,
-      );
+      const coreMix = THREE.MathUtils.smoothstep(Math.abs(signedV), 0.15, 0.85);
 
       edge.copy(bottom).lerp(top, vertical);
       color.copy(core).lerp(edge, coreMix);

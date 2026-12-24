@@ -2,10 +2,10 @@
 import SeoHead from "#lib/components/seo-head.svelte";
 import ProjectsSection from "#lib/components/portfolio/projects-section.svelte";
 import { mulverse } from "@mulverse/content/company";
-import { products } from "@mulverse/content/products";
+import { projects } from "@mulverse/content/projects";
 import { m } from "#lib/paraglide/messages.js";
 
-const productNames = products.map((product) => product.title).join(", ");
+const productNames = projects.map((product) => product.title).join(", ");
 </script>
 
 <SeoHead

@@ -48,8 +48,14 @@ onMount(() => {
 
       if (curGlow > 0.01) {
         const rect = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${(pointerClientX - rect.left).toFixed(1)}px`);
-        el.style.setProperty("--my", `${(pointerClientY - rect.top).toFixed(1)}px`);
+        el.style.setProperty(
+          "--mx",
+          `${(pointerClientX - rect.left).toFixed(1)}px`,
+        );
+        el.style.setProperty(
+          "--my",
+          `${(pointerClientY - rect.top).toFixed(1)}px`,
+        );
       }
       el.style.setProperty("--glow", curGlow.toFixed(3));
     }

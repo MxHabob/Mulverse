@@ -108,7 +108,10 @@ onMount(() => {
     const spreadT = easeInOutCubic(clamp01((progress - 0.08) / 0.4));
     const sampleWidth = cardEls[0]?.offsetWidth || Math.min(vw * 0.21, 288);
     const maxGap = Math.max(10, Math.min(vw * 0.022, 28));
-    const step = Math.min(sampleWidth + maxGap, Math.max(sampleWidth + 8, (vw - 48) / 4));
+    const step = Math.min(
+      sampleWidth + maxGap,
+      Math.max(sampleWidth + 8, (vw - 48) / 4),
+    );
     const isRtl = document.documentElement.dir === "rtl";
 
     for (let i = 0; i < cardEls.length; i += 1) {

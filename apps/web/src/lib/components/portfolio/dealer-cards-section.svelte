@@ -13,10 +13,16 @@ type DealerCard = {
   variant: "light" | "primary" | "tinted" | "ink";
 };
 
-function parseTag(raw: string, fallbackIndex: number): { num: string; label: string } {
+function parseTag(
+  raw: string,
+  fallbackIndex: number,
+): { num: string; label: string } {
   const parts = raw.split("·").map((s) => s.trim());
   if (parts.length >= 2) {
-    return { num: `(${Number.parseInt(parts[0], 10) || fallbackIndex})`, label: parts.slice(1).join(" · ") };
+    return {
+      num: `(${Number.parseInt(parts[0], 10) || fallbackIndex})`,
+      label: parts.slice(1).join(" · "),
+    };
   }
   return { num: `(${fallbackIndex})`, label: raw };
 }

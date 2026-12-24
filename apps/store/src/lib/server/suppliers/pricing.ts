@@ -106,7 +106,8 @@ export function computeLiveOfferQuote(params: {
   const baseCostYer = baseCostUsd * cfg.usdToYer;
 
   const officialMarkupPercent = cfg.profitPercent;
-  const percentBasedOfficialYer = baseCostYer * (1 + officialMarkupPercent / 100);
+  const percentBasedOfficialYer =
+    baseCostYer * (1 + officialMarkupPercent / 100);
   const minFloorYer =
     baseCostYer > 0
       ? Math.max(
@@ -143,7 +144,9 @@ export function computeLiveOfferQuote(params: {
   }
 
   const pricingTier: LivePriceQuote["pricingTier"] =
-    floorAppliedToOfficial || floorAppliedToSell ? "min-profit-floor" : "standard";
+    floorAppliedToOfficial || floorAppliedToSell
+      ? "min-profit-floor"
+      : "standard";
 
   const discountApplied =
     eligibleForLaunchDiscount && officialPriceYer > sellPriceYer;

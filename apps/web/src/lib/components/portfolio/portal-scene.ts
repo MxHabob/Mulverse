@@ -49,17 +49,32 @@ const RADIAL_BLUR_SHADER = {
 };
 
 const MAIN_LIGHT_POSITIONS = [
-  { coord: new THREE.Vector3(-1, 1, 10), target: new THREE.Vector3(-0.2, 0, 3) },
+  {
+    coord: new THREE.Vector3(-1, 1, 10),
+    target: new THREE.Vector3(-0.2, 0, 3),
+  },
   { coord: new THREE.Vector3(1, 1, 10), target: new THREE.Vector3(0.2, 0, 3) },
   { coord: new THREE.Vector3(1, -1, 10), target: new THREE.Vector3(0.2, 0, 3) },
-  { coord: new THREE.Vector3(-1, -1, 10), target: new THREE.Vector3(-0.2, 0, 3) },
+  {
+    coord: new THREE.Vector3(-1, -1, 10),
+    target: new THREE.Vector3(-0.2, 0, 3),
+  },
 ];
 
 const COLOR_LIGHT_POSITIONS = [
-  { coord: new THREE.Vector3(-1, 0.9, 8), target: new THREE.Vector3(-0.2, 0, 2) },
+  {
+    coord: new THREE.Vector3(-1, 0.9, 8),
+    target: new THREE.Vector3(-0.2, 0, 2),
+  },
   { coord: new THREE.Vector3(1, 0.9, 8), target: new THREE.Vector3(0.2, 0, 2) },
-  { coord: new THREE.Vector3(1, -0.9, 8), target: new THREE.Vector3(0.2, 0, 2) },
-  { coord: new THREE.Vector3(-1, -0.9, 8), target: new THREE.Vector3(-0.2, 0, 2) },
+  {
+    coord: new THREE.Vector3(1, -0.9, 8),
+    target: new THREE.Vector3(0.2, 0, 2),
+  },
+  {
+    coord: new THREE.Vector3(-1, -0.9, 8),
+    target: new THREE.Vector3(-0.2, 0, 2),
+  },
 ];
 
 const COLOR_STOPS = [
@@ -415,7 +430,11 @@ export function createPortalScene(
     cameraGroup.rotation.y = orbitProgress * Math.PI * 2;
     speedValue = lerp(1.5, 5.0, clampScope(scrollProgress, 0, 1));
     spiralUniform.value = lerp(0, 1, clampScope(scrollProgress, 0.6, 1.0));
-    blurPass.uniforms.uBlur.value = lerp(0.01, 0.1, clampScope(scrollProgress, 0, 1));
+    blurPass.uniforms.uBlur.value = lerp(
+      0.01,
+      0.1,
+      clampScope(scrollProgress, 0, 1),
+    );
 
     // MainLight & Grid emissive update
     const mainIntensity = lerp(0.9, 500, spiralUniform.value);
@@ -457,7 +476,8 @@ export function createPortalScene(
     // Animate bricks
     bricksCoord += dampStep * 0.5;
     for (const brick of bricks) {
-      const cycleTime = (bricksCoord % brick.cycleDuration) / brick.cycleDuration;
+      const cycleTime =
+        (bricksCoord % brick.cycleDuration) / brick.cycleDuration;
       const phase = Math.sin(cycleTime * Math.PI * 2) * 0.5 + 0.5;
       const scaleFactor = 1 - phase * brick.scaleRange;
       brick.mesh.scale.set(

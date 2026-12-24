@@ -531,7 +531,10 @@ onMount(() => {
 
   void initialize().catch((error: unknown) => {
     if (!disposed) {
-      console.error("[FluidCursor] Unable to initialize WebGL fluid trail.", error);
+      console.error(
+        "[FluidCursor] Unable to initialize WebGL fluid trail.",
+        error,
+      );
     }
   });
 

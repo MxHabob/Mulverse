@@ -8,8 +8,8 @@
     "./company": "./src/company/index.ts",
     "./people": "./src/people/index.ts",
     "./people/*": "./src/people/*/index.ts",
-    "./products": "./src/products/index.ts",
-    "./products/*": "./src/products/*/index.ts",
+    "./projects": "./src/projects/index.ts",
+    "./projects/*": "./src/projects/*/index.ts",
     "./universes": "./src/universes/index.ts"
   },
   "scripts": {

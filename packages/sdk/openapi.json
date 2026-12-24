@@ -5612,7 +5612,7 @@
         "parameters": [
           {
             "name": "application_key",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -5620,18 +5620,15 @@
           },
           {
             "name": "channel",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "name": "current_version",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -5639,7 +5636,7 @@
           },
           {
             "name": "platform",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -5647,7 +5644,7 @@
           },
           {
             "name": "architecture",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -5677,7 +5674,7 @@
         "parameters": [
           {
             "name": "application_key",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -5685,18 +5682,15 @@
           },
           {
             "name": "channel",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": "string"
             }
           },
           {
             "name": "current_version",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -5704,7 +5698,7 @@
           },
           {
             "name": "target",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -5712,7 +5706,7 @@
           },
           {
             "name": "arch",
-            "in": "path",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"

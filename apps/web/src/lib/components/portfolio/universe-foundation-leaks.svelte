@@ -13,8 +13,7 @@ const FOUNDATION_MARKS = [
 
 const CARTOON_STICKERS = Array.from(
   { length: 13 },
-  (_, index) =>
-    `/stickers/sticker-${String(index + 1).padStart(2, "0")}.png`,
+  (_, index) => `/stickers/sticker-${String(index + 1).padStart(2, "0")}.png`,
 );
 
 // Mix universe foundation logos and cartoon-world stickers as dimensional leaks

@@ -157,7 +157,9 @@ const columns = $derived<GridColumnDef[]>([
     readonly: true,
     accessor: (row) => {
       const r = row as unknown as FleetCustomerItem;
-      return locale === "ar" && r.customer_name_ar ? r.customer_name_ar : r.customer_name;
+      return locale === "ar" && r.customer_name_ar
+        ? r.customer_name_ar
+        : r.customer_name;
     },
   },
   {

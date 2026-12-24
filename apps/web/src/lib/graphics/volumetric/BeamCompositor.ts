@@ -207,9 +207,10 @@ export default class BeamCompositor {
       const curr = this.bloomMips[i];
       if (!prev || !curr) continue;
       this.bloomDownsampleMaterial.uniforms.tInput.value = prev.texture;
-      (
-        this.bloomDownsampleMaterial.uniforms.uTexel.value as THREE.Vector2
-      ).set(1 / prev.width, 1 / prev.height);
+      (this.bloomDownsampleMaterial.uniforms.uTexel.value as THREE.Vector2).set(
+        1 / prev.width,
+        1 / prev.height,
+      );
       renderer.setRenderTarget(curr);
       renderer.render(this.fsScene, this.postCamera);
     }
@@ -260,9 +261,10 @@ export default class BeamCompositor {
     for (let i = 0; i < this.bloomMips.length; i += 1) {
       this.bloomMips[i]?.setSize(Math.max(1, w >> i), Math.max(1, h >> i));
     }
-    (
-      this.bloomPrefilterMaterial.uniforms.uTexel.value as THREE.Vector2
-    ).set(1 / this.fullWidth(), 1 / this.fullHeight());
+    (this.bloomPrefilterMaterial.uniforms.uTexel.value as THREE.Vector2).set(
+      1 / this.fullWidth(),
+      1 / this.fullHeight(),
+    );
   }
 
   private createBloomMaterials(): void {
@@ -275,10 +277,7 @@ export default class BeamCompositor {
       uniforms: {
         tInput: { value: this.sceneRT.texture },
         uTexel: {
-          value: new THREE.Vector2(
-            1 / this.fullWidth(),
-            1 / this.fullHeight(),
-          ),
+          value: new THREE.Vector2(1 / this.fullWidth(), 1 / this.fullHeight()),
         },
         uThreshold: { value: this.threshold },
         uKnee: { value: this.knee },

@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from "vite";
 
 /**
  * Ensures apps/store serves its dynamic /robots.txt route instead of the shared
- * robots.txt inside content/src/products/assets.
+ * robots.txt inside content/src/projects/assets.
  */
 function storeDynamicRobotsPlugin(): Plugin {
   return {
@@ -47,7 +47,7 @@ export default defineConfig({
         runes: true,
       },
       files: {
-        assets: "../../packages/content/src/products/assets",
+        assets: "../../packages/content/src/projects/assets",
       },
       adapter: adapter(),
     }),
