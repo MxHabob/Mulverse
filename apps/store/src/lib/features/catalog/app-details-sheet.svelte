@@ -232,16 +232,25 @@ const fxRates = $derived(page.data.fxRates as StoreDisplayFxRates | undefined);
 const currencyMatrix = $derived(
   page.data.currencyMatrix as CurrencyPriceMatrix | undefined,
 );
-const selectedCurrencyOffer = $derived(
-  selectedOffer && app
-    ? withOfferDisplayCurrency({
+const displayOffersById = $derived.by(() => {
+  const map = new Map<string, Subscription>();
+  if (!app) return map;
+  for (const offer of app.subscriptions) {
+    map.set(
+      offer.id,
+      withOfferDisplayCurrency({
         appId: app.id,
-        offer: selectedOffer,
+        offer,
         targetCurrency: activeCurrency,
         matrix: currencyMatrix,
         fxRates,
-      })
-    : undefined,
+      }),
+    );
+  }
+  return map;
+});
+const selectedCurrencyOffer = $derived(
+  selectedOffer ? displayOffersById.get(selectedOffer.id) : undefined,
 );
 const calculation = $derived(
   selectedCurrencyOffer && canOrderSelected && isSelectedDisplayablePrice
@@ -807,10 +816,10 @@ function handleDrawerTouchEnd(): void {
 
 					<!-- DESKTOP START WING (5 cols): Product World Identity + Live Plan Dossier -->
 					{#if !isMobileViewport}
-						<aside class="col-span-5 flex min-h-0 flex-col border-e border-border/50 bg-card text-start">
+						<aside class="col-span-5 flex min-h-0 flex-col border-e border-border/30 bg-card text-start">
 							<div data-lenis-prevent class="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
 								<!-- Product Identity Stage (Executive Compact Proportion matching crisp 80%-zoom density) -->
-								<div class="relative border-b border-border/50 px-5 pb-3.5 pt-4.5">
+								<div class="relative border-b border-border/30 px-5 pb-3.5 pt-4.5">
 									<span
 										class="pointer-events-none absolute start-4 top-4 size-2 border-s border-t border-foreground/28"
 										aria-hidden="true"
@@ -906,11 +915,11 @@ function handleDrawerTouchEnd(): void {
 												</p>
 											{/if}
 
-											<!-- Structured Hairline Commercial Spec Ledger (Zero nested gray boxes) -->
+											<!-- Structured Commercial Spec Ledger -->
 											{#if selectedDurationText || selectedWarrantyText || selectedStockInfo || visibleAttributes.length > 0}
-												<dl class="mt-3 grid grid-cols-2 border-t border-border/50">
+												<dl class="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-control)] bg-muted/35 p-3">
 													{#if selectedDurationText}
-														<div class="border-b border-e border-border/50 py-2 pe-2.5">
+														<div>
 															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{m.checkout_duration({}, { locale })}
 															</dt>
@@ -921,7 +930,7 @@ function handleDrawerTouchEnd(): void {
 													{/if}
 
 													{#if selectedWarrantyText}
-														<div class="border-b border-border/50 py-2 ps-2.5">
+														<div>
 															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{m.checkout_warranty({}, { locale })}
 															</dt>
@@ -941,7 +950,7 @@ function handleDrawerTouchEnd(): void {
 													{/if}
 
 													{#if selectedStockInfo}
-														<div class="col-span-2 border-b border-border/50 py-2">
+														<div class="col-span-2">
 															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{m.store_status_label({}, { locale })}
 															</dt>
@@ -965,7 +974,7 @@ function handleDrawerTouchEnd(): void {
 													{/if}
 
 													{#each visibleAttributes as attr (attr.id)}
-														<div class="col-span-2 border-b border-border/50 py-2">
+														<div class="col-span-2">
 															<dt class="text-[10.5px] font-medium text-foreground/55">
 																{localized(attr.label)}
 															</dt>
@@ -996,7 +1005,7 @@ function handleDrawerTouchEnd(): void {
 												<div class="mt-3 pt-1">
 													<Accordion type="single" value="" class="w-full">
 														<AccordionItem value="details" class="border-b-0">
-															<AccordionTrigger class="w-full rounded-xl border border-border bg-transparent px-3.5 py-2.5 text-[12px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-muted hover:text-foreground hover:no-underline focus-visible:ring-inset">
+															<AccordionTrigger class="w-full rounded-[var(--radius-control)] bg-secondary/60 px-3.5 py-2.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-secondary hover:text-foreground hover:no-underline focus-visible:ring-inset">
 																<span>
 																	{m.checkout_how_to_activate({}, { locale })}
 																</span>
@@ -1046,7 +1055,7 @@ function handleDrawerTouchEnd(): void {
 					<div class={isMobileViewport ? "flex min-h-0 flex-1 flex-col" : "col-span-7 flex min-h-0 flex-col bg-popover"}>
 						<!-- Desktop Sticky Selector Header + Tabs (Compact executive spacing matching 80%-zoom balance) -->
 						{#if !isMobileViewport}
-						<div class="shrink-0 border-b border-border/50 px-5 pb-2.5 pt-4">
+						<div class="shrink-0 border-b border-border/30 px-5 pb-2.5 pt-4">
 							<div class="flex items-center justify-between gap-3 pe-10">
 								<div>
 									<h2 id="store-offers-heading" class="text-[15px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal">
@@ -1265,23 +1274,17 @@ function handleDrawerTouchEnd(): void {
 							{/snippet}
 							{#if isApiCreditApp}
 								<!-- MODE A: API CREDITS ARCHITECTURAL SPECTRUM MATRIX -->
-								<div class="px-5 py-5 sm:px-7 sm:py-6">
+								<div class="px-5 py-5 sm:px-6 sm:py-5">
 									<div
 										role="radiogroup"
 										aria-labelledby="store-offers-heading"
-										class="overflow-hidden border-t border-s border-border/50 grid grid-cols-2 sm:grid-cols-4"
+										class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
 									>
 										{#each visibleOffers as offer (offer.id)}
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
 											{@const showTilePrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
-											{@const displayOffer = withOfferDisplayCurrency({
-												appId: app.id,
-												offer,
-												targetCurrency: activeCurrency,
-												matrix: currencyMatrix,
-												fxRates,
-											})}
+											{@const displayOffer = displayOffersById.get(offer.id) ?? offer}
 											{@const creditText = formatStoreCreditAmount(offer.creditValue, locale)}
 											{@const apiMeta = extractOfferApiMeta(offer)}
 											{@const priceText = showTilePrice ? formatStorePrice(displayOffer.price, locale) : undefined}
@@ -1296,7 +1299,7 @@ function handleDrawerTouchEnd(): void {
 												aria-checked={isSelected}
 												data-selected={isSelected ? "true" : "false"}
 												onclick={() => selectOffer(offer.id)}
-												class="group relative flex cursor-pointer flex-col items-start justify-between gap-2.5 border-b border-e border-border/50 bg-transparent p-4 text-start outline-none transition-[background-color] duration-180 hover:bg-foreground/[0.025] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring data-[selected=true]:bg-foreground/[0.035]"
+												class="group relative flex cursor-pointer flex-col items-start justify-between gap-2.5 overflow-hidden rounded-[var(--radius-control)] border border-border/35 bg-background/50 p-3.5 text-start outline-none transition-[background-color,border-color] duration-180 hover:border-border/70 hover:bg-foreground/[0.025] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring data-[selected=true]:border-foreground/45 data-[selected=true]:bg-foreground/[0.04]"
 											>
 												<span
 													class="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] origin-left scale-x-0 bg-foreground transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[selected=true]:scale-x-100 motion-reduce:transition-none rtl:origin-right"
@@ -1408,11 +1411,11 @@ function handleDrawerTouchEnd(): void {
 								</div>
 							{:else if useComparisonColumns}
 								<!-- MODE B: SIDE-BY-SIDE DURATION COMPARISON SPECIMEN STRIP (2-3 clean subscription tiers) -->
-								<div class="px-5 py-5 sm:px-7 sm:py-6">
+								<div class="px-5 py-5 sm:px-6 sm:py-5">
 									<div
 										role="radiogroup"
 										aria-labelledby="store-offers-heading"
-										class={`overflow-hidden border-t border-s border-border/50 grid grid-cols-1 ${
+										class={`grid grid-cols-1 gap-3 ${
 											visibleOffers.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"
 										}`}
 									>
@@ -1420,13 +1423,7 @@ function handleDrawerTouchEnd(): void {
 											{@const isSelected = selectedOffer?.id === offer.id}
 											{@const isConfirmedOffer = resolveOfferDataOrigin(offer) === "confirmed"}
 											{@const showColPrice = isConfirmedOffer || (isPreviewMode && resolveOfferDataOrigin(offer) === "sample")}
-											{@const displayOffer = withOfferDisplayCurrency({
-												appId: app.id,
-												offer,
-												targetCurrency: activeCurrency,
-												matrix: currencyMatrix,
-												fxRates,
-											})}
+											{@const displayOffer = displayOffersById.get(offer.id) ?? offer}
 											{@const formattedPrice = showColPrice ? formatStorePrice(displayOffer.price, locale) : undefined}
 											{@const formattedCompareAt = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
 											{@const formattedDuration = formatStoreDuration(offer.duration, locale)}
@@ -1444,7 +1441,7 @@ function handleDrawerTouchEnd(): void {
 												aria-checked={isSelected}
 												data-selected={isSelected ? "true" : "false"}
 												onclick={() => selectOffer(offer.id)}
-												class={`group relative flex cursor-pointer flex-col justify-between gap-5 border-b border-e border-border/50 bg-transparent p-5 text-start outline-none transition-[background-color] duration-200 hover:bg-foreground/[0.025] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring data-[selected=true]:bg-foreground/[0.035] ${
+												class={`group relative flex cursor-pointer flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-control)] border border-border/35 bg-background/50 p-4 text-start outline-none transition-[background-color,border-color] duration-200 hover:border-border/70 hover:bg-foreground/[0.025] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring data-[selected=true]:border-foreground/45 data-[selected=true]:bg-foreground/[0.04] ${
 													!isAvailable ? "opacity-75" : ""
 												}`}
 											>
@@ -1480,16 +1477,16 @@ function handleDrawerTouchEnd(): void {
 													</div>
 
 													{#if isAvailable && (colDealBadge || offer.badges?.length)}
-														<div class="flex flex-wrap gap-2">
+														<div class="flex flex-wrap gap-1.5">
 															{#if colDealBadge}
-																<span class="border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+																<Badge variant="secondary" class="px-2 py-0.5 text-[11px] font-semibold">
 																	{colDealBadge}
-																</span>
+																</Badge>
 															{/if}
 															{#each offer.badges ?? [] as badge (badge)}
-																<span class="border border-border bg-transparent px-2 py-0.5 text-[11px] font-medium text-foreground/78">
+																<Badge variant="outline" class="border-border/40 px-2 py-0.5 text-[11px] font-medium text-foreground/78">
 																	{formatStoreOfferBadge(badge, locale)}
-																</span>
+																</Badge>
 															{/each}
 														</div>
 													{/if}
@@ -1501,7 +1498,7 @@ function handleDrawerTouchEnd(): void {
 													{/if}
 												</div>
 
-												<div class="space-y-1.5 border-t border-border/50 pt-4">
+												<div class="space-y-1.5 pt-2">
 													{#if formattedPrice}
 														<div class="tabular-nums lining-nums flex flex-wrap items-baseline gap-2">
 															<span dir="ltr" class="text-[1.4rem] font-bold tracking-[-0.025em] text-foreground">
@@ -1659,7 +1656,7 @@ function handleDrawerTouchEnd(): void {
 								<div class="flex flex-wrap items-center justify-between gap-3">
 									<!-- Quantity Stepper + Quick API Presets -->
 									<div class="flex items-center gap-2.5">
-										<div class="inline-flex items-center rounded-full bg-muted p-1">
+										<div class="inline-flex items-center rounded-[var(--radius-control)] bg-muted p-1">
 											<Button
 												variant="ghost"
 												size="icon"
@@ -1691,15 +1688,11 @@ function handleDrawerTouchEnd(): void {
 											<div class="flex items-center gap-1.5">
 												{#each [1, 5, 10] as preset (preset)}
 													<Button
-														variant="outline"
+														variant={(calculation?.quantity ?? quantity) === preset ? "default" : "secondary"}
 														size="xs"
 														disabled={!isSelectedInStock}
 														onclick={() => setPresetQuantity(preset)}
-														class={`tabular-nums lining-nums cursor-pointer border px-2.5 py-1 text-[11.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-															(calculation?.quantity ?? quantity) === preset
-																? "border-foreground bg-transparent text-foreground"
-																: "border-border/50 bg-transparent text-foreground/58 hover:border-border hover:text-foreground"
-														}`}
+														class="tabular-nums lining-nums cursor-pointer px-2.5 py-1 text-[11.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-40"
 													>
 														×{preset}
 													</Button>

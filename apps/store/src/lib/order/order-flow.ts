@@ -266,6 +266,7 @@ export function formatTransferDetailsText(params: {
 }
 
 export function formatOrderSummaryMessage(params: {
+  orderId?: string;
   app: App;
   offer: Subscription;
   calculation?: OfferCalculation;
@@ -279,6 +280,7 @@ export function formatOrderSummaryMessage(params: {
   config: StoreOrderConfig;
 }): string {
   const {
+    orderId,
     app,
     offer,
     calculation,
@@ -378,6 +380,13 @@ export function formatOrderSummaryMessage(params: {
       : m.store_wa_order_inquiry({}, { locale }),
     WHATSAPP_DIVIDER,
   ];
+  if (orderId?.trim()) {
+    lines.push(
+      locale === "ar"
+        ? `رقم الطلب: #${orderId.trim()}`
+        : `Order ID: #${orderId.trim()}`,
+    );
+  }
   lines.push(m.store_wa_product({ product: appName }, { locale }));
   lines.push(m.store_wa_plan({ plan: offerName }, { locale }));
   if (supplierCode) {

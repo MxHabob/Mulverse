@@ -17,37 +17,50 @@ export type StorePricingConfig = PricingPolicyConfig & {
 /**
  * Central code-first pricing, FX conversion, Geo-IP currency mapping, and supplier override configuration.
  */
-export const STORE_DISPLAY_FX_DEFAULTS = {
-  usdToYer: 535,
+export const PRICING_DEFAULTS = {
+  usdToYer: 590,
+  displayUsdToYer: 535,
   sarToYer: 145,
-  usdToSar: 3.69,
+  usdToSar: Number((590 / 145).toFixed(2)),
+  displayUsdToSar: Number((535 / 145).toFixed(2)),
+  profitPercent: 45,
+  minNetProfitYer: 150,
+  launchDiscountPercent: 25,
+  vndPerUsd: 25_500,
+  rubPerUsd: 92,
+} as const;
+
+export const STORE_DISPLAY_FX_DEFAULTS = {
+  usdToYer: PRICING_DEFAULTS.displayUsdToYer,
+  sarToYer: PRICING_DEFAULTS.sarToYer,
+  usdToSar: PRICING_DEFAULTS.displayUsdToSar,
 } as const;
 
 export const defaultStorePricingConfig: StorePricingConfig = {
   displayCurrency: "YER",
   fallbackVisitorCurrency: "USD",
   exchangeRates: {
-    USD_YER: 590,
-    USD_SAR: 4.07,
+    USD_YER: PRICING_DEFAULTS.usdToYer,
+    USD_SAR: PRICING_DEFAULTS.usdToSar,
     USD_AED: 3.67,
-    VND_USD: 1 / 25400,
-    VND_YER: 590 / 25400,
-    VND_SAR: 4.07 / 25400,
-    VND_AED: 3.67 / 25400,
+    VND_USD: 1 / PRICING_DEFAULTS.vndPerUsd,
+    VND_YER: PRICING_DEFAULTS.usdToYer / PRICING_DEFAULTS.vndPerUsd,
+    VND_SAR: PRICING_DEFAULTS.usdToSar / PRICING_DEFAULTS.vndPerUsd,
+    VND_AED: 3.67 / PRICING_DEFAULTS.vndPerUsd,
   },
   defaultMarkup: {
     kind: "percent",
-    value: 10,
+    value: PRICING_DEFAULTS.profitPercent,
   },
-  minProfit: 100,
+  minProfit: PRICING_DEFAULTS.minNetProfitYer,
   rounding: {
-    step: 100,
+    step: 50,
     mode: "ceil",
   },
   currencyProfiles: {
-    YER: { rounding: { step: 50, mode: "ceil" }, minProfit: 100 },
-    SAR: { rounding: { step: 0.5, mode: "ceil" }, minProfit: 1 },
-    USD: { rounding: { step: 0.05, mode: "ceil" }, minProfit: 0.25 },
+    YER: { rounding: { step: 50, mode: "ceil" }, minProfit: PRICING_DEFAULTS.minNetProfitYer },
+    SAR: { rounding: { step: 0.25, mode: "ceil" }, minProfit: 1 },
+    USD: { rounding: { step: 0.01, mode: "ceil" }, minProfit: 0.25 },
   },
   countryCurrencyMap: {
     YE: "YER",
@@ -120,6 +133,22 @@ export function resolveVisitorDisplayCurrency(options: {
   return { currency: base.displayCurrency };
 }
 
+export function resolveDisplayFxRates(
+  env: Record<string, string | undefined> = process.env,
+): { usdToYer: number; sarToYer: number; usdToSar: number } {
+  const usdToYer =
+    parsePositiveNumber(env.MULVERSE_DISPLAY_USD_TO_YER_RATE) ??
+    STORE_DISPLAY_FX_DEFAULTS.usdToYer;
+  const sarToYer =
+    parsePositiveNumber(env.MULVERSE_SAR_TO_YER_RATE) ??
+    STORE_DISPLAY_FX_DEFAULTS.sarToYer;
+  return {
+    usdToYer,
+    sarToYer,
+    usdToSar: Number((usdToYer / sarToYer).toFixed(2)),
+  };
+}
+
 /**
  * Resolves visitor display currency and country from cookies and Geo-IP headers.
  */
@@ -127,8 +156,15 @@ export function resolveStorePricingConfig(
   env: Record<string, string | undefined> = process.env,
   visitor: { headers?: Pick<Headers, "get">; preferredCurrency?: string } = {},
 ): StorePricingConfig & { visitorCountry?: string } {
-  const usdToYer = parsePositiveNumber(env.MULVERSE_USD_TO_YER_RATE);
+  const usdToYer =
+    parsePositiveNumber(env.MULVERSE_USD_TO_YER_RATE) ??
+    PRICING_DEFAULTS.usdToYer;
+  const sarToYer =
+    parsePositiveNumber(env.MULVERSE_SAR_TO_YER_RATE) ??
+    PRICING_DEFAULTS.sarToYer;
+  const usdToSar = Number((usdToYer / sarToYer).toFixed(2));
   const profitPercent = parsePositiveNumber(env.MULVERSE_PROFIT_PERCENT);
+  const minProfitYer = parsePositiveNumber(env.MULVERSE_MIN_PROFIT_YER);
 
   const { currency: displayCurrency, countryCode } =
     resolveVisitorDisplayCurrency({
@@ -145,10 +181,16 @@ export function resolveStorePricingConfig(
     displayCurrency,
     visitorCountry: countryCode,
     rounding: profile?.rounding ?? defaultStorePricingConfig.rounding,
-    minProfit: profile?.minProfit ?? defaultStorePricingConfig.minProfit,
+    minProfit:
+      displayCurrency === "YER" && minProfitYer !== undefined
+        ? minProfitYer
+        : (profile?.minProfit ?? defaultStorePricingConfig.minProfit),
     exchangeRates: {
       ...defaultStorePricingConfig.exchangeRates,
-      ...(usdToYer ? { USD_YER: usdToYer } : {}),
+      USD_YER: usdToYer,
+      USD_SAR: usdToSar,
+      VND_YER: usdToYer / PRICING_DEFAULTS.vndPerUsd,
+      VND_SAR: usdToSar / PRICING_DEFAULTS.vndPerUsd,
     },
     defaultMarkup:
       profitPercent !== undefined

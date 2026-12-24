@@ -169,7 +169,7 @@ describe("local approved catalog overlay", () => {
       fxRates: smallBundle.fxRates,
     });
     assert.equal(usdConverted.price?.currency, "USD");
-    assert.equal(usdConverted.price?.amount, 0.6);
+    assert.equal(usdConverted.price?.amount, 0.57);
   });
 
   it("adds new supplier deals immediately and removes deals as soon as supplier stops or stock hits zero", () => {

@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
@@ -18,13 +18,31 @@ import {
 } from "#lib/currency-helpers.js";
 
 export type SignedOrderParams = {
+  orderId?: string;
   appSlug: string;
   offerId: string;
   quantity: number;
   currency: StoreDisplayCurrency;
   unitAmount: number;
   totalAmount: number;
+  warrantyDays?: number;
+  supplierCode?: string;
   issuedAt: number;
+};
+
+export type OrderApprovalStatus =
+  | "approved"
+  | "replaced"
+  | "refunded"
+  | "rejected";
+
+export type ApprovalCertificate = {
+  valid: boolean;
+  orderId: string;
+  status: OrderApprovalStatus;
+  approvedAt: number;
+  warrantyEndsAt?: number;
+  adminTag?: string;
 };
 
 export type VerifiedOrderResult = {
@@ -34,13 +52,34 @@ export type VerifiedOrderResult = {
     | "invalid-signature"
     | "unknown-app"
     | "unknown-offer";
+  orderId?: string;
   app?: App;
   offer?: Subscription;
   quantity: number;
   currency: StoreDisplayCurrency;
   calculation?: OfferCalculation;
   issuedAt?: number;
+  warrantyDays?: number;
+  supplierCode?: string;
 };
+
+const ORDER_ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/**
+ * Generates a short, human-readable order reference (e.g. `MV-261224-7K9P`).
+ */
+export function generateOrderId(issuedAtSeconds = Math.floor(Date.now() / 1000)): string {
+  const date = new Date(Math.max(0, issuedAtSeconds) * 1000);
+  const yy = String(date.getUTCFullYear()).slice(-2);
+  const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(date.getUTCDate()).padStart(2, "0");
+  const bytes = randomBytes(4);
+  let suffix = "";
+  for (let i = 0; i < 4; i++) {
+    suffix += ORDER_ID_ALPHABET[(bytes[i] ?? 0) % ORDER_ID_ALPHABET.length];
+  }
+  return `MV-${yy}${mm}${dd}-${suffix}`;
+}
 
 export function getOrderSigningSecret(
   env: Record<string, string | undefined> = process.env,
@@ -62,6 +101,21 @@ function normalizeMoneyKey(amount: number): string {
 }
 
 function buildCanonicalPayload(params: SignedOrderParams): string {
+  if (params.orderId) {
+    return [
+      "v3",
+      params.orderId.trim().toUpperCase(),
+      params.appSlug.trim().toLowerCase(),
+      params.offerId.trim(),
+      String(Math.max(1, Math.floor(params.quantity))),
+      params.currency,
+      normalizeMoneyKey(params.unitAmount),
+      normalizeMoneyKey(params.totalAmount),
+      String(Math.max(0, Math.floor(params.warrantyDays ?? 0))),
+      (params.supplierCode ?? "").trim(),
+      String(params.issuedAt),
+    ].join("|");
+  }
   return [
     params.appSlug.trim().toLowerCase(),
     params.offerId.trim(),
@@ -86,17 +140,133 @@ export function buildSignedOrderPath(
   params: SignedOrderParams,
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const sig = signOrderParams(params, env).slice(0, 16);
   const qty = Math.max(1, Math.floor(params.quantity));
+  const issuedAt = Math.max(0, Math.floor(params.issuedAt));
+  if (params.orderId) {
+    const orderId = params.orderId.trim().toUpperCase();
+    const warrantyDays = Math.max(0, Math.floor(params.warrantyDays ?? 0));
+    const supplierCode = (params.supplierCode ?? "").trim();
+    const normalized: SignedOrderParams = {
+      ...params,
+      orderId,
+      quantity: qty,
+      warrantyDays,
+      supplierCode,
+      issuedAt,
+    };
+    const sig = signOrderParams(normalized, env).slice(0, 16);
+    const payload = [
+      "v3",
+      orderId,
+      params.appSlug.trim().toLowerCase(),
+      params.offerId.trim(),
+      String(qty),
+      params.currency,
+      normalizeMoneyKey(params.unitAmount),
+      normalizeMoneyKey(params.totalAmount),
+      String(warrantyDays),
+      supplierCode,
+      issuedAt.toString(36),
+    ].join("|");
+    const encoded = Buffer.from(payload, "utf8").toString("base64url");
+    return `/order?k=${encoded}.${sig}`;
+  }
+
+  const sig = signOrderParams(params, env).slice(0, 16);
   const payload = [
     params.appSlug.trim().toLowerCase(),
     params.offerId.trim(),
     String(qty),
     params.currency,
-    Math.max(0, Math.floor(params.issuedAt)).toString(36),
+    issuedAt.toString(36),
   ].join("|");
   const encoded = Buffer.from(payload, "utf8").toString("base64url");
   return `/order?k=${encoded}.${sig}`;
+}
+
+export function signApprovalCertificate(
+  params: {
+    orderId: string;
+    status: OrderApprovalStatus;
+    approvedAt: number;
+    warrantyEndsAt?: number;
+    adminTag?: string;
+  },
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const orderId = params.orderId.trim().toUpperCase();
+  const approvedAt = Math.max(0, Math.floor(params.approvedAt));
+  const warrantyEndsAt = Math.max(0, Math.floor(params.warrantyEndsAt ?? 0));
+  const adminTag = (params.adminTag ?? "").replace(/\|/g, "").trim().slice(0, 32);
+  const payload = [
+    "c1",
+    orderId,
+    params.status,
+    approvedAt.toString(36),
+    warrantyEndsAt > 0 ? warrantyEndsAt.toString(36) : "0",
+    adminTag,
+  ].join("|");
+  const hmac = createHmac("sha256", getOrderSigningSecret(env));
+  hmac.update(payload);
+  const sig = hmac.digest("base64url").slice(0, 16);
+  const encoded = Buffer.from(payload, "utf8").toString("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export function verifyApprovalCertificate(
+  certToken: string | null | undefined,
+  expectedOrderId?: string,
+  env: Record<string, string | undefined> = process.env,
+): ApprovalCertificate | null {
+  const clean = certToken?.replace(/\s+/g, "");
+  if (!clean) return null;
+  const dotIdx = clean.lastIndexOf(".");
+  if (dotIdx <= 0) return null;
+  try {
+    const encoded = clean.slice(0, dotIdx);
+    const sig = clean.slice(dotIdx + 1);
+    const payload = Buffer.from(encoded, "base64url").toString("utf8");
+    const parts = payload.split("|");
+    if (parts.length !== 6 || parts[0] !== "c1") return null;
+
+    const orderId = parts[1] ?? "";
+    const status = parts[2] as OrderApprovalStatus;
+    if (
+      !orderId ||
+      !["approved", "replaced", "refunded", "rejected"].includes(status)
+    ) {
+      return null;
+    }
+    if (
+      expectedOrderId &&
+      orderId !== expectedOrderId.trim().toUpperCase()
+    ) {
+      return null;
+    }
+    const approvedAt = Number.parseInt(parts[3] ?? "", 36);
+    const warrantyEndsAtRaw = Number.parseInt(parts[4] ?? "0", 36);
+    const adminTag = parts[5] || undefined;
+    if (!Number.isFinite(approvedAt) || approvedAt <= 0) return null;
+
+    const hmac = createHmac("sha256", getOrderSigningSecret(env));
+    hmac.update(payload);
+    const expectedSig = hmac.digest("base64url").slice(0, 16);
+    if (!constantTimeMatch(sig, expectedSig)) return null;
+
+    return {
+      valid: true,
+      orderId,
+      status,
+      approvedAt,
+      warrantyEndsAt:
+        Number.isFinite(warrantyEndsAtRaw) && warrantyEndsAtRaw > 0
+          ? warrantyEndsAtRaw
+          : undefined,
+      adminTag,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function extractOrderCurrencyFromUrl(url: URL): string | null {
@@ -104,7 +274,7 @@ export function extractOrderCurrencyFromUrl(url: URL): string | null {
   if (direct) return direct;
   const rawToken = url.searchParams.get("k")?.replace(/\s+/g, "");
   if (!rawToken) return null;
-  const dotIdx = rawToken.indexOf(".");
+  const dotIdx = rawToken.lastIndexOf(".");
   if (dotIdx <= 0) return null;
   try {
     const decoded = Buffer.from(
@@ -112,6 +282,9 @@ export function extractOrderCurrencyFromUrl(url: URL): string | null {
       "base64url",
     ).toString("utf8");
     const parts = decoded.split("|");
+    if (parts[0] === "v3") {
+      return parts[5] || null;
+    }
     return parts[3] || null;
   } catch {
     return null;
@@ -136,13 +309,19 @@ export function verifySignedOrderQuery(params: {
   const cleanParam = (key: string) =>
     url.searchParams.get(key)?.replace(/\s+/g, "") ?? "";
 
+  let orderId: string | undefined;
   let appSlug = "";
   let offerId = "";
   let rawQty = 1;
   let rawCur = "YER";
+  let snapshotUnitAmount: number | undefined;
+  let snapshotTotalAmount: number | undefined;
+  let snapshotWarrantyDays: number | undefined;
+  let snapshotSupplierCode: string | undefined;
   let rawTs = Number.NaN;
   let sig = "";
   let isCompactToken = false;
+  let isV3Token = false;
   let forcedTamper = false;
 
   const rawToken = cleanParam("k");
@@ -156,7 +335,20 @@ export function verifySignedOrderQuery(params: {
           "base64url",
         ).toString("utf8");
         const parts = decoded.split("|");
-        if (parts.length === 5) {
+        if (parts.length === 11 && parts[0] === "v3") {
+          isV3Token = true;
+          orderId = parts[1] ?? "";
+          appSlug = parts[2] ?? "";
+          offerId = parts[3] ?? "";
+          rawQty = Number.parseInt(parts[4] ?? "1", 10);
+          rawCur = parts[5] ?? "YER";
+          snapshotUnitAmount = Number(parts[6] ?? "0");
+          snapshotTotalAmount = Number(parts[7] ?? "0");
+          snapshotWarrantyDays = Number.parseInt(parts[8] ?? "0", 10);
+          snapshotSupplierCode = parts[9] || undefined;
+          rawTs = Number.parseInt(parts[10] ?? "", 36);
+          sig = rawToken.slice(dotIdx + 1);
+        } else if (parts.length === 5) {
           appSlug = parts[0] ?? "";
           offerId = parts[1] ?? "";
           rawQty = Number.parseInt(parts[2] ?? "1", 10);
@@ -207,6 +399,68 @@ export function verifySignedOrderQuery(params: {
       reason: "missing-params",
       quantity: parsedQty,
       currency,
+    };
+  }
+
+  if (isV3Token && orderId && Number.isFinite(snapshotUnitAmount) && Number.isFinite(snapshotTotalAmount)) {
+    const expectedSig = signOrderParams(
+      {
+        orderId,
+        appSlug,
+        offerId,
+        quantity: parsedQty,
+        currency,
+        unitAmount: snapshotUnitAmount ?? 0,
+        totalAmount: snapshotTotalAmount ?? 0,
+        warrantyDays: snapshotWarrantyDays ?? 0,
+        supplierCode: snapshotSupplierCode ?? "",
+        issuedAt: rawTs,
+      },
+      env,
+    ).slice(0, 16);
+
+    const validSignature = !forcedTamper && constantTimeMatch(sig, expectedSig);
+    const app = getApp(appSlug, catalog);
+    const baseOffer = app ? getSubscription(app.slug, offerId, catalog) : undefined;
+    const offer =
+      app && baseOffer
+        ? withOfferDisplayCurrency({
+            appId: app.id,
+            offer: baseOffer,
+            targetCurrency: currency,
+            matrix: currencyMatrix,
+            fxRates,
+          })
+        : undefined;
+
+    const unitPrice = snapshotUnitAmount ?? 0;
+    const total = snapshotTotalAmount ?? 0;
+    const subtotal = Number((unitPrice * parsedQty).toFixed(2));
+    const discountAmount = Math.max(0, Number((subtotal - total).toFixed(2)));
+
+    return {
+      validSignature,
+      reason: validSignature ? undefined : "invalid-signature",
+      orderId,
+      app,
+      offer,
+      quantity: parsedQty,
+      currency,
+      calculation: {
+        quantity: parsedQty,
+        unitPrice,
+        effectiveUnitPrice:
+          parsedQty > 0 ? Number((total / parsedQty).toFixed(2)) : unitPrice,
+        subtotal,
+        discountAmount,
+        bonusUnits: 0,
+        total,
+        currency,
+        compareAtSavingsPercent: 0,
+      },
+      issuedAt: rawTs,
+      warrantyDays: snapshotWarrantyDays && snapshotWarrantyDays > 0 ? snapshotWarrantyDays : undefined,
+      supplierCode: snapshotSupplierCode,
     };
   }
 
