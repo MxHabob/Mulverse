@@ -5,11 +5,13 @@ import CtaButton from "#lib/components/portfolio/cta-button.svelte";
 import ProductDownloads from "#lib/components/portfolio/product-downloads.svelte";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import {
-  type ProductContent,
-  type ProductId,
-  type ProductMedia,
-  type ProductPlatform,
-} from "@mulverse/content/products";
+  type ProjectContent,
+  type ProjectMedia,
+} from "@mulverse/content/projects";
+import {
+  PROJECT_COPY,
+  PROJECT_PLATFORM_LABELS,
+} from "#lib/content/project-copy.js";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
 import type { PageProps } from "./$types";
@@ -31,82 +33,8 @@ let productLegalLinks = $derived.by(() => {
   return links;
 });
 
-type ProductCopy = {
-  category: () => string;
-  summary: () => string;
-  description: readonly [() => string, () => string];
-  linkLabels: (() => string)[];
-  mediaAlt?: (() => string)[];
-};
-
-const productCopy: Record<ProductId, ProductCopy> = {
-  authen: {
-    category: () => m.authen_category(),
-    summary: () => m.authen_summary(),
-    description: [
-      () => m.authen_description_one(),
-      () => m.authen_description_two(),
-    ],
-    linkLabels: [() => m.authen_website_link(), () => m.authen_app_link()],
-    mediaAlt: [() => m.authen_website_alt(), () => m.authen_app_alt()],
-  },
-  "aqar-desk": {
-    category: () => m.aqar_desk_category(),
-    summary: () => m.aqar_desk_summary(),
-    description: [
-      () => m.aqar_desk_description_one(),
-      () => m.aqar_desk_description_two(),
-    ],
-    linkLabels: [],
-    mediaAlt: [() => m.aqar_desk_website_alt()],
-  },
-  orbis: {
-    category: () => m.orbis_category(),
-    summary: () => m.orbis_summary(),
-    description: [
-      () => m.orbis_description_one(),
-      () => m.orbis_description_two(),
-    ],
-    linkLabels: [],
-    mediaAlt: [() => m.orbis_ecosystem_alt()],
-  },
-  pharsy: {
-    category: () => m.pharsy_category(),
-    summary: () => m.pharsy_summary(),
-    description: [
-      () => m.pharsy_description_one(),
-      () => m.pharsy_description_two(),
-    ],
-    linkLabels: [],
-  },
-  safar: {
-    category: () => m.safar_category(),
-    summary: () => m.safar_summary(),
-    description: [
-      () => m.safar_description_one(),
-      () => m.safar_description_two(),
-    ],
-    linkLabels: [],
-  },
-  painfx: {
-    category: () => m.painfx_category(),
-    summary: () => m.painfx_summary(),
-    description: [
-      () => m.painfx_description_one(),
-      () => m.painfx_description_two(),
-    ],
-    linkLabels: [],
-  },
-};
-
-const platformLabels: Record<ProductPlatform, () => string> = {
-  Web: () => m.platform_web(),
-  Desktop: () => m.platform_desktop(),
-  Mobile: () => m.platform_mobile(),
-};
-
 let localizedProject = $derived.by(() => {
-  const copy = productCopy[project.id];
+  const copy = PROJECT_COPY[project.id];
   const links =
     project.links?.map((link, index) => {
       const label = copy.linkLabels[index];
@@ -123,8 +51,15 @@ let localizedProject = $derived.by(() => {
   return {
     ...project,
     category: copy.category(),
+    tagline: copy.tagline(),
     summary: copy.summary(),
+    story: copy.story(),
+    vision: copy.vision(),
     description: copy.description.map((translate) => translate()),
+    features: copy.features.map((feature) => ({
+      title: feature.title(),
+      description: feature.description(),
+    })),
     links,
     media: project.media.map((item, index) => ({
       ...item,
@@ -135,14 +70,14 @@ let localizedProject = $derived.by(() => {
           ? m.product_video_alt({ product: project.title, number: index + 1 })
           : m.product_image_alt({ product: project.title, number: index + 1 })),
     })),
-  } satisfies ProductContent;
+  } satisfies ProjectContent;
 });
 
 let projectLinks = $derived(localizedProject.links ?? []);
 let heroMedia = $derived(localizedProject.media[0]);
 let galleryMedia = $derived(localizedProject.media.slice(1));
 
-function resolveGalleryVariant(item: ProductMedia, index: number): string {
+function resolveGalleryVariant(item: ProjectMedia, index: number): string {
   if (item.frame === "wide") return "is-full-bleed";
   if (item.frame === "compact") return "is-compact";
   if (item.frame === "standard") return "is-standard";
@@ -150,6 +85,31 @@ function resolveGalleryVariant(item: ProductMedia, index: number): string {
   if (item.size === "big") return "is-full-bleed";
   if (index === 1) return "is-full-bleed";
   return "is-standard";
+}
+
+function revealBlock(node: HTMLElement) {
+  if (prefersReducedMotion()) {
+    node.classList.add("is-revealed");
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry) return;
+      if (entry.isIntersecting) {
+        node.classList.add("is-revealed");
+        observer.disconnect();
+      }
+    },
+    { threshold: 0.15 },
+  );
+  observer.observe(node);
+
+  return {
+    destroy() {
+      observer.disconnect();
+    },
+  };
 }
 
 let pageRoot: HTMLDivElement;
@@ -264,7 +224,20 @@ onMount(() => {
 				<!-- Panel 1: Oryzo-style Intro Split -->
 				<section class="intro-panel">
 					<div class="intro-info">
-						<h1 class="project-title">{localizedProject.title}</h1>
+						<div class="project-brand-header">
+							<div class="project-title-row">
+								<img
+									class="project-logo"
+									data-mono={project.id === "authen" || project.id === "pharsy" || project.id === "painfx" || project.id === "mlivent"}
+									src={localizedProject.logo}
+									alt={localizedProject.title}
+									width="72"
+									height="72"
+								/>
+								<h1 class="project-title">{localizedProject.title}</h1>
+							</div>
+							<p class="project-tagline">{localizedProject.tagline}</p>
+						</div>
 
 						<div class="intro-columns">
 							<div class="intro-description">
@@ -287,7 +260,7 @@ onMount(() => {
 									<ul class="meta-list" aria-label={m.available_platforms()}>
 										<li>{localizedProject.category}</li>
 										{#each localizedProject.platforms as platform}
-											<li>{platformLabels[platform]()}</li>
+											<li>{PROJECT_PLATFORM_LABELS[platform]()}</li>
 										{/each}
 									</ul>
 								</div>
@@ -315,7 +288,10 @@ onMount(() => {
 
 					<div class="intro-showcase">
 						{#if heroMedia}
-							<div class="hero-frame">
+							<div
+								class="hero-frame"
+								style={heroMedia.aspectRatio ? `aspect-ratio: ${heroMedia.aspectRatio}` : undefined}
+							>
 								{#if heroMedia.type === 'video'}
 									<video autoplay loop muted playsinline aria-label={heroMedia.alt}>
 										<source src={heroMedia.src} type="video/mp4" />
@@ -331,15 +307,48 @@ onMount(() => {
 					</div>
 				</section>
 
+				<!-- Panel 1.5: Cinematic Story & Vision Chapter -->
+				<section class="narrative-panel">
+					<div class="narrative-story cinematic-reveal" use:revealBlock style="--reveal-delay: 0ms">
+						<p class="chapter-eyebrow">{m.project_story_label()}</p>
+						<p class="narrative-lead">{localizedProject.story}</p>
+					</div>
+
+					<div class="narrative-vision cinematic-reveal" use:revealBlock style="--reveal-delay: 140ms">
+						<p class="chapter-eyebrow">{m.project_vision_label()}</p>
+						<blockquote class="vision-quote">{localizedProject.vision}</blockquote>
+					</div>
+				</section>
+
+				<!-- Panel 1.8: Editorial Capabilities Spread -->
+				<section class="capabilities-panel">
+					<p class="chapter-eyebrow cinematic-reveal" use:revealBlock style="--reveal-delay: 0ms">
+						{m.project_features_label()}
+					</p>
+					<ol class="capabilities-grid">
+						{#each localizedProject.features as feature, idx}
+							<li
+								class="capability-column cinematic-reveal"
+								use:revealBlock
+								style={`--reveal-delay: ${idx * 110}ms`}
+							>
+								<span class="capability-index">0{idx + 1}</span>
+								<h2 class="capability-title">{feature.title}</h2>
+								<p class="capability-desc">{feature.description}</p>
+							</li>
+						{/each}
+					</ol>
+				</section>
+
 				<!-- Panel 2+: Horizontal Media Strip (Normal -> Wide -> Normal, overridable per product) -->
 				{#each galleryMedia as item, index (item.src)}
 					{@const frameVariant = resolveGalleryVariant(item, index)}
 					<div class={`gallery-panel ${frameVariant}`}>
 						<div
 							class="gallery-frame"
-							style={frameVariant === 'is-full-bleed' || !item.aspectRatio
-								? undefined
-								: `aspect-ratio: ${item.aspectRatio}`}
+							style={item.aspectRatio
+								? `aspect-ratio: ${item.aspectRatio}`
+								: undefined}
 						>
 							{#if item.type === 'video'}
 								<video
@@ -375,20 +384,42 @@ onMount(() => {
 	.project-page {
 		--project-color: #171717;
 		--project-brand-surface: #e8ecf8;
-		--project-surface: color-mix(in srgb, var(--project-brand-surface) 45%, var(--canvas));
+		--project-surface: color-mix(in srgb, var(--project-brand-surface) 62%, var(--canvas));
 		--project-ink: var(--foreground);
 		--project-ink-muted: color-mix(in srgb, var(--foreground) 72%, transparent);
 		--project-accent: var(--project-color);
 		position: relative;
 		color: var(--project-ink);
 		background-color: var(--project-surface);
+		background-image:
+			radial-gradient(
+				circle at 16% 18%,
+				color-mix(in srgb, var(--project-accent) 12%, transparent),
+				transparent 48%
+			),
+			radial-gradient(
+				circle at 84% 82%,
+				color-mix(in srgb, var(--project-brand-surface) 45%, transparent),
+				transparent 54%
+			);
 	}
 
 	:global(html.dark) .project-page {
-		--project-surface: color-mix(in srgb, var(--project-brand-surface) 10%, #0e0e12);
+		--project-surface: color-mix(in srgb, var(--project-brand-surface) 16%, #0c0c10);
 		--project-ink: #f3efe9;
 		--project-ink-muted: rgb(243 239 233 / 78%);
-		--project-accent: color-mix(in srgb, var(--project-color) 45%, #ffffff);
+		--project-accent: color-mix(in srgb, var(--project-color) 52%, #ffffff);
+		background-image:
+			radial-gradient(
+				circle at 16% 18%,
+				color-mix(in srgb, var(--project-accent) 16%, transparent),
+				transparent 46%
+			),
+			radial-gradient(
+				circle at 84% 82%,
+				color-mix(in srgb, var(--project-brand-surface) 14%, transparent),
+				transparent 52%
+			);
 	}
 
 	.horizontal-spacer {
@@ -434,6 +465,38 @@ onMount(() => {
 		gap: clamp(1.5rem, 2.8vw, 2.75rem);
 	}
 
+	.project-brand-header {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.75rem;
+	}
+
+	.project-title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: clamp(0.85rem, 1.6vw, 1.4rem);
+		max-width: 100%;
+	}
+
+	.project-logo {
+		width: clamp(2.85rem, 4.4vw, 4.5rem);
+		height: clamp(2.85rem, 4.4vw, 4.5rem);
+		flex-shrink: 0;
+		object-fit: contain;
+	}
+
+	:global(html.dark) .project-logo[data-mono='true'] {
+		filter: invert(1);
+	}
+
+	.project-brand-titles {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+
 	.project-title {
 		margin: 0;
 		font-size: clamp(2.6rem, 5.2vw, 5.25rem);
@@ -441,6 +504,13 @@ onMount(() => {
 		letter-spacing: var(--tracking-display);
 		line-height: 1.04;
 		color: var(--project-ink);
+	}
+
+	.project-tagline {
+		margin: 0;
+		font-size: clamp(0.95rem, 1.15vw, 1.15rem);
+		line-height: 1.4;
+		color: var(--project-ink-muted);
 	}
 
 	:global(html[dir='rtl']) .project-title {
@@ -533,11 +603,12 @@ onMount(() => {
 	.hero-frame {
 		position: relative;
 		width: 100%;
-		aspect-ratio: 1.42;
+		max-height: min(74svh, 44rem);
+		aspect-ratio: 16 / 10;
 		border-radius: 18px;
 		overflow: hidden;
-		background: #0a0908;
-		box-shadow: 0 28px 64px rgb(0 0 0 / 22%);
+		background: transparent;
+		box-shadow: 0 24px 56px rgb(0 0 0 / 16%);
 	}
 
 	.hero-frame img,
@@ -545,7 +616,7 @@ onMount(() => {
 		display: block;
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		object-fit: contain;
 	}
 
 	.scroll-hint {
@@ -573,15 +644,16 @@ onMount(() => {
 	}
 
 	.gallery-panel.is-full-bleed {
-		height: 100svh;
-		width: clamp(54vw, 66vw, 76vw);
+		height: min(82svh, 52rem);
+		width: auto;
 	}
 
 	.gallery-panel.is-full-bleed .gallery-frame {
-		width: 100%;
 		height: 100%;
-		border-radius: 0;
-		box-shadow: none;
+		width: auto;
+		max-width: 82vw;
+		border-radius: 18px;
+		box-shadow: 0 24px 56px rgb(0 0 0 / 16%);
 	}
 
 	.gallery-panel.is-standard {
@@ -589,16 +661,17 @@ onMount(() => {
 	}
 
 	.gallery-panel.is-compact {
-		height: min(58svh, 34rem);
+		height: min(74svh, 42rem);
 	}
 
 	.gallery-frame {
 		height: 100%;
+		max-width: 82vw;
 		aspect-ratio: 1.48;
 		border-radius: 18px;
 		overflow: hidden;
-		background: #0a0908;
-		box-shadow: 0 24px 56px rgb(0 0 0 / 20%);
+		background: transparent;
+		box-shadow: 0 24px 56px rgb(0 0 0 / 16%);
 	}
 
 	.gallery-frame img,
@@ -606,7 +679,120 @@ onMount(() => {
 		display: block;
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		object-fit: contain;
+	}
+
+	.cinematic-reveal {
+		opacity: 0;
+		transform: translateY(24px);
+		transition:
+			opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+			transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+	}
+
+	.cinematic-reveal:global(.is-revealed) {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	.chapter-eyebrow {
+		margin: 0 0 1rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
+		font-family: var(--font-mono);
+		font-size: 0.74rem;
+		font-weight: var(--font-weight-medium);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--project-accent);
+	}
+
+	.chapter-eyebrow::before {
+		content: "";
+		width: 1.5rem;
+		height: 1px;
+		background: var(--project-accent);
+	}
+
+	.narrative-panel {
+		flex: 0 0 auto;
+		width: min(56rem, 84vw);
+		display: grid;
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+		gap: clamp(2.25rem, 5vw, 5rem);
+		align-items: end;
+		padding-block: clamp(1rem, 3vw, 2.5rem);
+	}
+
+	.narrative-lead {
+		margin: 0;
+		font-size: clamp(1.25rem, 2.1vw, 2rem);
+		font-weight: var(--font-weight-regular);
+		line-height: 1.48;
+		letter-spacing: -0.01em;
+		color: var(--project-ink);
+	}
+
+	:global(html[dir='rtl']) .narrative-lead {
+		letter-spacing: normal;
+		line-height: 1.62;
+	}
+
+	.vision-quote {
+		margin: 0;
+		padding-inline-start: clamp(1rem, 1.8vw, 1.5rem);
+		border-inline-start: 2px solid color-mix(in srgb, var(--project-accent) 55%, transparent);
+		font-size: clamp(1rem, 1.35vw, 1.32rem);
+		line-height: 1.62;
+		color: var(--project-ink-muted);
+	}
+
+	.capabilities-panel {
+		flex: 0 0 auto;
+		width: min(68rem, 88vw);
+		display: flex;
+		flex-direction: column;
+		gap: clamp(1.25rem, 2.5vw, 2rem);
+	}
+
+	.capabilities-grid {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: clamp(1.5rem, 3vw, 2.75rem);
+	}
+
+	.capability-column {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid color-mix(in srgb, var(--project-ink) 16%, transparent);
+	}
+
+	.capability-index {
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		letter-spacing: 0.1em;
+		color: var(--project-accent);
+	}
+
+	.capability-title {
+		margin: 0;
+		font-size: clamp(1.1rem, 1.45vw, 1.35rem);
+		font-weight: var(--font-weight-medium);
+		line-height: 1.3;
+		color: var(--project-ink);
+	}
+
+	.capability-desc {
+		margin: 0;
+		font-size: clamp(0.9rem, 1vw, 1rem);
+		line-height: 1.6;
+		color: var(--project-ink-muted);
 	}
 
 	.downloads-panel {
@@ -656,6 +842,21 @@ onMount(() => {
 			grid-template-columns: minmax(0, 1fr);
 		}
 
+		.narrative-panel {
+			width: 100%;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 2rem;
+		}
+
+		.capabilities-panel {
+			width: 100%;
+		}
+
+		.capabilities-grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.5rem;
+		}
+
 		.scroll-hint {
 			display: none;
 		}
@@ -670,9 +871,15 @@ onMount(() => {
 		.gallery-frame,
 		.gallery-panel.is-full-bleed .gallery-frame {
 			width: 100%;
+			max-width: 100%;
 			height: auto;
-			aspect-ratio: 1.48;
+			aspect-ratio: auto;
 			border-radius: 14px;
+		}
+
+		.gallery-frame img,
+		.gallery-frame video {
+			height: auto;
 		}
 	}
 </style>

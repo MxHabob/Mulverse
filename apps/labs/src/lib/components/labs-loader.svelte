@@ -17,9 +17,7 @@ let progress = $state(0);
 const locale = getLocale();
 const numberFormat = new Intl.NumberFormat(locale);
 const formattedPercent = $derived(numberFormat.format(progress));
-const hundredsDigit = $derived(
-  numberFormat.format(Math.floor(progress / 100)),
-);
+const hundredsDigit = $derived(numberFormat.format(Math.floor(progress / 100)));
 const remainderDigits = $derived(
   locale === "ar"
     ? (progress % 100)

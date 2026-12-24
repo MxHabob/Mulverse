@@ -1,15 +1,15 @@
-import { products } from "../../products";
+import { projects as companyProjects } from "../../projects";
 import type { Project } from "./types";
 
-const projects: Project[] = products.map((product) => ({
-  slug: product.id,
-  title: `${product.title} — ${product.category}`,
-  client: product.company,
+const projects: Project[] = companyProjects.map((project) => ({
+  slug: project.id,
+  title: `${project.title} — ${project.category}`,
+  client: project.company,
   year: "",
-  category: product.category,
-  summary: product.summary,
-  image: product.image,
-  url: product.liveLink ?? "",
+  category: project.category,
+  summary: project.summary,
+  image: project.image,
+  url: project.liveLink ?? "",
 }));
 
 export default projects;

@@ -1,4 +1,4 @@
-import { products } from "@mulverse/content/products";
+import { projects } from "@mulverse/content/projects";
 import { siteConfig } from "#lib/app/config/site.js";
 import type { RequestHandler } from "./$types";
 
@@ -6,7 +6,7 @@ const paths = [
   "/",
   "/about",
   "/p",
-  ...products.map((product) => `/p/${product.id}`),
+  ...projects.map((product) => `/p/${product.id}`),
 ];
 
 export const GET: RequestHandler = () => {

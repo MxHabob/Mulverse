@@ -120,7 +120,11 @@ onMount(() => {
           opacity: 0,
         },
       ],
-      { duration: 860, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
+      {
+        duration: 860,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "forwards",
+      },
     );
     anim.onfinish = () => img.remove();
   };
@@ -149,7 +153,12 @@ onMount(() => {
     const moveLen = Math.max(1, Math.hypot(dx, dy));
     const speed = Math.min(165, Math.max(60, moveLen * 4.5));
     const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.55;
-    spawnSticker(clientX, clientY, Math.cos(angle) * speed, Math.sin(angle) * speed);
+    spawnSticker(
+      clientX,
+      clientY,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+    );
   };
 
   const handlePointerDown = (event: PointerEvent): void => {
@@ -168,8 +177,12 @@ onMount(() => {
     }
   };
 
-  container.addEventListener("pointermove", handlePointerMove, { passive: true });
-  container.addEventListener("pointerdown", handlePointerDown, { passive: true });
+  container.addEventListener("pointermove", handlePointerMove, {
+    passive: true,
+  });
+  container.addEventListener("pointerdown", handlePointerDown, {
+    passive: true,
+  });
   return () => {
     container.removeEventListener("pointermove", handlePointerMove);
     container.removeEventListener("pointerdown", handlePointerDown);

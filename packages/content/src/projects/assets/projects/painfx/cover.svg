@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 960" fill="none">
+  <rect width="1280" height="960" fill="#141418"/>
+  <circle cx="640" cy="480" r="320" stroke="#FFD54F" stroke-opacity="0.16" stroke-width="2"/>
+  <circle cx="640" cy="480" r="220" stroke="#FFD54F" stroke-opacity="0.28" stroke-width="2"/>
+  <circle cx="640" cy="480" r="120" stroke="#FFD54F" stroke-opacity="0.5" stroke-width="2"/>
+  <path d="M360 480H490L540 350L620 610L690 420L740 480H920" stroke="#FFD54F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="640" y="760" text-anchor="middle" fill="#F5F3EE" font-family="system-ui, -apple-system, sans-serif" font-size="36" font-weight="600" letter-spacing="8">PAINFX</text>
+</svg>

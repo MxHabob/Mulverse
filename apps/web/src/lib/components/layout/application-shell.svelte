@@ -8,7 +8,7 @@ import {
   ScrollProgress,
   Toaster,
 } from "@mulverse/ui";
-import { products } from "@mulverse/content/products";
+import { projects } from "@mulverse/content/projects";
 import type Lenis from "lenis";
 import { gsap } from "#lib/motion/gsap.js";
 import { applyMotionPolicy } from "#lib/motion/policy.js";
@@ -47,7 +47,7 @@ let nextPage = $derived.by(() => {
   }
 
   if (page.route.id === "/p") {
-    const firstProduct = products[0];
+    const firstProduct = projects[0];
     return {
       title: firstProduct.title,
       href: `/p/${firstProduct.id}`,
@@ -55,10 +55,10 @@ let nextPage = $derived.by(() => {
   }
 
   if (page.route.id === "/p/[slug]" && page.params.slug) {
-    const currentIndex = products.findIndex(
+    const currentIndex = projects.findIndex(
       (product) => product.id === page.params.slug,
     );
-    const nextProduct = products[(currentIndex + 1) % products.length];
+    const nextProduct = projects[(currentIndex + 1) % projects.length];
     return {
       title: nextProduct.title,
       href: `/p/${nextProduct.id}`,

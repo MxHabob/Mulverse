@@ -46,7 +46,12 @@ function buildUpperPath(params: {
   endY: number;
   width: number;
   isRtl: boolean;
-  portraitBox: { left: number; right: number; top: number; bottom: number } | null;
+  portraitBox: {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  } | null;
   visionCenterY: number | null;
 }): string {
   const {
@@ -312,7 +317,9 @@ onMount(() => {
 
     lenOne = pathOne.getTotalLength();
     samplesOne = buildYToLengthLookup(pathOne, lenOne);
-    pathOne.style.strokeDasharray = prefersReducedMotion() ? "none" : `${lenOne}`;
+    pathOne.style.strokeDasharray = prefersReducedMotion()
+      ? "none"
+      : `${lenOne}`;
 
     // Segment 2: continues right after #products into #portal
     if (portalEl && containerTwo && svgTwo && pathTwo) {

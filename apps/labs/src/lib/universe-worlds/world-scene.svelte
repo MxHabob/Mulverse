@@ -101,11 +101,41 @@ function buildWorld(id: UniverseId, orbConfig: OrbConfig): void {
       speed: number;
       phase: number;
     }> = [
-      { geo: torusGeo, color: "#FF3B9A", pos: [2.4, 0.4, -0.5], speed: 1.3, phase: 0 },
-      { geo: sphereGeo, color: "#BEF264", pos: [-3.2, 1.6, -1.5], speed: 1.7, phase: 1.1 },
-      { geo: coneGeo, color: "#38BDF8", pos: [4.2, -1.6, -2.0], speed: 1.5, phase: 2.3 },
-      { geo: boxGeo, color: "#FACC15", pos: [-2.2, -1.9, -1.0], speed: 1.4, phase: 3.4 },
-      { geo: sphereGeo, color: "#FB923C", pos: [0.4, 2.5, -2.4], speed: 1.9, phase: 4.2 },
+      {
+        geo: torusGeo,
+        color: "#FF3B9A",
+        pos: [2.4, 0.4, -0.5],
+        speed: 1.3,
+        phase: 0,
+      },
+      {
+        geo: sphereGeo,
+        color: "#BEF264",
+        pos: [-3.2, 1.6, -1.5],
+        speed: 1.7,
+        phase: 1.1,
+      },
+      {
+        geo: coneGeo,
+        color: "#38BDF8",
+        pos: [4.2, -1.6, -2.0],
+        speed: 1.5,
+        phase: 2.3,
+      },
+      {
+        geo: boxGeo,
+        color: "#FACC15",
+        pos: [-2.2, -1.9, -1.0],
+        speed: 1.4,
+        phase: 3.4,
+      },
+      {
+        geo: sphereGeo,
+        color: "#FB923C",
+        pos: [0.4, 2.5, -2.4],
+        speed: 1.9,
+        phase: 4.2,
+      },
     ];
 
     for (const s of shapes) {
@@ -135,7 +165,14 @@ function buildWorld(id: UniverseId, orbConfig: OrbConfig): void {
       transparent: true,
       opacity: 0.25,
     });
-    disposables.push(cubeGeo, edgesGeo, outerGeo, outerEdges, lineMat, faintMat);
+    disposables.push(
+      cubeGeo,
+      edgesGeo,
+      outerGeo,
+      outerEdges,
+      lineMat,
+      faintMat,
+    );
 
     const innerCube = new THREE.LineSegments(edgesGeo, lineMat);
     innerCube.position.set(2.0, 0.4, 0);
@@ -310,9 +347,27 @@ function buildWorld(id: UniverseId, orbConfig: OrbConfig): void {
   r3.rotation.y = Math.PI / 4;
   worldGroup.add(r1, r2, r3);
   animatedMeshes.push(
-    { obj: r1, basePos: r1.position.clone(), speed: 0.4, phase: 0, mode: "spin" },
-    { obj: r2, basePos: r2.position.clone(), speed: -0.6, phase: 1.5, mode: "spin" },
-    { obj: r3, basePos: r3.position.clone(), speed: 0.25, phase: 2.8, mode: "spin" },
+    {
+      obj: r1,
+      basePos: r1.position.clone(),
+      speed: 0.4,
+      phase: 0,
+      mode: "spin",
+    },
+    {
+      obj: r2,
+      basePos: r2.position.clone(),
+      speed: -0.6,
+      phase: 1.5,
+      mode: "spin",
+    },
+    {
+      obj: r3,
+      basePos: r3.position.clone(),
+      speed: 0.25,
+      phase: 2.8,
+      mode: "spin",
+    },
   );
 }
 
@@ -322,7 +377,10 @@ $effect(() => {
 
 onMount(() => {
   reducedMotion = prefersReducedMotion();
-  buildWorld(untrack(() => identityId), untrack(() => orb));
+  buildWorld(
+    untrack(() => identityId),
+    untrack(() => orb),
+  );
   scene.add(worldGroup);
 
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -354,7 +412,8 @@ useTask((delta) => {
       item.obj.rotation.y = t * 0.6;
       item.obj.rotation.z = Math.sin(t * 0.7) * 0.25;
     } else if (item.mode === "stepped") {
-      const steppedT = Math.floor(elapsedTime * 4) * 0.25 * item.speed + item.phase;
+      const steppedT =
+        Math.floor(elapsedTime * 4) * 0.25 * item.speed + item.phase;
       item.obj.rotation.x = steppedT;
       item.obj.rotation.y = steppedT * 1.25;
     } else if (item.mode === "float") {

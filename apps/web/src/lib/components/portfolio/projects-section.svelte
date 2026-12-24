@@ -1,10 +1,10 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { products } from "@mulverse/content/products";
+import { projects } from "@mulverse/content/projects";
 import {
-  PRODUCT_COPY,
-  PRODUCT_PLATFORM_LABELS,
-} from "#lib/content/product-copy.js";
+  PROJECT_COPY,
+  PROJECT_PLATFORM_LABELS,
+} from "#lib/content/project-copy.js";
 import { Link, prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
 import CtaButton from "./cta-button.svelte";
@@ -18,7 +18,6 @@ type Props = {
 };
 
 let { allProjects = false }: Props = $props();
-const projects = products;
 let showcaseRoot: HTMLElement | undefined = $state();
 let prismaticCanvas: HTMLCanvasElement | undefined = $state();
 
@@ -83,12 +82,17 @@ onMount(() => {
   }
 
   if (!items.length) return;
-  return createPrismaticLensScene(prismaticCanvas, showcaseRoot, items, scroller);
+  return createPrismaticLensScene(
+    prismaticCanvas,
+    showcaseRoot,
+    items,
+    scroller,
+  );
 });
 </script>
 
 {#snippet productVisual(project: (typeof projects)[number], eager = false)}
-	{@const copy = PRODUCT_COPY[project.id]}
+	{@const copy = PROJECT_COPY[project.id]}
 	<div
 		class="featured-image"
 		data-prismatic-src={project.image}
@@ -122,7 +126,7 @@ onMount(() => {
 <section class="all-projects-section layout-block-inner">
 	<div class="all-projects-grid">
 		{#each projects as project, index (project.id)}
-			{@const copy = PRODUCT_COPY[project.id]}
+			{@const copy = PROJECT_COPY[project.id]}
 			<Link
 				class="featured-card all-project-card"
 				variant="secondary"
@@ -134,7 +138,7 @@ onMount(() => {
 				{@render productVisual(project, index < 2)}
 				<div class="featured-meta">
 					<p class="featured-category">
-						{copy.category()} · {project.platforms.map((platform) => PRODUCT_PLATFORM_LABELS[platform]()).join(' · ')}
+						{copy.category()} · {project.platforms.map((platform) => PROJECT_PLATFORM_LABELS[platform]()).join(' · ')}
 					</p>
 					<h2 class="featured-name" aria-label={project.title}>
 						<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">
@@ -178,7 +182,7 @@ onMount(() => {
 	<div class="featured-work layout-block-inner">
 		<div class="featured-grid">
 			{#each projects as project, index (project.id)}
-				{@const copy = PRODUCT_COPY[project.id]}
+				{@const copy = PROJECT_COPY[project.id]}
 				<Link
 					class="featured-card"
 					variant="secondary"
@@ -189,7 +193,7 @@ onMount(() => {
 					{@render productVisual(project, index < 2)}
 					<div class="featured-meta">
 						<p class="featured-category">
-							{copy.category()} · {project.platforms.map((platform) => PRODUCT_PLATFORM_LABELS[platform]()).join(' · ')}
+							{copy.category()} · {project.platforms.map((platform) => PROJECT_PLATFORM_LABELS[platform]()).join(' · ')}
 						</p>
 						<h3 class="featured-name" aria-label={project.title}>
 							<svg class="featured-arrow" viewBox="0 0 32 32" aria-hidden="true">

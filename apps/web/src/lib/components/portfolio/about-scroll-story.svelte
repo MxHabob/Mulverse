@@ -52,10 +52,7 @@ onMount(() => {
     const rx = -curY * 1.6;
     mouseStage.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(1.03)`;
 
-    if (
-      Math.abs(targetX - curX) > 0.001 ||
-      Math.abs(targetY - curY) > 0.001
-    ) {
+    if (Math.abs(targetX - curX) > 0.001 || Math.abs(targetY - curY) > 0.001) {
       rafId = window.requestAnimationFrame(updateStageParallax);
     }
   };

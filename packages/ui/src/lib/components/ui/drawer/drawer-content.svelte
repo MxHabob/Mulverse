@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { Drawer as DrawerPrimitive } from "vaul-svelte";
-	import { cn } from "../../../utils.js";
-	import type { WithoutChildrenOrChild } from "../../../utils.js";
-	import DrawerOverlay from "./drawer-overlay.svelte";
-	import DrawerPortal from "./drawer-portal.svelte";
-	import type { ComponentProps } from "svelte";
+import { Drawer as DrawerPrimitive } from "vaul-svelte";
+import { cn } from "../../../utils.js";
+import type { WithoutChildrenOrChild } from "../../../utils.js";
+import DrawerOverlay from "./drawer-overlay.svelte";
+import DrawerPortal from "./drawer-portal.svelte";
+import type { ComponentProps } from "svelte";
 
-	let {
-		ref = $bindable(null),
-		class: className,
-		portalProps,
-		children,
-		...restProps
-	}: DrawerPrimitive.ContentProps & {
-		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DrawerPortal>>;
-	} = $props();
+let {
+  ref = $bindable(null),
+  class: className,
+  portalProps,
+  children,
+  ...restProps
+}: DrawerPrimitive.ContentProps & {
+  portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DrawerPortal>>;
+} = $props();
 </script>
 
 <DrawerPortal {...portalProps}>

@@ -47,9 +47,7 @@ const activeMemberName = $derived(
       : activeMember.name,
 );
 const activeMemberRole = $derived(
-  activeMember.placeholder
-    ? m.team_role_pending()
-    : activeMember.role.trim(),
+  activeMember.placeholder ? m.team_role_pending() : activeMember.role.trim(),
 );
 
 const memberMark = $derived(

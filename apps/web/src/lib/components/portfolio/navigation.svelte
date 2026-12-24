@@ -3,7 +3,7 @@ import { page } from "$app/state";
 import { goto } from "$app/navigation";
 import { onDestroy, onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
-import { products } from "@mulverse/content/products";
+import { projects } from "@mulverse/content/projects";
 import { Button, Link, prefersReducedMotion } from "@mulverse/ui";
 import type Lenis from "lenis";
 import { gsap } from "#lib/motion/gsap.js";
@@ -66,7 +66,7 @@ const targetLanguageName = $derived(
 let menu = $state<HTMLElement | null>(null);
 const activeProduct = $derived(
   page.route.id === "/p/[slug]" && page.params.slug
-    ? (products.find((item) => item.id === page.params.slug) ?? null)
+    ? (projects.find((item) => item.id === page.params.slug) ?? null)
     : null,
 );
 let header = $state<HTMLElement | null>(null);

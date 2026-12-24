@@ -56,11 +56,7 @@ onMount(() => {
 });
 
 function handlePointerMove(event: PointerEvent): void {
-  if (
-    event.pointerType === "touch" ||
-    prefersReducedMotion() ||
-    !scroller
-  ) {
+  if (event.pointerType === "touch" || prefersReducedMotion() || !scroller) {
     return;
   }
   const rect = scroller.getBoundingClientRect();

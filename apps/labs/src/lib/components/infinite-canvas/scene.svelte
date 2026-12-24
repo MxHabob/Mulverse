@@ -561,9 +561,15 @@ function updateCamera(delta: number): void {
     }
   } else if (focusedPosition && !state.isDragging) {
     const targetZ = focusedPosition.z + Math.max(focusedRadius * 3.4, 14);
-    const focusOffsetY = isTouchDevice ? -Math.max(focusedRadius * 0.7, 2.2) : 0;
+    const focusOffsetY = isTouchDevice
+      ? -Math.max(focusedRadius * 0.7, 2.2)
+      : 0;
     state.basePos.x = lerp(state.basePos.x, focusedPosition.x, 0.08);
-    state.basePos.y = lerp(state.basePos.y, focusedPosition.y + focusOffsetY, 0.08);
+    state.basePos.y = lerp(
+      state.basePos.y,
+      focusedPosition.y + focusOffsetY,
+      0.08,
+    );
     state.basePos.z = lerp(state.basePos.z, targetZ, 0.08);
   }
 
@@ -831,7 +837,11 @@ onMount(() => {
   const onTouchMove = (event: TouchEvent) => {
     event.preventDefault();
     const touches = Array.from(event.touches);
-    if (touches.length === 1 && state.lastTouches.length >= 1 && !touchWasMulti) {
+    if (
+      touches.length === 1 &&
+      state.lastTouches.length >= 1 &&
+      !touchWasMulti
+    ) {
       const touch = touches[0];
       const last = state.lastTouches[0];
       if (touch && last) {
