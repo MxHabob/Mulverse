@@ -436,7 +436,7 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(first.isPreviewMode, false);
     assert.equal(first.isCatalogUnavailable, false);
     assert.equal(first.suppliersSynced, 2);
-    assert.equal(first.fxRates.usdToYer, 535);
+    assert.equal(first.fxRates.usdToYer, 550);
     assert.equal(first.fxRates.sarToYer, 140);
     assert.equal(seenHeaders.canboso, "cb_live_secret_1");
     assert.equal(seenHeaders.storebat, "sb_live_secret_2");

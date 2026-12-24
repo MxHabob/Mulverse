@@ -39,8 +39,7 @@ export function resolveLivePricingConfig(
   const usdToYer =
     parsePositive(env.MULVERSE_USD_TO_YER_RATE) ?? DEFAULT_USD_TO_YER;
   const displayUsdToYer =
-    parsePositive(env.MULVERSE_DISPLAY_USD_TO_YER_RATE) ??
-    DEFAULT_DISPLAY_USD_TO_YER;
+    parsePositive(env.MULVERSE_DISPLAY_USD_TO_YER_RATE) ?? usdToYer;
   const sarToYer =
     parsePositive(env.MULVERSE_SAR_TO_YER_RATE) ?? DEFAULT_SAR_TO_YER;
   const usdToSar = Number((usdToYer / sarToYer).toFixed(2));

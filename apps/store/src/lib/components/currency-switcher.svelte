@@ -75,12 +75,12 @@ function selectCurrency(value: string): void {
           value={item}
           closeOnSelect
           data-currency-option={item}
-          class="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-start text-[12.5px] leading-snug focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground"
+          class="w-full justify-between gap-3 py-2.5 pl-3.5 pr-9 text-start text-[12.5px] leading-snug focus-visible:outline-none"
         >
           <span class="whitespace-nowrap">
             {currencyNames[item]({}, { locale })}
           </span>
-          <span class="ms-auto shrink-0 font-mono text-[11px] text-foreground/55">
+          <span class="ms-auto shrink-0 font-mono text-[11px] text-muted-foreground">
             {item}
           </span>
         </DropdownMenuRadioItem>

@@ -19,10 +19,10 @@ export type StorePricingConfig = PricingPolicyConfig & {
  */
 export const PRICING_DEFAULTS = {
   usdToYer: 590,
-  displayUsdToYer: 535,
+  displayUsdToYer: 590,
   sarToYer: 145,
   usdToSar: Number((590 / 145).toFixed(2)),
-  displayUsdToSar: Number((535 / 145).toFixed(2)),
+  displayUsdToSar: Number((590 / 145).toFixed(2)),
   profitPercent: 45,
   minNetProfitYer: 150,
   launchDiscountPercent: 25,
@@ -138,6 +138,7 @@ export function resolveDisplayFxRates(
 ): { usdToYer: number; sarToYer: number; usdToSar: number } {
   const usdToYer =
     parsePositiveNumber(env.MULVERSE_DISPLAY_USD_TO_YER_RATE) ??
+    parsePositiveNumber(env.MULVERSE_USD_TO_YER_RATE) ??
     STORE_DISPLAY_FX_DEFAULTS.usdToYer;
   const sarToYer =
     parsePositiveNumber(env.MULVERSE_SAR_TO_YER_RATE) ??

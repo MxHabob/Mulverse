@@ -175,5 +175,7 @@ onMount(() => {
     }}
   />
   <ContactDrawer open={contactOpen} onClose={() => (contactOpen = false)} />
-  <FluidCursor />
+  {#if page.url.pathname !== "/"}
+    <FluidCursor />
+  {/if}
 </InteractionProvider>

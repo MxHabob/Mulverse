@@ -10,6 +10,12 @@ export const GET: RequestHandler = ({ url }) => {
 
   const body = isProd
     ? [
+        "User-agent: WhatsApp",
+        "Allow: /",
+        "",
+        "User-agent: facebookexternalhit",
+        "Allow: /",
+        "",
         "User-agent: *",
         "Allow: /",
         "Disallow: /checkout",

@@ -157,7 +157,7 @@ onMount(() => {
 </script>
 
 {#snippet flipText(text: string)}
-	<span class="inline-flex items-center overflow-hidden align-middle [perspective:600px]">
+	<span class="inline-flex items-center overflow-hidden py-[0.14em] align-middle leading-[1.35] [perspective:600px]">
 		<span
 			class="relative inline-grid [transform-style:preserve-3d] transition-transform duration-[450ms] [transition-timing-function:cubic-bezier(0.4,0,0.1,1)] group-hover/flip:[transform:rotateX(90deg)] group-focus-visible/flip:[transform:rotateX(90deg)] motion-reduce:transition-none motion-reduce:group-hover/flip:transform-none"
 		>
@@ -178,7 +178,7 @@ onMount(() => {
 
 <!-- Mulverse Header (Exact apps/labs layout & proportions) -->
 <header
-	class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-4 border-0 bg-transparent px-[clamp(1.25rem,4.5vw,4.75rem)] py-[clamp(1.15rem,2vw,1.85rem)] text-end text-[13px] leading-none tracking-[0.04em] text-foreground uppercase pointer-events-none md:text-[15px]"
+	class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-4 border-0 bg-transparent px-[clamp(1.25rem,4.5vw,4.75rem)] py-[clamp(1.15rem,2vw,1.85rem)] text-end text-[13px] leading-[1.35] tracking-[0.04em] text-foreground uppercase pointer-events-none md:text-[15px]"
 >
 	<Link
 		variant="muted"
@@ -253,7 +253,7 @@ onMount(() => {
 			variant="muted"
 			href={getLocalizedStoreHref("/", locale)}
 			aria-current={isStoreHome ? "page" : undefined}
-			class={`group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] leading-none tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] ${
+			class={`group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] ${
 				isStoreHome ? "font-semibold" : "font-normal opacity-80"
 			}`}
 		>
@@ -263,7 +263,7 @@ onMount(() => {
 			variant="muted"
 			href={getLocalizedStoreHref("/catalog", locale)}
 			aria-current={isCatalogPage ? "page" : undefined}
-			class={`group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] leading-none tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] ${
+			class={`group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] ${
 				isCatalogPage ? "font-semibold" : "font-normal opacity-80"
 			}`}
 		>
@@ -275,7 +275,7 @@ onMount(() => {
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={m.store_nav_open_main_site({}, { locale })}
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] font-normal leading-none tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] max-[768px]:hidden"
+			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] font-normal leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] max-[768px]:hidden"
 		>
 			{@render flipText(m.store_nav_main_site({}, { locale }))}
 			<span class="inline-block rtl:-scale-x-100" aria-hidden="true">↗</span>
