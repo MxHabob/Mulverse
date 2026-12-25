@@ -150,7 +150,11 @@ export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] =
           glow: preset.glow,
         },
         distortion: { amplitude: 0.16, frequency: 2.3, speed: 0.5 },
-        volumetric: { fresnelPower: 2.4, coreIntensity: 1.1, rimIntensity: 1.5 },
+        volumetric: {
+          fresnelPower: 2.4,
+          coreIntensity: 1.1,
+          rimIntensity: 1.5,
+        },
         particles: { count: 64, speed: 0.4, orbitRadius: 5.8 },
       },
       metadata: {

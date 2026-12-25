@@ -87,8 +87,12 @@ const liveOfferEconomics = new Map<
 export function getLiveOfferEconomics(
   appSlug: string,
   offerId: string,
-): { baseCostYer: number; landedCostYer: number; netProfitYer: number } | undefined {
-  return liveOfferEconomics.get(`${appSlug.trim().toLowerCase()}::${offerId.trim()}`);
+):
+  | { baseCostYer: number; landedCostYer: number; netProfitYer: number }
+  | undefined {
+  return liveOfferEconomics.get(
+    `${appSlug.trim().toLowerCase()}::${offerId.trim()}`,
+  );
 }
 
 function buildStablePackageKey(
@@ -102,7 +106,9 @@ function buildStablePackageKey(
     .replace(/^-+|-+$/g, "")
     .slice(0, 18);
   const hash = createHash("sha256")
-    .update(`${offer.supplier_account_id}|${offer.external_product_id}|${offer.id}`)
+    .update(
+      `${offer.supplier_account_id}|${offer.external_product_id}|${offer.id}`,
+    )
     .digest("hex")
     .slice(0, 6);
   const baseId = `live-${brandSlug}-${extClean ? `${extClean}-` : ""}${hash}`;
@@ -521,7 +527,10 @@ function buildCuratedSnapshotFromOffers(params: {
         deal_badge_ar: san.dealBadgeAr,
         deal_badge_en: san.dealBadgeEn,
         supplier_code: formatSupplierBrandCode(offer.supplier_account_id),
-        bulk_discounts: sanitizeBulkDiscountsWithFloor(san.bulkDiscounts, quote),
+        bulk_discounts: sanitizeBulkDiscountsWithFloor(
+          san.bulkDiscounts,
+          quote,
+        ),
       });
     }
 

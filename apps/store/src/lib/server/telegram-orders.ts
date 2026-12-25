@@ -93,7 +93,10 @@ function escapeHtml(value: string): string {
 }
 
 function formatUtcDate(epochSeconds: number): string {
-  return new Date(epochSeconds * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  return (
+    new Date(epochSeconds * 1000).toISOString().slice(0, 16).replace("T", " ") +
+    " UTC"
+  );
 }
 
 function formatAdminTag(from: {
@@ -294,7 +297,10 @@ export async function handleTelegramWebhookUpdate(
   if (!cfg) return { handled: false };
 
   // 1. Handle `/verify <url_or_cert>` admin command
-  if (update.message?.text && isAuthorizedAdmin(cfg, update.message.chat?.id, update.message.from?.id)) {
+  if (
+    update.message?.text &&
+    isAuthorizedAdmin(cfg, update.message.chat?.id, update.message.from?.id)
+  ) {
     const text = update.message.text.trim();
     if (text.startsWith("/verify")) {
       const arg = text.replace(/^\/verify(@\S+)?\s*/i, "").trim();
@@ -332,7 +338,12 @@ export async function handleTelegramWebhookUpdate(
 
       const cert = tamperedUrl
         ? null
-        : verifyApprovalCertificate(certParam, orderIdHint, env, orderDigestHint);
+        : verifyApprovalCertificate(
+            certParam,
+            orderIdHint,
+            env,
+            orderDigestHint,
+          );
       const replyText = cert
         ? `✅ شهادة اعتماد صالحة\nرقم الطلب: #${cert.orderId}\nالحالة: ${cert.status}\nتاريخ الاعتماد: ${formatUtcDate(cert.approvedAt)}${
             cert.warrantyEndsAt
@@ -514,7 +525,10 @@ export async function handleTelegramWebhookUpdate(
   if (action === "reject" || action === "ignore" || action === "refund") {
     const isAlreadyApproved = currentText.includes("✅ معتمد ومفعّل");
     const isAlreadyRefunded = currentText.includes("💸 مسترجع");
-    if ((action === "reject" || action === "ignore") && (isAlreadyApproved || isAlreadyRefunded)) {
+    if (
+      (action === "reject" || action === "ignore") &&
+      (isAlreadyApproved || isAlreadyRefunded)
+    ) {
       await callTelegramApi(cfg.botToken, "answerCallbackQuery", {
         callback_query_id: cb.id,
         text: "لا يمكن رفض أو تجاهل طلب معتمد مسبقاً.",

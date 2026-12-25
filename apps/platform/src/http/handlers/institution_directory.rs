@@ -97,9 +97,7 @@ pub async fn search_orbis_institutions(
             .await?;
         for deployment in deployments.into_iter().filter(|deployment| {
             deployment.status == DeploymentStatus::Active
-                && deployment
-                    .environment
-                    .eq_ignore_ascii_case("production")
+                && deployment.environment.eq_ignore_ascii_case("production")
         }) {
             let endpoint_url = state
                 .deployment_service

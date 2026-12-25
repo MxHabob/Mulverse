@@ -46,7 +46,8 @@ $effect(() => {
     const progress = Math.min((now - startAt) / duration, 1);
     const settledCount = Math.max(1, Math.floor(progress * characters.length));
     if (isArabic) {
-      encodedText = progress >= 1 ? target : characters.slice(0, settledCount).join("");
+      encodedText =
+        progress >= 1 ? target : characters.slice(0, settledCount).join("");
     } else {
       const cycle = Math.floor(now / 38);
       encodedText = characters
