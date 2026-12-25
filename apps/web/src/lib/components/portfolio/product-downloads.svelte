@@ -4,8 +4,12 @@ import { m } from "#lib/paraglide/messages.js";
 
 let {
   applicationKey,
+  appLogo,
+  appTitle,
 }: {
   applicationKey: string;
+  appLogo?: string;
+  appTitle?: string;
 } = $props();
 
 interface PlatformDownload {
@@ -86,9 +90,16 @@ $effect(() => {
 
 {#if !isLoading && downloads.length > 0}
   <div class="downloads-box">
-    <p class="downloads-heading">
-      {m.downloads_cta_heading()}
-    </p>
+    <div class="downloads-header">
+      {#if appLogo}
+        <span class="downloads-brand-badge" aria-hidden="true">
+          <img src={appLogo} alt={appTitle ?? applicationKey} width="18" height="18" />
+        </span>
+      {/if}
+      <p class="downloads-heading">
+        {m.downloads_cta_heading()}
+      </p>
+    </div>
     <div class="downloads-grid">
       {#each downloads as item (`${item.platform}-${item.architecture}`)}
         <a
@@ -98,13 +109,18 @@ $effect(() => {
           class="download-item"
           title={item.sha256 ? `SHA256: ${item.sha256}` : item.label}
         >
-          <span class="download-icon" aria-hidden="true">↓</span>
+          {#if appLogo}
+            <span class="download-app-mark" aria-hidden="true">
+              <img src={appLogo} alt="" width="16" height="16" />
+            </span>
+          {/if}
           <span class="download-meta">
             <span class="download-label">{item.label}</span>
             {#if item.version}
               <span class="download-version">v{item.version}</span>
             {/if}
           </span>
+          <span class="download-icon" aria-hidden="true">↓</span>
         </a>
       {/each}
     </div>
@@ -115,9 +131,33 @@ $effect(() => {
   .downloads-box {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.8rem;
     padding-top: 1.1rem;
     border-top: 1px solid color-mix(in srgb, var(--project-ink, currentColor) 14%, transparent);
+  }
+
+  .downloads-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .downloads-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 0.45rem;
+    background: color-mix(in srgb, var(--project-accent, var(--primary)) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--project-accent, var(--primary)) 28%, transparent);
+    flex-shrink: 0;
+  }
+
+  .downloads-brand-badge img {
+    width: 1rem;
+    height: 1rem;
+    object-fit: contain;
   }
 
   .downloads-heading {
@@ -127,13 +167,13 @@ $effect(() => {
     font-weight: var(--font-weight-medium);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--project-accent, currentColor);
+    color: var(--primary);
   }
 
   .downloads-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: 0.65rem;
   }
 
   .download-item {
@@ -142,26 +182,49 @@ $effect(() => {
     gap: 0.55rem;
     padding: 0.55rem 0.95rem;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--project-accent, currentColor) 28%, transparent);
-    background: color-mix(in srgb, var(--project-accent, currentColor) 8%, transparent);
-    color: var(--project-ink, inherit);
+    border: 1px solid color-mix(in srgb, var(--project-accent, var(--primary)) 35%, var(--primary));
+    background: var(--primary);
+    color: var(--primary-foreground, #ffffff);
     text-decoration: none;
+    box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--primary) 75%, transparent);
     transition:
       background-color 0.2s ease,
       border-color 0.2s ease,
-      transform 0.2s ease;
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
   }
 
   .download-item:hover {
-    background: var(--project-accent, currentColor);
-    border-color: var(--project-accent, currentColor);
-    color: #ffffff;
-    transform: translateY(-1px);
+    background: color-mix(in srgb, var(--primary) 86%, var(--project-accent, #ffffff));
+    border-color: var(--project-accent, var(--primary));
+    color: var(--primary-foreground, #ffffff);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--primary) 85%, transparent);
+  }
+
+  .download-app-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 2px;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--project-accent, var(--primary)) 25%, transparent);
+  }
+
+  .download-app-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
   .download-icon {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     line-height: 1;
+    opacity: 0.9;
   }
 
   .download-meta {
@@ -173,11 +236,12 @@ $effect(() => {
   .download-label {
     font-size: 0.84rem;
     font-weight: var(--font-weight-medium);
+    letter-spacing: 0.01em;
   }
 
   .download-version {
     font-family: var(--font-mono);
-    font-size: 0.7rem;
-    opacity: 0.75;
+    font-size: 0.72rem;
+    opacity: 0.82;
   }
 </style>
