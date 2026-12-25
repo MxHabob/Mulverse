@@ -5468,7 +5468,7 @@
         ],
         "responses": {
           "200": {
-            "description": "All active Orbis applicationion endpoints, optionally filtered by institution name or slug",
+            "description": "All active Orbis production endpoints, optionally filtered by institution name or slug",
             "content": {
               "application/json": {
                 "schema": {
@@ -6006,7 +6006,7 @@
               "string",
               "null"
             ],
-            "description": "Deployment context: applicationion, staging, development, etc."
+            "description": "Deployment context: production, staging, development, etc."
           },
           "id": {
             "type": "string",
@@ -10350,7 +10350,7 @@
           },
           "private_key_encrypted_b64": {
             "type": "string",
-            "description": "Base64-encoded encrypted private key bytes.\nIn applicationion, this should be encrypted with a master key from a KMS.\nFor the initial implementation, the raw private key is base64-encoded."
+            "description": "Base64-encoded encrypted private key bytes.\nIn production, this should be encrypted with a master key from a KMS.\nFor the initial implementation, the raw private key is base64-encoded."
           },
           "public_key_b64": {
             "type": "string",
