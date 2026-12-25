@@ -200,9 +200,20 @@ describe("store environment & direct live supplier sync", () => {
       [59.95, 60.05],
     ];
     for (const [low, high] of pairs) {
-      const qLow = computeLiveOfferQuote({ wholesaleCost: low, wholesaleCurrency: "USD", config: cfg });
-      const qHigh = computeLiveOfferQuote({ wholesaleCost: high, wholesaleCurrency: "USD", config: cfg });
-      assert.ok(qLow.sellPriceYer <= qHigh.sellPriceYer, `Expected ${low} <= ${high}`);
+      const qLow = computeLiveOfferQuote({
+        wholesaleCost: low,
+        wholesaleCurrency: "USD",
+        config: cfg,
+      });
+      const qHigh = computeLiveOfferQuote({
+        wholesaleCost: high,
+        wholesaleCurrency: "USD",
+        config: cfg,
+      });
+      assert.ok(
+        qLow.sellPriceYer <= qHigh.sellPriceYer,
+        `Expected ${low} <= ${high}`,
+      );
       assert.ok(qLow.officialPriceYer <= qHigh.officialPriceYer);
     }
 

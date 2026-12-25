@@ -547,8 +547,7 @@ export function buildSacredBranchData(
     motePhase[i] = rand() * Math.PI * 2;
     moteSpeed[i] = 0.35 + rand() * 0.85;
 
-    const col =
-      rand() > 0.65 ? warmAccent : rand() > 0.3 ? softAccent : accent;
+    const col = rand() > 0.65 ? warmAccent : rand() > 0.3 ? softAccent : accent;
     moteColor[i * 3] = col.r;
     moteColor[i * 3 + 1] = col.g;
     moteColor[i * 3 + 2] = col.b;

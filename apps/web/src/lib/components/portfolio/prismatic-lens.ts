@@ -191,8 +191,7 @@ export function createPrismaticLensScene(
   const FOV = 45;
   const getCameraDistance = (h: number) =>
     h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  const getDrumCurve = (h: number) =>
-    Math.min(0.001, 0.65 / Math.max(h, 520));
+  const getDrumCurve = (h: number) => Math.min(0.001, 0.65 / Math.max(h, 520));
 
   const initialCameraDistance = getCameraDistance(height);
   const camera = new THREE.PerspectiveCamera(

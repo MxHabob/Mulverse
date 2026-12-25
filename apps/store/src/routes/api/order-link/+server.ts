@@ -18,7 +18,10 @@ import {
   generateOrderId,
 } from "#lib/server/order-signing.js";
 import { getServerEnv } from "#lib/server/server-env.js";
-import { resolveActiveStoreCatalog, getStoreSiteOrigin } from "#lib/server/store-mode.js";
+import {
+  resolveActiveStoreCatalog,
+  getStoreSiteOrigin,
+} from "#lib/server/store-mode.js";
 import { getLiveOfferEconomics } from "#lib/server/suppliers/live-sync.js";
 import { sendOrderToTelegramAdmin } from "#lib/server/telegram-orders.js";
 
@@ -51,7 +54,8 @@ function resolveWarrantyDays(offer: Subscription | undefined): number {
     return 0;
   }
   if (duration.unit === "day") return Math.round(duration.value);
-  if (duration.unit === "hour") return Math.max(1, Math.round(duration.value / 24));
+  if (duration.unit === "hour")
+    return Math.max(1, Math.round(duration.value / 24));
   if (duration.unit === "month") return Math.round(duration.value * 30);
   if (duration.unit === "year") return Math.round(duration.value * 365);
   return 0;
@@ -115,7 +119,11 @@ export const POST: RequestHandler = async ({
     return json({ error: "Product or package not found" }, { status: 404 });
   }
 
-  if (!isOfferOrderable(app, baseOffer) || !baseOffer.price || baseOffer.price.amount <= 0) {
+  if (
+    !isOfferOrderable(app, baseOffer) ||
+    !baseOffer.price ||
+    baseOffer.price.amount <= 0
+  ) {
     return json(
       { error: "This package is currently unavailable for ordering." },
       { status: 409 },
@@ -200,7 +208,9 @@ export const POST: RequestHandler = async ({
         netProfitYer,
         warrantyDays,
         walletLabel:
-          typeof body.walletLabel === "string" ? body.walletLabel.trim() : undefined,
+          typeof body.walletLabel === "string"
+            ? body.walletLabel.trim()
+            : undefined,
         orderUrl: fullUrl,
         issuedAt,
       },

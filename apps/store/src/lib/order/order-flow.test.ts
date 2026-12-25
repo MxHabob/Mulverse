@@ -721,10 +721,7 @@ describe("signed tamper-proof order link verification", () => {
     assert.equal(verifiedCert.status, "approved");
     assert.equal(verifiedCert.orderId, orderId);
     assert.equal(verifiedCert.adminTag, "@mohamed");
-    assert.equal(
-      verifyApprovalCertificate(cert, "MV-261224-FAKE", env),
-      null,
-    );
+    assert.equal(verifyApprovalCertificate(cert, "MV-261224-FAKE", env), null);
 
     const waMsg = formatOrderSummaryMessage({
       orderId,
@@ -737,14 +734,8 @@ describe("signed tamper-proof order link verification", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(waMsg.includes(`رقم الطلب: \`#${orderId}\``));
-    assert.equal(
-      resolveAdminSupplierDisplay("mulverse-NL"),
-      "@Novasubglo_bot",
-    );
-    assert.equal(
-      resolveAdminSupplierDisplay("mulverse-RE"),
-      "@Rainnystorebot",
-    );
+    assert.equal(resolveAdminSupplierDisplay("mulverse-NL"), "@Novasubglo_bot");
+    assert.equal(resolveAdminSupplierDisplay("mulverse-RE"), "@Rainnystorebot");
   });
 });
 
@@ -1004,7 +995,8 @@ describe("popularity sorting, Shahid placement, orbits, and search suggestions",
       env,
     );
     assert.ok(
-      verifyApprovalCertificate(cert, "MV-261225-ABCD", env, "digestA123")?.valid,
+      verifyApprovalCertificate(cert, "MV-261225-ABCD", env, "digestA123")
+        ?.valid,
     );
     assert.equal(
       verifyApprovalCertificate(cert, "MV-261225-ABCD", env, "digestB999"),
