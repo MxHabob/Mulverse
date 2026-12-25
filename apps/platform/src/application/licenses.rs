@@ -200,7 +200,7 @@ impl LicenseService {
                     application_id: req.application_id,
                     customer_id: req.customer_id,
                     status: crate::domain::customers::ApplicationCustomerStatus::Active,
-                    environment: Some("applicationion".to_string()),
+                    environment: Some("production".to_string()),
                     created_at: Utc::now(),
                     updated_at: Utc::now(),
                 };

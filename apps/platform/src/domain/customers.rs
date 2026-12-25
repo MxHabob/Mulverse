@@ -47,7 +47,7 @@ pub struct ApplicationCustomer {
     pub application_id: Uuid,
     pub customer_id: Uuid,
     pub status: ApplicationCustomerStatus,
-    /// Deployment context: applicationion, staging, development, etc.
+    /// Deployment context: production, staging, development, etc.
     pub environment: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,

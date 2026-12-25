@@ -111,7 +111,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
             application_id: Set(application_id.clone()),
             customer_id: Set(customer_id.clone()),
             status: Set("active".to_owned()),
-            environment: Set(Some("applicationion".to_owned())),
+            environment: Set(Some("production".to_owned())),
             created_at: Set(now.clone()),
             updated_at: Set(now.clone()),
         },
