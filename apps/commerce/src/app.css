@@ -4,7 +4,7 @@
 @source "../../../packages/ui/src/lib/**/*.{svelte,ts,js}";
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
 
   /* Commerce Surface Helpers (aliased to @mulverse/identity surface & status tokens) */
   --effect-fluid-color: var(--brand-foreground);
@@ -36,7 +36,7 @@
 }
 
 :root.dark {
-  color-scheme: dark;
+  color-scheme: only dark;
   --effect-fluid-color: var(--brand-foreground);
   --dash-surface: var(--surface);
   --dash-surface-elevated: var(--surface-elevated);
@@ -51,7 +51,7 @@
 }
 
 .light {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 html,

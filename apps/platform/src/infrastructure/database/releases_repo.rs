@@ -222,12 +222,17 @@ impl ReleaseRepository for PgReleaseRepository {
         let Some(channel) = channel else {
             return Ok(None);
         };
+        let allowed_components: Vec<&str> = match platform {
+            "android" => vec!["apk", "aab", "mobile", "desktop", ""],
+            "ios" => vec!["ipa", "mobile", "desktop", ""],
+            _ => vec!["desktop", ""],
+        };
         let compatible = release_artifacts::Entity::find()
             .select_only()
             .column(release_artifacts::Column::ReleaseId)
             .filter(release_artifacts::Column::Platform.eq(platform))
             .filter(release_artifacts::Column::Architecture.eq(architecture))
-            .filter(release_artifacts::Column::Component.is_in(["desktop", ""]))
+            .filter(release_artifacts::Column::Component.is_in(allowed_components))
             .filter(release_artifacts::Column::Status.eq("available"));
         let row = releases::Entity::find()
             .filter(releases::Column::Id.in_subquery(sea_orm::QueryTrait::into_query(compatible)))

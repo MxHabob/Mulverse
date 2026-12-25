@@ -669,30 +669,37 @@ impl ReleaseService {
             };
 
             if has_newer {
-                let mut artifact = self
-                    .artifact_repo
-                    .find_by_platform(
-                        latest_rel.id,
-                        &req.platform.to_lowercase(),
-                        &req.architecture.to_lowercase(),
-                        "desktop",
-                        None,
-                    )
-                    .await?;
-                if artifact
-                    .as_ref()
-                    .is_none_or(|value| value.status != ArtifactStatus::Available)
-                {
-                    artifact = self
+                let platform_lower = req.platform.to_lowercase();
+                let arch_lower = req.architecture.to_lowercase();
+                let candidate_components: &[(&str, Option<&str>)] = match platform_lower.as_str() {
+                    "android" => &[
+                        ("apk", None),
+                        ("aab", None),
+                        ("mobile", None),
+                        ("", Some("")),
+                    ],
+                    "ios" => &[("ipa", None), ("mobile", None), ("", Some(""))],
+                    _ => &[("desktop", None), ("", Some(""))],
+                };
+                let mut artifact = None;
+                for (component, fallback) in candidate_components {
+                    let found = self
                         .artifact_repo
                         .find_by_platform(
                             latest_rel.id,
-                            &req.platform.to_lowercase(),
-                            &req.architecture.to_lowercase(),
-                            "",
-                            Some(""),
+                            &platform_lower,
+                            &arch_lower,
+                            component,
+                            *fallback,
                         )
                         .await?;
+                    if found
+                        .as_ref()
+                        .is_some_and(|value| value.status == ArtifactStatus::Available)
+                    {
+                        artifact = found;
+                        break;
+                    }
                 }
                 if let Some(artifact) =
                     artifact.filter(|artifact| artifact.status == ArtifactStatus::Available)
