@@ -289,11 +289,7 @@ onMount(() => {
 							</div>
 						</div>
 
-						<ProductDownloads
-							applicationKey={project.id.toUpperCase()}
-							appLogo={localizedProject.logo}
-							appTitle={localizedProject.title}
-						/>
+						<ProductDownloads applicationKey={project.id.toUpperCase()} />
 					</div>
 
 					<div class="intro-showcase">
