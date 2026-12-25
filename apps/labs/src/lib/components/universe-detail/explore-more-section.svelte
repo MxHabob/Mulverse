@@ -17,7 +17,9 @@ const items = $derived(
       project: getProject(realm.id),
     }))
     .filter(
-      (item): item is { realm: UniverseExplorerEntry; project: ProjectContent } =>
+      (
+        item,
+      ): item is { realm: UniverseExplorerEntry; project: ProjectContent } =>
         Boolean(item.project),
     ),
 );

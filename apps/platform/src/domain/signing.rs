@@ -14,7 +14,7 @@ pub struct SigningKey {
     /// Base64-encoded public key bytes.
     pub public_key_b64: String,
     /// Base64-encoded encrypted private key bytes.
-    /// In applicationion, this should be encrypted with a master key from a KMS.
+    /// In production, this should be encrypted with a master key from a KMS.
     /// For the initial implementation, the raw private key is base64-encoded.
     pub private_key_encrypted_b64: String,
     pub status: SigningKeyStatus,

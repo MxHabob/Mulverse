@@ -221,7 +221,10 @@ function loadTexture(item: MediaItem): Promise<THREE.Texture | undefined> {
       resolve(undefined);
     };
 
-    if (item.url.startsWith("data:image/svg+xml") || item.url.endsWith(".svg")) {
+    if (
+      item.url.startsWith("data:image/svg+xml") ||
+      item.url.endsWith(".svg")
+    ) {
       const size = 512;
       const canvas = document.createElement("canvas");
       canvas.width = size;

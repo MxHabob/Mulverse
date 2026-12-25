@@ -90,7 +90,7 @@ export type ApplicationCustomer = {
   created_at: string;
   customer_id: string;
   /**
-   * Deployment context: applicationion, staging, development, etc.
+   * Deployment context: production, staging, development, etc.
    */
   environment?: string | null;
   id: string;
@@ -1248,7 +1248,7 @@ export type SigningKey = {
   key_version: number;
   /**
    * Base64-encoded encrypted private key bytes.
-   * In applicationion, this should be encrypted with a master key from a KMS.
+   * In production, this should be encrypted with a master key from a KMS.
    * For the initial implementation, the raw private key is base64-encoded.
    */
   private_key_encrypted_b64: string;
@@ -4942,7 +4942,7 @@ export type SearchOrbisInstitutionsData = {
 
 export type SearchOrbisInstitutionsResponses = {
   /**
-   * All active Orbis applicationion endpoints, optionally filtered by institution name or slug
+   * All active Orbis production endpoints, optionally filtered by institution name or slug
    */
   200: Array<OrbisInstitution>;
 };

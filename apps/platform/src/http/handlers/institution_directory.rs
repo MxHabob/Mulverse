@@ -34,7 +34,7 @@ pub struct OrbisInstitution {
     get,
     path = "/api/v1/public/orbis-institutions",
     params(("search" = Option<String>, Query, description = "Optional institution name or slug filter")),
-    responses((status = 200, description = "All active Orbis applicationion endpoints, optionally filtered by institution name or slug", body = Vec<OrbisInstitution>)),
+    responses((status = 200, description = "All active Orbis production endpoints, optionally filtered by institution name or slug", body = Vec<OrbisInstitution>)),
     tag = "Orbis Mobile"
 )]
 pub async fn search_orbis_institutions(
@@ -97,9 +97,7 @@ pub async fn search_orbis_institutions(
             .await?;
         for deployment in deployments.into_iter().filter(|deployment| {
             deployment.status == DeploymentStatus::Active
-                && deployment
-                    .environment
-                    .eq_ignore_ascii_case("applicationion")
+                && deployment.environment.eq_ignore_ascii_case("production")
         }) {
             let endpoint_url = state
                 .deployment_service

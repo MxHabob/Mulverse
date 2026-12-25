@@ -1,4 +1,9 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 import {
   calculateOfferTotal,
   clampOrderQuantity,
@@ -68,7 +73,9 @@ const ORDER_ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 /**
  * Generates a short, human-readable order reference (e.g. `MV-261224-7K9P`).
  */
-export function generateOrderId(issuedAtSeconds = Math.floor(Date.now() / 1000)): string {
+export function generateOrderId(
+  issuedAtSeconds = Math.floor(Date.now() / 1000),
+): string {
   const date = new Date(Math.max(0, issuedAtSeconds) * 1000);
   const yy = String(date.getUTCFullYear()).slice(-2);
   const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
@@ -89,8 +96,7 @@ export function getOrderSigningSecret(
   const configured = env.MULVERSE_ORDER_SIGNING_SECRET?.trim();
   if (configured && configured.length >= 16) return configured;
 
-  const isProd =
-    (env.NODE_ENV ?? process.env.NODE_ENV) === "production";
+  const isProd = (env.NODE_ENV ?? process.env.NODE_ENV) === "production";
   if (isProd) {
     throw new Error(
       "MULVERSE_ORDER_SIGNING_SECRET (>= 16 chars) is required in production.",
@@ -115,7 +121,10 @@ export function computeOrderSnapshotDigest(params: {
     normalizeStoreDisplayCurrency(params.currency),
     normalizeMoneyKey(params.totalAmount),
   ].join("|");
-  return createHash("sha256").update(canonical).digest("base64url").slice(0, 10);
+  return createHash("sha256")
+    .update(canonical)
+    .digest("base64url")
+    .slice(0, 10);
 }
 
 export type VerifiedV3Token = {
@@ -321,8 +330,14 @@ export function signApprovalCertificate(
   const orderId = params.orderId.trim().toUpperCase();
   const approvedAt = Math.max(0, Math.floor(params.approvedAt));
   const warrantyEndsAt = Math.max(0, Math.floor(params.warrantyEndsAt ?? 0));
-  const adminTag = (params.adminTag ?? "").replace(/\|/g, "").trim().slice(0, 32);
-  const orderDigest = (params.orderDigest ?? "").replace(/\|/g, "").trim().slice(0, 16);
+  const adminTag = (params.adminTag ?? "")
+    .replace(/\|/g, "")
+    .trim()
+    .slice(0, 32);
+  const orderDigest = (params.orderDigest ?? "")
+    .replace(/\|/g, "")
+    .trim()
+    .slice(0, 16);
   const parts = [
     "c1",
     orderId,
@@ -369,10 +384,7 @@ export function verifyApprovalCertificate(
     ) {
       return null;
     }
-    if (
-      expectedOrderId &&
-      orderId !== expectedOrderId.trim().toUpperCase()
-    ) {
+    if (expectedOrderId && orderId !== expectedOrderId.trim().toUpperCase()) {
       return null;
     }
     const approvedAt = Number.parseInt(parts[3] ?? "", 36);
@@ -380,7 +392,11 @@ export function verifyApprovalCertificate(
     const adminTag = parts[5] || undefined;
     const certDigest = parts[6] || undefined;
     if (!Number.isFinite(approvedAt) || approvedAt <= 0) return null;
-    if (certDigest && expectedOrderDigest && certDigest !== expectedOrderDigest) {
+    if (
+      certDigest &&
+      expectedOrderDigest &&
+      certDigest !== expectedOrderDigest
+    ) {
       return null;
     }
 
@@ -538,7 +554,12 @@ export function verifySignedOrderQuery(params: {
     };
   }
 
-  if (isV3Token && orderId && Number.isFinite(snapshotUnitAmount) && Number.isFinite(snapshotTotalAmount)) {
+  if (
+    isV3Token &&
+    orderId &&
+    Number.isFinite(snapshotUnitAmount) &&
+    Number.isFinite(snapshotTotalAmount)
+  ) {
     const expectedSig = signOrderParams(
       {
         orderId,
@@ -557,7 +578,9 @@ export function verifySignedOrderQuery(params: {
 
     const validSignature = !forcedTamper && constantTimeMatch(sig, expectedSig);
     const app = getApp(appSlug, catalog);
-    const baseOffer = app ? getSubscription(app.slug, offerId, catalog) : undefined;
+    const baseOffer = app
+      ? getSubscription(app.slug, offerId, catalog)
+      : undefined;
     const offer =
       app && baseOffer
         ? withOfferDisplayCurrency({
@@ -595,7 +618,10 @@ export function verifySignedOrderQuery(params: {
         compareAtSavingsPercent: 0,
       },
       issuedAt: rawTs,
-      warrantyDays: snapshotWarrantyDays && snapshotWarrantyDays > 0 ? snapshotWarrantyDays : undefined,
+      warrantyDays:
+        snapshotWarrantyDays && snapshotWarrantyDays > 0
+          ? snapshotWarrantyDays
+          : undefined,
       supplierCode: snapshotSupplierCode,
     };
   }

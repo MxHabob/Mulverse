@@ -270,7 +270,9 @@ export function computeLiveOfferQuote(params: {
     : 0;
   const officialMarkupPercent =
     baseCostYer > 0
-      ? Number((((officialPriceYer - baseCostYer) / baseCostYer) * 100).toFixed(1))
+      ? Number(
+          (((officialPriceYer - baseCostYer) / baseCostYer) * 100).toFixed(1),
+        )
       : 0;
 
   const sellPriceSar = roundSar(sellPriceYer / cfg.sarToYer);

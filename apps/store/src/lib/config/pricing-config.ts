@@ -70,7 +70,10 @@ export const defaultStorePricingConfig: StorePricingConfig = {
     mode: "ceil",
   },
   currencyProfiles: {
-    YER: { rounding: { step: 50, mode: "ceil" }, minProfit: PRICING_DEFAULTS.minNetProfitYer },
+    YER: {
+      rounding: { step: 50, mode: "ceil" },
+      minProfit: PRICING_DEFAULTS.minNetProfitYer,
+    },
     SAR: { rounding: { step: 0.25, mode: "ceil" }, minProfit: 2 },
     USD: { rounding: { step: 0.01, mode: "ceil" }, minProfit: 0.5 },
   },
