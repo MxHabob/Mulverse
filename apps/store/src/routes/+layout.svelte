@@ -83,12 +83,22 @@ onMount(() => {
     if (limit <= 1 || modalOpen || tabHidden) {
       scrollbarVisible = false;
       window.clearTimeout(scrollbarTimeout);
+    window.clearTimeout(modalUnlockTimer);
+    if (modalUnlockFrame) {
+      window.cancelAnimationFrame(modalUnlockFrame);
+      modalUnlockFrame = 0;
+    }
       return;
     }
 
     scrollProgress = Math.min(1, Math.max(0, scroll / limit));
     scrollbarVisible = true;
     window.clearTimeout(scrollbarTimeout);
+    window.clearTimeout(modalUnlockTimer);
+    if (modalUnlockFrame) {
+      window.cancelAnimationFrame(modalUnlockFrame);
+      modalUnlockFrame = 0;
+    }
     scrollbarTimeout = window.setTimeout(() => {
       scrollbarVisible = false;
     }, 1500);
@@ -146,13 +156,54 @@ onMount(() => {
   syncDocumentLocale();
   window.addEventListener(STORE_LOCALE_CHANGE_EVENT, syncDocumentLocale);
 
+  let modalUnlockTimer = 0;
+  let modalUnlockFrame = 0;
+
+  const releaseBodyLocksIfIdle = (): void => {
+    if (modalOpen) return;
+    if (
+      document.querySelector(
+        '[data-slot="dialog-content"], [data-slot="drawer-content"]',
+      )
+    ) {
+      return;
+    }
+    const bodyStyle = document.body.style;
+    for (const prop of [
+      "pointer-events",
+      "overflow",
+      "overflow-x",
+      "overflow-y",
+      "padding-right",
+      "margin-right",
+    ]) {
+      bodyStyle.removeProperty(prop);
+    }
+    if (bodyStyle.length === 0) {
+      document.body.removeAttribute("style");
+    }
+    lenis?.start();
+  };
+
   const onModalChange = (event: Event) => {
     const customEvent = event as CustomEvent<boolean>;
     modalOpen = Boolean(customEvent.detail);
+    window.clearTimeout(modalUnlockTimer);
+    if (modalUnlockFrame) {
+      window.cancelAnimationFrame(modalUnlockFrame);
+      modalUnlockFrame = 0;
+    }
     if (modalOpen) {
       lenis?.stop();
     } else {
       lenis?.start();
+      modalUnlockFrame = window.requestAnimationFrame(() => {
+        modalUnlockFrame = 0;
+        releaseBodyLocksIfIdle();
+      });
+      // vaul-svelte restores body.style.cssText after its 500ms exit transition;
+      // clean up again afterwards so stale pointer-events/overflow never stick.
+      modalUnlockTimer = window.setTimeout(releaseBodyLocksIfIdle, 560);
     }
   };
   window.addEventListener("mulverse:store-modal", onModalChange);
@@ -172,6 +223,11 @@ onMount(() => {
       onTick = null;
     }
     window.clearTimeout(scrollbarTimeout);
+    window.clearTimeout(modalUnlockTimer);
+    if (modalUnlockFrame) {
+      window.cancelAnimationFrame(modalUnlockFrame);
+      modalUnlockFrame = 0;
+    }
     lenis?.off("scroll", onLenisScroll);
     lenis?.destroy();
     window.removeEventListener("scroll", onNativeScroll);
