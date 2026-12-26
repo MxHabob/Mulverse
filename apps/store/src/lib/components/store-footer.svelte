@@ -469,17 +469,15 @@ afterNavigate(() => {
 			>
 				{m.footer_lab_link({}, { locale })}
 			</Link>
-			<p class="footer-meta footer-credit">
-				<Link
-					class="footer-credit-link"
-					variant="muted"
-					href="https://www.mulverse.com/"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					{m.footer_built_by({}, { locale })}
-				</Link>
-			</p>
+			<Link
+				class="footer-meta footer-credit"
+				variant="muted"
+				href="https://www.mulverse.com/"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{m.footer_built_by({}, { locale })}
+			</Link>
 			<Button
 				class="back-to-top"
 				variant="default"
@@ -890,11 +888,20 @@ afterNavigate(() => {
 		text-underline-offset: 0.2em;
 	}
 
-	.footer-credit {
+	:global(.footer-credit) {
+		min-width: 0;
 		grid-column: 11 / 15;
+		gap: 0;
+		border-radius: 0;
+		color: var(--foreground);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
+		text-decoration: none;
+		margin: 0;
 	}
 
-	:global(.footer-credit-link:hover) {
+	:global(.footer-credit:hover) {
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
@@ -1063,7 +1070,7 @@ afterNavigate(() => {
 			grid-column: 1 / 4;
 		}
 
-		.footer-credit {
+		:global(.footer-credit) {
 			grid-column: 4 / 6;
 		}
 
