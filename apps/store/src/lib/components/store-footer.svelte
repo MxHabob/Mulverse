@@ -160,12 +160,10 @@ onMount(() => {
     gsap.set(footerRevealEl, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
 
-    if (window.innerWidth < 768) {
-      return;
-    }
-
     // Dwell on full-screen preFooter before #contact enters from the bottom
-    gsap.set(footerRevealEl, { marginTop: "45svh" });
+    gsap.set(footerRevealEl, {
+      marginTop: window.innerWidth < 768 ? "28svh" : "45svh",
+    });
 
     ScrollTrigger.create({
       id: "store-footer-pin",
@@ -472,8 +470,15 @@ afterNavigate(() => {
 				{m.footer_lab_link({}, { locale })}
 			</Link>
 			<p class="footer-meta footer-credit">
-				{m.footer_built_by({}, { locale })}
-				<span class="footer-heart" aria-hidden="true">♥</span>
+				<Link
+					class="footer-credit-link"
+					variant="muted"
+					href="https://www.mulverse.com/"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{m.footer_built_by({}, { locale })}
+				</Link>
 			</p>
 			<Button
 				class="back-to-top"
@@ -889,8 +894,9 @@ afterNavigate(() => {
 		grid-column: 11 / 15;
 	}
 
-	.footer-heart {
-		color: var(--destructive);
+	:global(.footer-credit-link:hover) {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
 	:global(.back-to-top) {
@@ -965,12 +971,12 @@ afterNavigate(() => {
 
 	@media (max-width: 811px) {
 		.store-prefooter {
-			height: auto;
-			min-height: 75svh;
+			height: 100svh;
+			min-height: 100svh;
 		}
 
 		.pre-footer-copy {
-			min-height: 75svh;
+			min-height: 100svh;
 			padding-block: 5rem 2.25rem;
 		}
 

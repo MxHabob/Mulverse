@@ -368,7 +368,15 @@ onMount(() => {
 				{m.footer_lab_link()}
 			</Link>
 			<p class="footer-meta footer-credit">
-				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">♥</span>
+				<Link
+					class="footer-credit-link"
+					variant="muted"
+					href="https://www.mulverse.com/"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{m.footer_built_by()}
+				</Link>
 			</p>
 			<Button
 				class="back-to-top"
@@ -773,8 +781,9 @@ onMount(() => {
 		grid-column: 11 / 15;
 	}
 
-	.footer-heart {
-		color: var(--destructive);
+	:global(.footer-credit-link:hover) {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
 	:global(.back-to-top) {

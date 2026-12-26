@@ -74,79 +74,49 @@ let scrollTriggerApi: typeof import("gsap/ScrollTrigger").ScrollTrigger | null =
 onMount(() => {
   const stopTheme = initStoreTheme();
   let disposed = false;
-  let lenis: InstanceType<typeof import("lenis").default> | null = null;
   let scrollbarTimeout = 0;
-  let onTick: ((time: number) => void) | null = null;
-  let gsapApi: typeof import("gsap").gsap | null = null;
+  let scrollFrame = 0;
 
   const updateScrollbar = (scroll: number, limit: number): void => {
     if (limit <= 1 || modalOpen || tabHidden) {
       scrollbarVisible = false;
       window.clearTimeout(scrollbarTimeout);
-    window.clearTimeout(modalUnlockTimer);
-    if (modalUnlockFrame) {
-      window.cancelAnimationFrame(modalUnlockFrame);
-      modalUnlockFrame = 0;
-    }
       return;
     }
 
     scrollProgress = Math.min(1, Math.max(0, scroll / limit));
     scrollbarVisible = true;
     window.clearTimeout(scrollbarTimeout);
-    window.clearTimeout(modalUnlockTimer);
-    if (modalUnlockFrame) {
-      window.cancelAnimationFrame(modalUnlockFrame);
-      modalUnlockFrame = 0;
-    }
     scrollbarTimeout = window.setTimeout(() => {
       scrollbarVisible = false;
     }, 1500);
   };
-  const onLenisScroll = (event: { scroll: number; limit: number }): void => {
-    scrollTriggerApi?.update();
-    updateScrollbar(event.scroll, event.limit);
-  };
   const onNativeScroll = (): void => {
     scrollTriggerApi?.update();
-    const scrollLimit =
-      document.documentElement.scrollHeight - window.innerHeight;
-    updateScrollbar(window.scrollY, scrollLimit);
+    if (scrollFrame) return;
+    scrollFrame = window.requestAnimationFrame(() => {
+      scrollFrame = 0;
+      const scrollLimit =
+        document.documentElement.scrollHeight - window.innerHeight;
+      updateScrollbar(window.scrollY, scrollLimit);
+    });
   };
 
-  void Promise.all([
-    import("gsap"),
-    import("gsap/ScrollTrigger"),
-    import("lenis"),
-  ]).then(([{ gsap }, { ScrollTrigger }, { default: Lenis }]) => {
-    if (disposed) return;
-    gsapApi = gsap;
-    scrollTriggerApi = ScrollTrigger;
-    gsap.registerPlugin(ScrollTrigger);
-    ScrollTrigger.config({
-      ignoreMobileResize: true,
-      limitCallbacks: true,
-    });
-    gsap.ticker.lagSmoothing(0);
+  window.addEventListener("scroll", onNativeScroll, { passive: true });
+  onNativeScroll();
 
-    lenis = prefersReducedMotion()
-      ? null
-      : new Lenis({
-          smoothWheel: true,
-          syncTouch: false,
-          lerp: 0.1,
-          respectReducedMotion: prefersReducedMotion(),
-        });
-
-    if (lenis) {
-      lenis.on("scroll", onLenisScroll);
-      onTick = (time: number) => lenis?.raf(time * 1000);
-      gsap.ticker.add(onTick);
-    } else {
-      window.addEventListener("scroll", onNativeScroll, { passive: true });
-      onNativeScroll();
-    }
-  });
+  void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+    ([{ gsap }, { ScrollTrigger }]) => {
+      if (disposed) return;
+      scrollTriggerApi = ScrollTrigger;
+      gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({
+        ignoreMobileResize: true,
+        limitCallbacks: true,
+      });
+      ScrollTrigger.refresh();
+    },
+  );
 
   const syncDocumentLocale = () => {
     locale = getStoreLocale();
@@ -182,7 +152,6 @@ onMount(() => {
     if (bodyStyle.length === 0) {
       document.body.removeAttribute("style");
     }
-    lenis?.start();
   };
 
   const onModalChange = (event: Event) => {
@@ -193,10 +162,7 @@ onMount(() => {
       window.cancelAnimationFrame(modalUnlockFrame);
       modalUnlockFrame = 0;
     }
-    if (modalOpen) {
-      lenis?.stop();
-    } else {
-      lenis?.start();
+    if (!modalOpen) {
       modalUnlockFrame = window.requestAnimationFrame(() => {
         modalUnlockFrame = 0;
         releaseBodyLocksIfIdle();
@@ -218,18 +184,16 @@ onMount(() => {
   return () => {
     disposed = true;
     stopTheme();
-    if (onTick && gsapApi) {
-      gsapApi.ticker.remove(onTick);
-      onTick = null;
-    }
     window.clearTimeout(scrollbarTimeout);
     window.clearTimeout(modalUnlockTimer);
+    if (scrollFrame) {
+      window.cancelAnimationFrame(scrollFrame);
+      scrollFrame = 0;
+    }
     if (modalUnlockFrame) {
       window.cancelAnimationFrame(modalUnlockFrame);
       modalUnlockFrame = 0;
     }
-    lenis?.off("scroll", onLenisScroll);
-    lenis?.destroy();
     window.removeEventListener("scroll", onNativeScroll);
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, syncDocumentLocale);
     window.removeEventListener("mulverse:store-modal", onModalChange);
