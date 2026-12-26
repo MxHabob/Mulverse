@@ -9,9 +9,6 @@ import {
   ScrollProgress,
   Toaster,
 } from "@mulverse/ui";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
 import { onMount } from "svelte";
 import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
@@ -71,25 +68,16 @@ function openFooterApp(app: App): void {
   );
 }
 
+let scrollTriggerApi: typeof import("gsap/ScrollTrigger").ScrollTrigger | null =
+  null;
+
 onMount(() => {
   const stopTheme = initStoreTheme();
-  gsap.registerPlugin(ScrollTrigger);
-  ScrollTrigger.config({
-    ignoreMobileResize: true,
-    limitCallbacks: true,
-  });
-  gsap.ticker.lagSmoothing(0);
-
-  const lenis = prefersReducedMotion()
-    ? null
-    : new Lenis({
-        smoothWheel: true,
-        syncTouch: false,
-        lerp: 0.1,
-        respectReducedMotion: prefersReducedMotion(),
-      });
+  let disposed = false;
+  let lenis: InstanceType<typeof import("lenis").default> | null = null;
   let scrollbarTimeout = 0;
   let onTick: ((time: number) => void) | null = null;
+  let gsapApi: typeof import("gsap").gsap | null = null;
 
   const updateScrollbar = (scroll: number, limit: number): void => {
     if (limit <= 1 || modalOpen || tabHidden) {
@@ -105,25 +93,50 @@ onMount(() => {
       scrollbarVisible = false;
     }, 1500);
   };
-  const onLenisScroll = (event: Lenis): void => {
-    ScrollTrigger.update();
+  const onLenisScroll = (event: { scroll: number; limit: number }): void => {
+    scrollTriggerApi?.update();
     updateScrollbar(event.scroll, event.limit);
   };
   const onNativeScroll = (): void => {
-    ScrollTrigger.update();
+    scrollTriggerApi?.update();
     const scrollLimit =
       document.documentElement.scrollHeight - window.innerHeight;
     updateScrollbar(window.scrollY, scrollLimit);
   };
 
-  if (lenis) {
-    lenis.on("scroll", onLenisScroll);
-    onTick = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(onTick);
-  } else {
-    window.addEventListener("scroll", onNativeScroll, { passive: true });
-    onNativeScroll();
-  }
+  void Promise.all([
+    import("gsap"),
+    import("gsap/ScrollTrigger"),
+    import("lenis"),
+  ]).then(([{ gsap }, { ScrollTrigger }, { default: Lenis }]) => {
+    if (disposed) return;
+    gsapApi = gsap;
+    scrollTriggerApi = ScrollTrigger;
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({
+      ignoreMobileResize: true,
+      limitCallbacks: true,
+    });
+    gsap.ticker.lagSmoothing(0);
+
+    lenis = prefersReducedMotion()
+      ? null
+      : new Lenis({
+          smoothWheel: true,
+          syncTouch: false,
+          lerp: 0.1,
+          respectReducedMotion: prefersReducedMotion(),
+        });
+
+    if (lenis) {
+      lenis.on("scroll", onLenisScroll);
+      onTick = (time: number) => lenis?.raf(time * 1000);
+      gsap.ticker.add(onTick);
+    } else {
+      window.addEventListener("scroll", onNativeScroll, { passive: true });
+      onNativeScroll();
+    }
+  });
 
   const syncDocumentLocale = () => {
     locale = getStoreLocale();
@@ -152,9 +165,10 @@ onMount(() => {
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   return () => {
+    disposed = true;
     stopTheme();
-    if (onTick) {
-      gsap.ticker.remove(onTick);
+    if (onTick && gsapApi) {
+      gsapApi.ticker.remove(onTick);
       onTick = null;
     }
     window.clearTimeout(scrollbarTimeout);
@@ -169,7 +183,7 @@ onMount(() => {
 
 afterNavigate(() => {
   window.requestAnimationFrame(() => {
-    ScrollTrigger.refresh();
+    scrollTriggerApi?.refresh();
   });
 });
 </script>

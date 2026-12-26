@@ -1,7 +1,6 @@
 <script lang="ts">
 import type { App } from "@mulverse/catalog";
 import { observeReducedMotion, prefersReducedMotion } from "@mulverse/ui";
-import { gsap } from "gsap";
 import { onMount } from "svelte";
 import {
   getPreparedAppLogoUri,
@@ -93,6 +92,11 @@ onMount(() => {
   const MAX_ACTIVE_LEAKS = 28;
   const SPAWN_DISTANCE_THRESHOLD = 48;
 
+  let gsapApi: typeof import("gsap").gsap | null = null;
+  void import("gsap").then((mod) => {
+    gsapApi = mod.gsap;
+  });
+
   const spawnLeak = (
     clientX: number,
     clientY: number,
@@ -100,7 +104,9 @@ onMount(() => {
     vy: number,
     scaleFactor = 1,
   ): void => {
-    if (!hostEl || reduced || paused || orderedApps.length === 0) return;
+    if (!gsapApi || !hostEl || reduced || paused || orderedApps.length === 0) {
+      return;
+    }
 
     const rect = hostEl.getBoundingClientRect();
     const x = clientX - rect.left;
@@ -131,7 +137,7 @@ onMount(() => {
 
     hostEl.appendChild(img);
 
-    gsap.set(img, {
+    gsapApi.set(img, {
       left: x,
       top: y,
       xPercent: -50,
@@ -141,7 +147,7 @@ onMount(() => {
       opacity: 0,
     });
 
-    const tl = gsap.timeline({
+    const tl = gsapApi.timeline({
       onComplete: () => {
         img.remove();
       },

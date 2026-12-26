@@ -5,8 +5,6 @@ import type { App } from "@mulverse/catalog";
 import { mulverse } from "@mulverse/content/company";
 import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
 import { ArrowDown } from "@mulverse/ui/icons";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { onMount } from "svelte";
 import BouncingLogos from "#lib/features/catalog/bouncing-logos.svelte";
 import { getStorePolicyLinks } from "#lib/content/store-policies.js";
@@ -66,8 +64,9 @@ let siteFooterEl = $state<HTMLElement | null>(null);
 let preFooterEl = $state<HTMLElement | null>(null);
 let preFooterStageEl = $state<HTMLDivElement | null>(null);
 let footerRevealEl = $state<HTMLElement | null>(null);
-
-gsap.registerPlugin(ScrollTrigger);
+let footerScrollTriggerApi:
+  | typeof import("gsap/ScrollTrigger").ScrollTrigger
+  | null = null;
 
 function submitNewsletter(event: SubmitEvent): void {
   event.preventDefault();
@@ -122,21 +121,34 @@ onMount(() => {
   let refreshFrame = 0;
   let lastDocHeight = document.documentElement.scrollHeight;
   let disposed = false;
+  let gsapApi: typeof import("gsap").gsap | null = null;
+  let ScrollTriggerApi:
+    | typeof import("gsap/ScrollTrigger").ScrollTrigger
+    | null = null;
 
   const scheduleRefresh = (): void => {
-    if (disposed || refreshFrame) return;
+    if (disposed || refreshFrame || !ScrollTriggerApi) return;
     refreshFrame = window.requestAnimationFrame(() => {
       refreshFrame = 0;
       if (!disposed) {
-        ScrollTrigger.refresh();
+        ScrollTriggerApi?.refresh();
       }
     });
   };
 
   const setupFooterReveal = (): void => {
-    if (!preFooterEl || !preFooterStageEl || !footerRevealEl || !siteFooterEl) {
+    if (
+      !gsapApi ||
+      !ScrollTriggerApi ||
+      !preFooterEl ||
+      !preFooterStageEl ||
+      !footerRevealEl ||
+      !siteFooterEl
+    ) {
       return;
     }
+    const gsap = gsapApi;
+    const ScrollTrigger = ScrollTriggerApi;
     const footerContent = siteFooterEl.querySelectorAll<HTMLElement>(
       "[data-footer-reveal]",
     );
@@ -207,7 +219,7 @@ onMount(() => {
       animation: revealTimeline,
     });
 
-    ScrollTrigger.refresh();
+    ScrollTriggerApi?.refresh();
   };
 
   const handleResize = (): void => {
@@ -218,10 +230,19 @@ onMount(() => {
     });
   };
 
-  setupFooterReveal();
-  void document.fonts.ready.then(() => {
-    if (!disposed) setupFooterReveal();
-  });
+  void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+    ([{ gsap }, { ScrollTrigger }]) => {
+      if (disposed) return;
+      gsapApi = gsap;
+      ScrollTriggerApi = ScrollTrigger;
+      footerScrollTriggerApi = ScrollTrigger;
+      gsap.registerPlugin(ScrollTrigger);
+      setupFooterReveal();
+      void document.fonts.ready.then(() => {
+        if (!disposed) setupFooterReveal();
+      });
+    },
+  );
   window.addEventListener("resize", handleResize, { passive: true });
 
   let bodyResizeObserver: ResizeObserver | null = null;
@@ -243,27 +264,31 @@ onMount(() => {
     window.removeEventListener("resize", handleResize);
     if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
     if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-    ScrollTrigger.getById("store-footer-pin")?.kill();
-    ScrollTrigger.getById("store-footer-pre-drift")?.kill();
-    ScrollTrigger.getById("store-footer-reveal")?.kill();
-    if (preFooterStageEl) {
-      gsap.set(preFooterStageEl, { clearProps: "transform,opacity,visibility" });
+    ScrollTriggerApi?.getById("store-footer-pin")?.kill();
+    ScrollTriggerApi?.getById("store-footer-pre-drift")?.kill();
+    ScrollTriggerApi?.getById("store-footer-reveal")?.kill();
+    if (gsapApi && preFooterStageEl) {
+      gsapApi.set(preFooterStageEl, {
+        clearProps: "transform,opacity,visibility",
+      });
     }
-    if (footerRevealEl) {
-      gsap.set(footerRevealEl, { clearProps: "marginTop" });
+    if (gsapApi && footerRevealEl) {
+      gsapApi.set(footerRevealEl, { clearProps: "marginTop" });
     }
-    if (siteFooterEl) {
+    if (gsapApi && siteFooterEl) {
       const footerContent = siteFooterEl.querySelectorAll<HTMLElement>(
         "[data-footer-reveal]",
       );
-      gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
+      gsapApi.set(footerContent, {
+        clearProps: "transform,opacity,visibility",
+      });
     }
   };
 });
 
 afterNavigate(() => {
   window.requestAnimationFrame(() => {
-    ScrollTrigger.refresh();
+    footerScrollTriggerApi?.refresh();
   });
 });
 </script>
