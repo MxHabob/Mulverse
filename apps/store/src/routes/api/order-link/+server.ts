@@ -13,15 +13,17 @@ import {
   normalizeStoreDisplayCurrency,
   withOfferDisplayCurrency,
 } from "#lib/currency-helpers.js";
+import { checkoutTerms, orderDetails } from "#lib/order/checkout.js";
 import {
   buildSignedOrderPath,
   generateOrderId,
 } from "#lib/server/order-signing.js";
 import { getServerEnv } from "#lib/server/server-env.js";
 import {
-  resolveActiveStoreCatalog,
   getStoreSiteOrigin,
+  resolveActiveStoreCatalog,
 } from "#lib/server/store-mode.js";
+import { recordStoreOrderEvent } from "#lib/server/redis.js";
 import { getLiveOfferEconomics } from "#lib/server/suppliers/live-sync.js";
 import { sendOrderToTelegramAdmin } from "#lib/server/telegram-orders.js";
 
@@ -72,6 +74,7 @@ export const POST: RequestHandler = async ({
     qty?: number;
     currency?: string;
     dispatch?: boolean;
+    expectedTerms?: string;
     walletLabel?: string;
   } = {};
   try {
@@ -80,6 +83,15 @@ export const POST: RequestHandler = async ({
     return json({ error: "Invalid request payload" }, { status: 400 });
   }
 
+  if (
+    !body ||
+    typeof body !== "object" ||
+    (body.qty !== undefined &&
+      (!Number.isSafeInteger(body.qty) || body.qty < 1)) ||
+    (body.currency !== undefined && typeof body.currency !== "string")
+  ) {
+    return json({ error: "Invalid order parameters" }, { status: 400 });
+  }
   const appSlug = typeof body.app === "string" ? body.app.trim() : "";
   const offerId = typeof body.offer === "string" ? body.offer.trim() : "";
   if (!appSlug || !offerId) {
@@ -87,6 +99,12 @@ export const POST: RequestHandler = async ({
   }
 
   if (body.dispatch === true) {
+    if (!body.expectedTerms || typeof body.expectedTerms !== "string") {
+      return json(
+        { error: "Review the current terms before submitting." },
+        { status: 409 },
+      );
+    }
     let clientIp = "unknown";
     try {
       clientIp = getClientAddress();
@@ -104,12 +122,21 @@ export const POST: RequestHandler = async ({
   }
 
   const currency = normalizeStoreDisplayCurrency(body.currency);
-  const { catalog, currencyMatrix, fxRates } = await resolveActiveStoreCatalog({
-    hostname: url.hostname,
-    isDev: Boolean(import.meta.env?.DEV),
-    headers: request.headers,
-    preferredCurrency: currency,
-  });
+  if (
+    body.currency !== undefined &&
+    currency !== body.currency.trim().toUpperCase()
+  ) {
+    return json({ error: "Unsupported currency" }, { status: 400 });
+  }
+  const { catalog, currencyMatrix, fxRates, isPreviewMode, allowSampleOrders } =
+    await resolveActiveStoreCatalog({
+      hostname: url.hostname,
+      isDev: Boolean(import.meta.env?.DEV),
+      headers: request.headers,
+      preferredCurrency: currency,
+      // At final submission, recheck the winning supplier even within the display TTL.
+      bypassCatalogCache: body.dispatch === true,
+    });
 
   const app = getApp(appSlug, catalog);
   const baseOffer = app
@@ -121,6 +148,12 @@ export const POST: RequestHandler = async ({
 
   if (
     !isOfferOrderable(app, baseOffer) ||
+    (baseOffer.dataOrigin !== "confirmed" &&
+      !(
+        isPreviewMode &&
+        allowSampleOrders &&
+        (baseOffer.dataOrigin ?? "sample") === "sample"
+      )) ||
     !baseOffer.price ||
     baseOffer.price.amount <= 0
   ) {
@@ -138,23 +171,37 @@ export const POST: RequestHandler = async ({
     fxRates,
   });
 
-  const rawQty =
-    typeof body.qty === "number" && Number.isFinite(body.qty) && body.qty > 0
-      ? Math.floor(body.qty)
-      : 1;
-  const quantity = clampOrderQuantity(offer, rawQty);
+  const quantity = body.qty ?? 1;
+  if (clampOrderQuantity(offer, quantity) !== quantity) {
+    return json({ error: "Requested quantity unavailable" }, { status: 409 });
+  }
   const calculation = calculateOfferTotal(offer, quantity);
-  const unitAmount = calculation?.unitPrice ?? offer.price?.amount ?? 0;
-  const totalAmount = calculation?.total ?? unitAmount * quantity;
-  if (totalAmount <= 0) {
+  if (
+    !calculation ||
+    !Number.isFinite(calculation.total) ||
+    calculation.total <= 0 ||
+    calculation.currency !== currency
+  ) {
     return json({ error: "Invalid calculated order total" }, { status: 409 });
   }
+  if (
+    body.expectedTerms !== undefined &&
+    body.expectedTerms !== checkoutTerms(app, offer, calculation)
+  ) {
+    return json(
+      { error: "Offer changed. Review the updated package." },
+      { status: 409 },
+    );
+  }
+  const { unitPrice: unitAmount, total: totalAmount } = calculation;
 
   const issuedAt = Math.floor(Date.now() / 1000);
+  const unitEconomics = getLiveOfferEconomics(app.slug, offer.id);
   const supplierAttr = offer.attributes?.find((a) => a.id === "supplier-code");
-  const supplierCode = supplierAttr
-    ? getText(supplierAttr.value, "en").trim()
-    : undefined;
+  const supplierCode =
+    unitEconomics?.supplierCode ??
+    offer.supplierCode ??
+    (supplierAttr ? getText(supplierAttr.value, "en").trim() : undefined);
   const warrantyDays = resolveWarrantyDays(offer);
   // Always generate a fresh server-controlled order ID so callers cannot bind an existing cert to a new product.
   const orderId = generateOrderId(issuedAt);
@@ -165,6 +212,7 @@ export const POST: RequestHandler = async ({
       orderId,
       appSlug: app.slug,
       offerId: offer.id,
+      details: orderDetails(app, offer, calculation),
       quantity,
       currency,
       unitAmount,
@@ -217,6 +265,18 @@ export const POST: RequestHandler = async ({
       mergedEnv,
     ).catch(() => ({ ok: false as const }));
     telegramDispatched = tgResult.ok;
+    void recordStoreOrderEvent(
+      {
+        appSlug: app.slug,
+        offerId: offer.id,
+        quantity,
+        walletLabel:
+          typeof body.walletLabel === "string"
+            ? body.walletLabel.trim()
+            : undefined,
+      },
+      mergedEnv,
+    ).catch(() => {});
   }
 
   return json({

@@ -14,6 +14,7 @@ import {
   clearSupplierCircuitBreaker,
   fetchLiveSupplierProducts,
   resolveConfiguredSupplierAccounts,
+  supplierCredentialKey,
 } from "./adapters.js";
 import { normalizeAndSanitizeOffer } from "./normalizer.js";
 import {
@@ -31,7 +32,10 @@ export type SupplierSyncHealthEntry = {
   code: string;
   ok: boolean;
   fromCache: boolean;
+  lastSuccessAt?: string;
   offerCount: number;
+  receivedCount?: number;
+  rejectedCount?: number;
   latencyMs: number;
   status: string;
 };
@@ -40,7 +44,7 @@ export type LiveSyncedCatalogBundle = {
   catalog: Catalog;
   fxRates: StoreDisplayFxRates;
   currencyMatrix: CurrencyPriceMatrix;
-  syncedAt: string;
+  syncedAt?: string;
   suppliersSynced: number;
   suppliersConfigured: number;
   isCompleteSync: boolean;
@@ -56,6 +60,7 @@ type CachedSupplierSlot = {
 
 type CachedRawSync = {
   snapshot: LocalApprovedSnapshotFile;
+  credentialSlots: string[];
   syncedAtMs: number;
   syncedAtIso: string;
   suppliersSynced: number;
@@ -69,7 +74,6 @@ type CachedRawSync = {
 
 const FRESH_TTL_MS = 2 * 60_000;
 const PARTIAL_FRESH_TTL_MS = 15_000;
-const STALE_TTL_MS = 6 * 60 * 60_000;
 const SUPPLIER_RETENTION_MS = 6 * 60 * 60_000;
 const SUPPLIER_TIMEOUT_MS = 9_500;
 const MAX_OFFERS_PER_PRODUCT = 500;
@@ -77,48 +81,79 @@ const MAX_NORMALIZED_CACHE_ENTRIES = 10_000;
 
 const syncCache = new Map<string, CachedRawSync>();
 const perSupplierCache = new Map<string, CachedSupplierSlot>();
-const inflightSyncs = new Map<string, Promise<CachedRawSync | null>>();
+const inflightSyncs = new Map<string, Promise<CachedRawSync>>();
 const normalizedOfferCache = new Map<string, SanitizedOfferView>();
 const liveOfferEconomics = new Map<
   string,
-  { baseCostYer: number; landedCostYer: number; netProfitYer: number }
+  {
+    baseCostYer: number;
+    landedCostYer: number;
+    netProfitYer: number;
+    supplierCode: string;
+  }
 >();
 
 export function getLiveOfferEconomics(
   appSlug: string,
   offerId: string,
 ):
-  | { baseCostYer: number; landedCostYer: number; netProfitYer: number }
+  | {
+      baseCostYer: number;
+      landedCostYer: number;
+      netProfitYer: number;
+      supplierCode: string;
+    }
   | undefined {
   return liveOfferEconomics.get(
     `${appSlug.trim().toLowerCase()}::${offerId.trim()}`,
   );
 }
 
+// Only render known delivery values. Supplier-provided codes may include internal text.
+const DELIVERY_LABELS = new Map<string, { ar: string; en: string }>([
+  ["manual", { ar: "تسليم يدوي", en: "Manual delivery" }],
+  ["instant", { ar: "تسليم فوري", en: "Instant delivery" }],
+  ["stock", { ar: "تسليم من المخزون", en: "Stock delivery" }],
+  ["code", { ar: "كود تفعيل", en: "Activation code" }],
+  ["instant_code", { ar: "كود فوري", en: "Instant code" }],
+  ["license_key", { ar: "مفتاح ترخيص", en: "License key" }],
+  ["account", { ar: "حساب جاهز", en: "Ready account" }],
+  ["account_upgrade", { ar: "ترقية الحساب", en: "Account upgrade" }],
+  ["email_service", { ar: "تفعيل بالبريد", en: "Email activation" }],
+  ["activation", { ar: "تفعيل الحساب", en: "Account activation" }],
+  ["slot", { ar: "مقعد", en: "Seat" }],
+  ["token_topup", { ar: "شحن الرصيد", en: "Balance top-up" }],
+]);
+
+function deliveryKey(offer: SupplierOfferRecord): string {
+  return offer.delivery_mode?.trim().toLowerCase() || offer.activation_mode;
+}
+
+// One identity for grouping and links. Price, stock and the winning supplier
+// can change without changing the plan the customer selected.
 function buildStablePackageKey(
   brandSlug: string,
-  offer: SupplierOfferRecord,
-  usedIds: Set<string>,
-): { id: string; slug: string } {
-  const extClean = offer.external_product_id
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 18);
-  const hash = createHash("sha256")
-    .update(
-      `${offer.supplier_account_id}|${offer.external_product_id}|${offer.id}`,
-    )
-    .digest("hex")
-    .slice(0, 6);
-  const baseId = `live-${brandSlug}-${extClean ? `${extClean}-` : ""}${hash}`;
-  let id = baseId;
-  let counter = 2;
-  while (usedIds.has(id)) {
-    id = `${baseId}-${counter++}`;
-  }
-  usedIds.add(id);
-  return { id, slug: id };
+  { offer, san }: { offer: SupplierOfferRecord; san: SanitizedOfferView },
+): string {
+  const identity = JSON.stringify([
+    san.groupId,
+    san.variantKey,
+    san.titleEn.toLowerCase().trim(),
+    san.accountType,
+    san.activationMode,
+    deliveryKey(offer),
+    san.creditCurrency,
+    san.creditAmount,
+    san.durationUnit,
+    san.durationValue,
+    san.warrantyKind,
+    san.warrantyDays,
+    san.usageLimitEn?.toLowerCase(),
+    offer.min_quantity,
+    offer.max_quantity,
+  ]);
+  const hash = createHash("sha256").update(identity).digest("hex").slice(0, 20);
+  return `live-${brandSlug}-${hash}`;
 }
 
 function sanitizeBulkDiscountsWithFloor(
@@ -165,7 +200,8 @@ function sanitizeBulkDiscountsWithFloor(
 function getMemoizedNormalizedOffer(
   offer: SupplierOfferRecord,
 ): SanitizedOfferView {
-  const key = `${offer.id}|${offer.name}|${offer.description ?? ""}|${offer.wholesale_cost}|${offer.wholesale_currency}|${offer.reference_retail_price ?? ""}|${offer.promotions_json ?? ""}|${offer.stock_kind}|${offer.stock_quantity ?? ""}|${offer.is_available ? "1" : "0"}|${offer.warranty_summary ?? ""}`;
+  // Raw supplier metadata can change fulfillment even when price and title stay put.
+  const key = createHash("sha256").update(JSON.stringify(offer)).digest("hex");
   const cached = normalizedOfferCache.get(key);
   if (cached) return cached;
   if (normalizedOfferCache.size >= MAX_NORMALIZED_CACHE_ENTRIES) {
@@ -197,7 +233,9 @@ function buildCacheKey(
   maxPerProduct: number,
 ): string {
   return JSON.stringify({
-    accounts: accounts.map((a) => `${a.account.id}:${a.apiKey.slice(-6)}`),
+    accounts: accounts.map((a) =>
+      supplierCredentialKey(a.account.id, a.apiKey),
+    ),
     pricing,
     maxPerProduct,
   });
@@ -215,6 +253,11 @@ const SUPPLIER_OBFUSCATED_CODES: Record<string, string> = {
   "acc-prodseller": "PR",
   "acc-aitoolify": "AS",
 };
+
+export function publicProviderName(code: string): string {
+  const suffix = code.replace(/^mulverse-/i, "").toUpperCase();
+  return suffix ? `Mulverse Partner ${suffix}` : "Mulverse Partner";
+}
 
 function formatSupplierBrandCode(accountId: string): string {
   const normalizedId = accountId.trim().toLowerCase();
@@ -256,10 +299,17 @@ function buildCuratedSnapshotFromOffers(params: {
     }>
   >();
 
+  const unresolvedByReason = new Map<string, number>();
+
   for (const offer of offers) {
     if (offer.is_excluded) continue;
     const san = getMemoizedNormalizedOffer(offer);
-    if (san.offerCategory === "excluded" || !san.matchedProductSlug) continue;
+    if (san.offerCategory === "excluded") continue;
+    if (!san.matchedProductSlug) {
+      const reason = offer.supplier_account_id || "unknown";
+      unresolvedByReason.set(reason, (unresolvedByReason.get(reason) ?? 0) + 1);
+      continue;
+    }
 
     const quote = tryComputeLiveOfferQuote({
       wholesaleCost: Number(offer.wholesale_cost),
@@ -269,8 +319,20 @@ function buildCuratedSnapshotFromOffers(params: {
     });
     if (!quote || quote.sellPriceYer <= 0) continue;
 
-    const entry = { offer, san, quote };
-    if (offer.is_available) {
+    // Do this before choosing a winner so an inexpensive but unfulfillable
+    // listing cannot hide another supplier's orderable package.
+    const canFulfillMinimum =
+      offer.is_available &&
+      offer.stock_kind !== "removed" &&
+      (offer.stock_kind !== "finite" ||
+        (offer.stock_quantity ?? 0) >= offer.min_quantity) &&
+      (offer.max_quantity == null || offer.max_quantity >= offer.min_quantity);
+    const entry = {
+      offer: canFulfillMinimum ? offer : { ...offer, is_available: false },
+      san,
+      quote,
+    };
+    if (canFulfillMinimum) {
       const arr = byProduct.get(san.matchedProductSlug) ?? [];
       arr.push(entry);
       byProduct.set(san.matchedProductSlug, arr);
@@ -295,31 +357,9 @@ function buildCuratedSnapshotFromOffers(params: {
       quote: LivePriceQuote;
     };
 
-    const buildSig = (c: BucketCandidate): string => {
-      const creditKey = c.san.creditAmount
-        ? `${c.san.creditCurrency}:${c.san.creditAmount}`
-        : "nocred";
-      const durKey =
-        c.san.durationValue && c.san.durationUnit
-          ? `${c.san.durationValue}${c.san.durationUnit}`
-          : "nodur";
-      const warKey = `${c.san.warrantyKind}:${c.san.warrantyDays ?? "na"}`;
-      const accKey = c.san.accountType ?? "std";
-      const limKey = c.san.usageLimitEn
-        ? c.san.usageLimitEn.toLowerCase().slice(0, 32)
-        : "";
-      const varKey = c.san.variantKey ? c.san.variantKey.slice(0, 48) : "";
-      const groupKey = c.san.groupId ?? "default";
-      const titleNorm = c.san.titleEn
-        .toLowerCase()
-        .replace(/[^a-z0-9$]+/g, "-")
-        .slice(0, 64);
-      return `${groupKey}|${accKey}|${creditKey}|${durKey}|${warKey}|${limKey}|${varKey}|${titleNorm}`;
-    };
-
     const liveBuckets = new Map<string, BucketCandidate[]>();
     for (const c of liveCandidates) {
-      const sig = buildSig(c);
+      const sig = buildStablePackageKey(brand.slug, c);
       const list = liveBuckets.get(sig) ?? [];
       list.push(c);
       liveBuckets.set(sig, list);
@@ -327,7 +367,7 @@ function buildCuratedSnapshotFromOffers(params: {
 
     const oosBuckets = new Map<string, BucketCandidate[]>();
     for (const c of oosRawCandidates) {
-      const sig = buildSig(c);
+      const sig = buildStablePackageKey(brand.slug, c);
       if (liveBuckets.has(sig)) continue;
       const list = oosBuckets.get(sig) ?? [];
       list.push(c);
@@ -351,7 +391,10 @@ function buildCuratedSnapshotFromOffers(params: {
           const lowA = stockA > 0 && stockA < 2 ? 1 : 0;
           const lowB = stockB > 0 && stockB < 2 ? 1 : 0;
           if (lowA !== lowB) return lowA - lowB;
-          return a.quote.sellPriceYer - b.quote.sellPriceYer;
+          return (
+            a.quote.sellPriceYer - b.quote.sellPriceYer ||
+            a.offer.id.localeCompare(b.offer.id)
+          );
         });
         list.push(group[0]);
       }
@@ -403,8 +446,12 @@ function buildCuratedSnapshotFromOffers(params: {
     }
 
     const dealWinner = liveWinners.find((w) => w.san.isDeal);
-    if (dealWinner && !selected.includes(dealWinner) && selected.length > 0) {
-      selected[selected.length - 1] = dealWinner;
+    if (dealWinner && !selected.includes(dealWinner)) {
+      if (selected.length < productLimit) {
+        selected.push(dealWinner);
+      } else if (selected.length > 0) {
+        selected[selected.length - 1] = dealWinner;
+      }
     }
 
     // Preserve distinct out-of-stock offers after all active in-stock plans
@@ -416,10 +463,13 @@ function buildCuratedSnapshotFromOffers(params: {
       }
     }
 
-    // Always order offers: available first (lowest price to highest), then out-of-stock (lowest to highest).
+    // Always order offers: available first, paid plans before free trials, lowest price to highest, then out-of-stock.
     selected.sort((a, b) => {
       if (a.offer.is_available !== b.offer.is_available) {
         return a.offer.is_available ? -1 : 1;
+      }
+      if (Boolean(a.san.isFreeTrial) !== Boolean(b.san.isFreeTrial)) {
+        return a.san.isFreeTrial ? 1 : -1;
       }
       if (a.quote.sellPriceYer !== b.quote.sellPriceYer) {
         return a.quote.sellPriceYer - b.quote.sellPriceYer;
@@ -443,7 +493,12 @@ function buildCuratedSnapshotFromOffers(params: {
 
     const packages: LocalApprovedSnapshotFile["products"][number]["packages"] =
       [];
-    const usedPackageIds = new Set<string>();
+    const plansByTitle = new Map<string, BucketCandidate[]>();
+    for (const item of selected) {
+      const group = plansByTitle.get(item.san.titleEn) ?? [];
+      group.push(item);
+      plansByTitle.set(item.san.titleEn, group);
+    }
 
     for (let idx = 0; idx < selected.length; idx++) {
       const { offer, san, quote } = selected[idx];
@@ -459,35 +514,69 @@ function buildCuratedSnapshotFromOffers(params: {
         }
       }
 
-      const { id: pkgId, slug: pkgSlug } = buildStablePackageKey(
-        brand.slug,
-        offer,
-        usedPackageIds,
-      );
+      const pkgId = buildStablePackageKey(brand.slug, selected[idx]);
+      const sameTitle = plansByTitle.get(san.titleEn) ?? [];
+      const nameAr = [san.titleAr];
+      const nameEn = [san.titleEn];
+      if (
+        sameTitle.some(
+          (item) => item.san.warrantyLabelEn !== san.warrantyLabelEn,
+        )
+      ) {
+        nameAr.push(san.warrantyLabelAr);
+        nameEn.push(san.warrantyLabelEn);
+      }
+      if (
+        sameTitle.some((item) => deliveryKey(item.offer) !== deliveryKey(offer))
+      ) {
+        const delivery = DELIVERY_LABELS.get(deliveryKey(offer));
+        if (delivery) {
+          nameAr.push(delivery.ar);
+          nameEn.push(delivery.en);
+        }
+      }
+      if (
+        sameTitle.some((item) => item.offer.min_quantity !== offer.min_quantity)
+      ) {
+        nameAr.push(`الحد الأدنى ${offer.min_quantity}`);
+        nameEn.push(`Minimum ${offer.min_quantity}`);
+      }
+      if (
+        offer.max_quantity != null &&
+        sameTitle.some((item) => item.offer.max_quantity !== offer.max_quantity)
+      ) {
+        nameAr.push(`الحد الأقصى ${offer.max_quantity}`);
+        nameEn.push(`Maximum ${offer.max_quantity}`);
+      }
+      const supplierCode = formatSupplierBrandCode(offer.supplier_account_id);
       liveOfferEconomics.set(`${brand.slug.toLowerCase()}::${pkgId}`, {
         baseCostYer: quote.baseCostYer,
         landedCostYer: quote.landedCostYer,
         netProfitYer: quote.netProfitYer,
+        supplierCode,
       });
 
       packages.push({
         id: pkgId,
-        slug: pkgSlug,
+        slug: pkgId,
         group_id: san.groupId,
-        name_ar: san.titleAr,
-        name_en: san.titleEn,
+        name_ar: nameAr.join(" — "),
+        name_en: nameEn.join(" — "),
         description_ar: san.shortSummaryAr || san.descriptionAr,
         description_en: san.shortSummaryEn || san.descriptionEn,
         duration_value: san.durationValue,
         duration_unit: san.durationUnit,
         account_type: san.accountType,
+        account_type_ar: san.accountTypeAr,
         warranty_kind:
           san.warrantyKind === "replacement" ? "limited" : san.warrantyKind,
         warranty_days: san.warrantyDays,
         warranty_label_ar: san.warrantyLabelAr,
         warranty_label_en: san.warrantyLabelEn,
         credit_amount:
-          san.creditAmount !== null ? String(san.creditAmount) : null,
+          san.creditAmount !== null && !san.creditPeriod
+            ? String(san.creditAmount)
+            : null,
         credit_currency: san.creditCurrency,
         price_amount: String(quote.sellPriceYer),
         price_currency: "YER",
@@ -526,7 +615,23 @@ function buildCuratedSnapshotFromOffers(params: {
         is_deal: san.isDeal,
         deal_badge_ar: san.dealBadgeAr,
         deal_badge_en: san.dealBadgeEn,
-        supplier_code: formatSupplierBrandCode(offer.supplier_account_id),
+        supplier_code: supplierCode,
+        is_free_trial: Boolean(san.isFreeTrial),
+        offer_kind:
+          san.isFreeTrial
+            ? "trial"
+            : san.activationMode === "token_topup"
+              ? "topup"
+              : san.activationMode === "instant_code" ||
+                  san.activationMode === "license_key"
+                ? "code"
+                : san.isApiProduct
+                  ? "api_credit"
+                  : san.activationMode === "manual"
+                    ? "manual"
+                    : "subscription",
+        provider_name: offer.provider_name ?? null,
+        content_source: san.contentSource ?? "generated",
         bulk_discounts: sanitizeBulkDiscountsWithFloor(
           san.bulkDiscounts,
           quote,
@@ -544,6 +649,15 @@ function buildCuratedSnapshotFromOffers(params: {
             : undefined,
       });
     }
+  }
+
+  if (unresolvedByReason.size > 0) {
+    const summary = Array.from(unresolvedByReason.entries())
+      .map(([account, count]) => `${account}=${count}`)
+      .join(", ");
+    console.warn(
+      `[suppliers] skipped ${Array.from(unresolvedByReason.values()).reduce((a, b) => a + b, 0)} unmatched offer(s): ${summary}`,
+    );
   }
 
   return {
@@ -566,6 +680,7 @@ function sanitizeHealthStatus(error: string | undefined): string {
   const httpMatch = error.match(/HTTP\s+(\d{3})/i);
   if (httpMatch) return `http_${httpMatch[1]}`;
   if (/timeout|abort/i.test(error)) return "timeout";
+  if (/invalid supplier catalog/i.test(error)) return "invalid_payload";
   if (/circuit open/i.test(error)) return "cooldown";
   return "network_error";
 }
@@ -579,13 +694,17 @@ function getOrBuildCurrencyBundle(
   const built = buildLocalApprovedCatalogBundle(
     cached.snapshot,
     displayCurrency,
-    { includeUnpricedBrands: true },
+    { includeUnpricedBrands: cached.snapshot.products.length > 0 },
   );
   const bundle: LiveSyncedCatalogBundle = {
     catalog: built.catalog,
     fxRates: built.fxRates,
     currencyMatrix: built.currencyMatrix,
-    syncedAt: cached.syncedAtIso,
+    syncedAt:
+      cached.suppliersSynced > 0
+        ? cached.syncedAtIso
+        : cached.supplierHealth.find((entry) => entry.lastSuccessAt)
+            ?.lastSuccessAt,
     suppliersSynced: cached.suppliersSynced,
     suppliersConfigured: cached.suppliersConfigured,
     isCompleteSync: cached.isCompleteSync,
@@ -607,7 +726,7 @@ async function performLiveSupplierSync(options: {
   timeoutMs: number;
   maxPerProduct: number;
   fetchImpl?: typeof fetch;
-}): Promise<CachedRawSync | null> {
+}): Promise<CachedRawSync> {
   const settled = await Promise.allSettled(
     options.accounts.map(({ account, apiKey }) =>
       fetchLiveSupplierProducts({
@@ -623,10 +742,11 @@ async function performLiveSupplierSync(options: {
   const allOffers: SupplierOfferRecord[] = [];
   const supplierHealth: SupplierSyncHealthEntry[] = [];
   let suppliersSynced = 0;
+  let expiresAtMs = Number.POSITIVE_INFINITY;
 
   for (let i = 0; i < options.accounts.length; i++) {
     const { account, apiKey } = options.accounts[i];
-    const slotKey = `${account.id}:${apiKey.slice(-6)}`;
+    const slotKey = supplierCredentialKey(account.id, apiKey);
     const code = formatSupplierBrandCode(account.id);
     const result = settled[i];
 
@@ -659,6 +779,7 @@ async function performLiveSupplierSync(options: {
         raw_payload_json: raw.rawPayloadJson,
         is_excluded: Boolean(raw.isExcluded),
         exclusion_reason: raw.exclusionReason ?? null,
+        provider_name: publicProviderName(code),
       }));
 
       if (mappedOffers.length > 0) {
@@ -667,64 +788,91 @@ async function performLiveSupplierSync(options: {
           fetchedAtMs: now,
           latencyMs: fetched.latencyMs,
         });
+      } else {
+        // An explicit empty list revokes every previous offer in this slot.
+        perSupplierCache.delete(slotKey);
       }
 
-      suppliersSynced += 1;
+      const receivedCount = fetched.receivedCount ?? mappedOffers.length;
+      const rejectedCount = receivedCount - mappedOffers.length;
+      if (!rejectedCount) suppliersSynced += 1;
       allOffers.push(...mappedOffers);
       supplierHealth.push({
         code,
-        ok: true,
+        ok: rejectedCount === 0,
         fromCache: false,
+        lastSuccessAt: new Date(now).toISOString(),
+        receivedCount,
+        rejectedCount,
         offerCount: mappedOffers.length,
         latencyMs: fetched.latencyMs,
-        status: "ok",
+        status: rejectedCount ? "partial_payload" : mappedOffers.length ? "ok" : "empty",
       });
       continue;
     }
 
-    // Supplier failed or timed out in this cycle: retain its last-known-good
-    // offers so a slow/flaky supplier never vanishes from the storefront.
+    // Only retain display data during a transient outage. Authorization failures revoke the slot.
     const errText =
       result.status === "fulfilled"
         ? result.value.error
         : result.reason instanceof Error
           ? result.reason.message
           : "Network error";
+    const status = sanitizeHealthStatus(errText);
+    const receivedCount = result.status === "fulfilled" ? result.value.receivedCount : undefined;
     const retained = perSupplierCache.get(slotKey);
-    if (retained && now - retained.fetchedAtMs <= SUPPLIER_RETENTION_MS) {
-      suppliersSynced += 1;
-      allOffers.push(...retained.offers);
+    const transient =
+      /^(timeout|network_error|cooldown|http_408|http_429|http_5\d\d)$/.test(
+        status,
+      );
+    if (
+      transient &&
+      retained &&
+      now - retained.fetchedAtMs < SUPPLIER_RETENTION_MS
+    ) {
+      expiresAtMs = Math.min(
+        expiresAtMs,
+        retained.fetchedAtMs + SUPPLIER_RETENTION_MS,
+      );
+      allOffers.push(
+        ...retained.offers.map((offer) => ({
+          ...offer,
+          is_available: false,
+          stock_quantity: 0,
+        })),
+      );
       supplierHealth.push({
         code,
-        ok: true,
+        ok: false,
         fromCache: true,
+        lastSuccessAt: new Date(retained.fetchedAtMs).toISOString(),
         offerCount: retained.offers.length,
         latencyMs: result.status === "fulfilled" ? result.value.latencyMs : 0,
-        status: `cached_after_${sanitizeHealthStatus(errText)}`,
+        status: `cached_after_${status}`,
       });
     } else {
+      perSupplierCache.delete(slotKey);
       supplierHealth.push({
         code,
         ok: false,
         fromCache: false,
         offerCount: 0,
+        receivedCount,
+        rejectedCount: receivedCount,
         latencyMs: result.status === "fulfilled" ? result.value.latencyMs : 0,
-        status: sanitizeHealthStatus(errText),
+        status,
       });
     }
   }
 
-  if (suppliersSynced === 0 || allOffers.length === 0) {
-    return null;
-  }
-
   const suppliersConfigured = options.accounts.length;
-  const minHealthyThreshold = Math.max(
-    1,
-    Math.ceil(suppliersConfigured * 0.75),
+  const isCompleteSync =
+    suppliersSynced === suppliersConfigured &&
+    supplierHealth.every((entry) => entry.offerCount > 0);
+  const freshTtlMs = Math.min(
+    isCompleteSync ? FRESH_TTL_MS : PARTIAL_FRESH_TTL_MS,
+    expiresAtMs - now,
   );
-  const isCompleteSync = suppliersSynced >= minHealthyThreshold;
-  const freshTtlMs = isCompleteSync ? FRESH_TTL_MS : PARTIAL_FRESH_TTL_MS;
 
   const syncedAtMs = Date.now();
   const syncedAtIso = new Date(syncedAtMs).toISOString();
@@ -734,12 +882,12 @@ async function performLiveSupplierSync(options: {
     maxPerProduct: options.maxPerProduct,
     syncedAtIso,
   });
-  if (snapshot.products.length === 0) {
-    return null;
-  }
 
   return {
     snapshot,
+    credentialSlots: options.accounts.map(({ account, apiKey }) =>
+      supplierCredentialKey(account.id, apiKey),
+    ),
     syncedAtMs,
     syncedAtIso,
     suppliersSynced,
@@ -772,7 +920,6 @@ export async function getLiveSyncedStoreCatalog(
   if (accounts.length === 0) return null;
 
   const pricing = resolveLivePricingConfig(env);
-  const staleTtlMs = STALE_TTL_MS;
   const timeoutMs = SUPPLIER_TIMEOUT_MS;
   const maxPerProduct = MAX_OFFERS_PER_PRODUCT;
 
@@ -782,25 +929,17 @@ export async function getLiveSyncedStoreCatalog(
 
   const cacheKey = buildCacheKey(accounts, pricing, maxPerProduct);
   const now = Date.now();
+  const pending = inflightSyncs.get(cacheKey);
+  if (pending) {
+    return getOrBuildCurrencyBundle(await pending, displayCurrency);
+  }
   const existing = !options.bypassCache ? syncCache.get(cacheKey) : undefined;
 
   if (existing) {
     const age = now - existing.syncedAtMs;
-    if (age <= existing.freshTtlMs) {
+    if (age < existing.freshTtlMs) {
       return getOrBuildCurrencyBundle(existing, displayCurrency);
     }
-  }
-
-  const pending = !options.bypassCache
-    ? inflightSyncs.get(cacheKey)
-    : undefined;
-  if (pending) {
-    const resolved = await pending;
-    if (resolved) return getOrBuildCurrencyBundle(resolved, displayCurrency);
-    if (existing && now - existing.syncedAtMs <= staleTtlMs) {
-      return getOrBuildCurrencyBundle(existing, displayCurrency);
-    }
-    return null;
   }
 
   const syncPromise = performLiveSupplierSync({
@@ -811,25 +950,29 @@ export async function getLiveSyncedStoreCatalog(
     fetchImpl: options.fetchImpl,
   })
     .then((fresh) => {
-      if (fresh && !options.bypassCache) {
+      // A forced refresh skips the old value, but publishes its result to all readers.
+      if (inflightSyncs.get(cacheKey) === syncPromise) {
+        // Other pricing configurations or account combinations can share a supplier.
+        // Never serve a bundle assembled before a withdrawal or stock change.
+        for (const [key, cached] of syncCache) {
+          if (
+            cached.credentialSlots.some((slot) =>
+              fresh.credentialSlots.includes(slot),
+            ) ||
+            cached.syncedAtMs + cached.freshTtlMs <= Date.now()
+          ) {
+            syncCache.delete(key);
+          }
+        }
         syncCache.set(cacheKey, fresh);
       }
       return fresh;
     })
     .finally(() => {
-      inflightSyncs.delete(cacheKey);
+      if (inflightSyncs.get(cacheKey) === syncPromise)
+        inflightSyncs.delete(cacheKey);
     });
 
-  if (!options.bypassCache) {
-    inflightSyncs.set(cacheKey, syncPromise);
-  }
-
-  const fresh = await syncPromise;
-  if (fresh) {
-    return getOrBuildCurrencyBundle(fresh, displayCurrency);
-  }
-  if (existing && now - existing.syncedAtMs <= staleTtlMs) {
-    return getOrBuildCurrencyBundle(existing, displayCurrency);
-  }
-  return null;
+  inflightSyncs.set(cacheKey, syncPromise);
+  return getOrBuildCurrencyBundle(await syncPromise, displayCurrency);
 }

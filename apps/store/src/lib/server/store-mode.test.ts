@@ -11,7 +11,9 @@ import {
 import {
   isAllowedReadOnlySupplierPath,
   isSupplierCircuitOpen,
+  resolveConfiguredSupplierAccounts,
 } from "./suppliers/adapters.js";
+import { shouldReadLocalEnv } from "./server-env.js";
 import { clearLiveSupplierCache } from "./suppliers/live-sync.js";
 import { normalizeAndSanitizeOffer } from "./suppliers/normalizer.js";
 import {
@@ -304,6 +306,242 @@ describe("store environment & direct live supplier sync", () => {
     );
   });
 
+  it("loads local supplier settings only outside deployments and CI", () => {
+    assert.equal(shouldReadLocalEnv({ NODE_ENV: "development" }), true);
+    for (const env of [
+      { NODE_ENV: "production" },
+      { VERCEL: "1" },
+      { VERCEL_ENV: "preview" },
+      { CI: "true" },
+      { MULVERSE_STORE_MODE: "production" },
+      { MULVERSE_STORE_MODE: "commercial" },
+    ])
+      assert.equal(shouldReadLocalEnv(env), false);
+  });
+
+  it("does not restore withdrawn offers from a published platform catalog", async () => {
+    let platformCalls = 0;
+    const read = (result: number) =>
+      resolveActiveStoreCatalog({
+        env: {
+          VERCEL_ENV: "production",
+          CANBOSO_ACCOUNT_1_KEY: "dummy",
+          MULVERSE_PLATFORM_API_URL: "https://platform.example.test",
+        },
+        fetchImpl: (async (url: RequestInfo | URL) => {
+          if (String(url).includes("platform.example.test")) platformCalls++;
+          return result === 200
+            ? Response.json({ products: [] })
+            : new Response(null, { status: result });
+        }) as typeof fetch,
+        bypassCatalogCache: true,
+      });
+    for (const status of [200, 403, 401]) {
+      assert.equal((await read(status)).isCatalogUnavailable, true);
+      assert.equal(platformCalls, 0);
+    }
+  });
+
+  it("deduplicates supplier logins, trims keys and prefers the primary account", () => {
+    const configured = resolveConfiguredSupplierAccounts({
+      CANBOSO_ACCOUNT_1_KEY: " primary ",
+      CANBOSO_API_KEY: "old",
+      CANBOSO_ACCOUNT_2_KEY: "primary",
+      CANBOSO_ACCOUNT_4_KEY: "   ",
+      STOREBAT_KEY: "primary",
+    });
+    assert.deepEqual(
+      configured.map(({ account }) => account.envKeyName),
+      ["CANBOSO_ACCOUNT_1_KEY", "STOREBAT_KEY"],
+    );
+    assert.equal(
+      resolveConfiguredSupplierAccounts({
+        CANBOSO_ACCOUNT_1_KEY: "  ",
+        CANBOSO_API_KEY: " fallback ",
+      })[0].apiKey,
+      "fallback",
+    );
+  });
+
+  it("isolates rotated credentials, revokes unauthorized offers, and publishes forced refreshes", async () => {
+    let calls = 0;
+    let price = 5;
+    let status = 200;
+    const fetchImpl = (async () => {
+      calls++;
+      if (status !== 200) return new Response(null, { status });
+      return Response.json({
+        products: [{ id: "c", name: "ChatGPT Plus 1 Month", price, stock: 10 }],
+      });
+    }) as typeof fetch;
+    const read = (key: string, bypassCatalogCache = false) =>
+      resolveActiveStoreCatalog({
+        env: { VERCEL_ENV: "production", CANBOSO_ACCOUNT_1_KEY: key },
+        fetchImpl,
+        bypassCatalogCache,
+      });
+    const first = await read("old-123456");
+    price = 12;
+    const rotated = await read("new-123456");
+    assert.equal(calls, 2);
+    const amount = (result: typeof first) =>
+      result.catalog.apps.find((app) => app.slug === "chatgpt")
+        ?.subscriptions[0]?.price?.amount;
+    assert.notEqual(amount(first), amount(rotated));
+    price = 18;
+    const [refresh, shared] = await Promise.all([
+      read("new-123456", true),
+      read("new-123456", true),
+    ]);
+    assert.equal(calls, 3);
+    assert.notEqual(amount(refresh), amount(rotated));
+    assert.equal(amount(shared), amount(refresh));
+    assert.equal(amount(await read("new-123456")), amount(refresh));
+    assert.equal(calls, 3);
+    status = 401;
+    const rejected = await read("new-123456", true);
+    assert.equal(rejected.isCatalogUnavailable, true);
+    assert.equal(rejected.isCompleteSync, false);
+    assert.equal(rejected.suppliersSynced, 0);
+    assert.equal(rejected.suppliersConfigured, 1);
+    assert.equal(rejected.supplierHealth?.[0]?.status, "http_401");
+    assert.equal((await read("new-123456")).isCatalogUnavailable, true);
+    assert.equal((await read("new-123456", true)).isCatalogUnavailable, true);
+    assert.equal(calls, 4);
+    status = 200;
+    assert.equal((await read("fixed-123456")).isCompleteSync, true);
+    assert.equal(calls, 5);
+  });
+
+  it("invalidates other pricing snapshots when a supplier revokes its catalog", async () => {
+    let authorized = true;
+    let calls = 0;
+    const read = (rate: string, bypassCatalogCache = false) =>
+      resolveActiveStoreCatalog({
+        env: {
+          VERCEL_ENV: "production",
+          CANBOSO_ACCOUNT_1_KEY: "login",
+          MULVERSE_USD_TO_YER_RATE: rate,
+        },
+        bypassCatalogCache,
+        fetchImpl: (async () => {
+          calls++;
+          return authorized
+            ? Response.json({
+                products: [
+                  {
+                    id: "c",
+                    name: "ChatGPT Plus 1 Month",
+                    price: 5,
+                    stock: 10,
+                  },
+                ],
+              })
+            : new Response(null, { status: 401 });
+        }) as typeof fetch,
+      });
+    assert.equal((await read("550")).isCatalogUnavailable, false);
+    assert.equal((await read("560")).isCatalogUnavailable, false);
+    authorized = false;
+    assert.equal((await read("550", true)).isCatalogUnavailable, true);
+    assert.equal((await read("560")).isCatalogUnavailable, true);
+    assert.equal(calls, 3);
+  });
+
+  it("reports degraded health when one of four login slots fails", async () => {
+    const result = await resolveActiveStoreCatalog({
+      env: {
+        VERCEL_ENV: "production",
+        CANBOSO_ACCOUNT_1_KEY: "one",
+        CANBOSO_ACCOUNT_2_KEY: "two",
+        CANBOSO_ACCOUNT_4_KEY: "four",
+        STOREBAT_KEY: "store",
+      },
+      fetchImpl: (async (url: RequestInfo | URL) =>
+        String(url).includes("storebat.sarl")
+          ? new Response(null, { status: 403 })
+          : Response.json({
+              products: [
+                { id: "c", name: "ChatGPT Plus 1 Month", price: 5, stock: 10 },
+              ],
+            })) as typeof fetch,
+    });
+    assert.equal(result.suppliersConfigured, 4);
+    assert.equal(result.suppliersSynced, 3);
+    assert.equal(result.isCompleteSync, false);
+    assert.equal(
+      result.supplierHealth?.find((entry) => !entry.ok)?.status,
+      "http_403",
+    );
+  });
+
+  it("clears empty supplier inventories and never restores them after a failed fetch", async () => {
+    let status = 200;
+    let empty = false;
+    const fetchImpl = (async () =>
+      status === 200
+        ? Response.json({
+            products: empty
+              ? []
+              : [
+                  {
+                    id: "c",
+                    name: "ChatGPT Plus 1 Month",
+                    price: 5,
+                    stock: 10,
+                  },
+                ],
+          })
+        : new Response(null, { status })) as typeof fetch;
+    const read = () =>
+      resolveActiveStoreCatalog({
+        env: { VERCEL_ENV: "production", CANBOSO_ACCOUNT_1_KEY: "dummy" },
+        fetchImpl,
+        bypassCatalogCache: true,
+      });
+    assert.equal((await read()).isCompleteSync, true);
+    empty = true;
+    const cleared = await read();
+    assert.equal(cleared.isCatalogUnavailable, true);
+    assert.equal(cleared.supplierHealth?.[0]?.status, "empty");
+    status = 503;
+    const failed = await read();
+    assert.equal(failed.isCatalogUnavailable, true);
+    assert.equal(failed.supplierHealth?.[0]?.fromCache, false);
+    assert.equal(failed.supplierHealth?.[0]?.status, "http_503");
+  });
+
+  it("updates fulfillment descriptions when only activation changes", async () => {
+    let mode = "manual";
+    const read = async () => {
+      const result = await resolveActiveStoreCatalog({
+        env: { VERCEL_ENV: "production", STOREBAT_KEY: "dummy" },
+        bypassCatalogCache: true,
+        fetchImpl: (async () =>
+          Response.json({
+            products: [
+              {
+                id: "same",
+                name: "ChatGPT Plus 1 Month",
+                price: 5,
+                stock: 10,
+                delivery_type: mode,
+              },
+            ],
+          })) as typeof fetch,
+      });
+      return result.catalog.apps.find((app) => app.slug === "chatgpt")
+        ?.subscriptions[0]?.description;
+    };
+    const previous = await read();
+    mode = "activation";
+    const refreshed = await read();
+    clearLiveSupplierCache();
+    assert.ok(refreshed);
+    assert.notDeepEqual(previous, refreshed);
+    assert.deepEqual(refreshed, await read());
+  });
+
   it("trips per-supplier circuit breaker on 401 auth failure so broken accounts do not stall subsequent syncs", async () => {
     let badAccountCalls = 0;
     const mockFetch = (async (input: string | URL | Request) => {
@@ -464,7 +702,7 @@ describe("store environment & direct live supplier sync", () => {
         (chatgptSub?.price?.amount ?? 0),
     );
 
-    // Verify obfuscated supplier codes (mulverse-<FIRST><LAST>) are attached while real supplier names, domains, keys, and Telegram links are never leaked
+    // Verify obfuscated supplier codes (mulverse-XX) are attached while real supplier names, domains, keys, and Telegram links are never leaked
     const serialized = JSON.stringify(first.catalog);
     const serializedLower = serialized.toLowerCase();
     assert.equal(serialized.includes("mulverse-RE"), true);
@@ -579,11 +817,17 @@ describe("store environment & direct live supplier sync", () => {
         .sort(),
       ["chatgpt", "claude"],
     );
-    assert.equal(second.suppliersSynced, 2);
+    assert.equal(second.suppliersSynced, 1);
+    assert.equal(second.isCompleteSync, false);
+    assert.equal(
+      second.catalog.apps.find((app) => app.slug === "chatgpt")
+        ?.subscriptions[0]?.status,
+      "unavailable",
+    );
     const canbosoHealth = second.supplierHealth?.find(
       (s) => s.code === "mulverse-RE",
     );
-    assert.equal(canbosoHealth?.ok, true);
+    assert.equal(canbosoHealth?.ok, false);
     assert.equal(canbosoHealth?.fromCache, true);
   });
 

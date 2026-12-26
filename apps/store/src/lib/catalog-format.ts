@@ -113,7 +113,17 @@ export function formatStoreCreditAmount(
 ): string | undefined {
   if (!creditValue) return undefined;
   const cur = creditValue.currency.toUpperCase();
-  if (cur === "CREDITS" || cur === "TOKENS") return undefined;
+  if (cur === "CREDITS" || cur === "TOKENS") {
+    const amount =
+      creditValue.amount >= 10_000_000 && creditValue.amount % 1_000_000 === 0
+        ? `${creditValue.amount / 1_000_000}${locale === "ar" ? " مليون" : "M"}`
+        : new Intl.NumberFormat("en-US", {
+            maximumFractionDigits: 12,
+          }).format(creditValue.amount);
+    return cur === "TOKENS"
+      ? m.store_api_tokens({ amount }, { locale })
+      : m.store_api_credits({ amount }, { locale });
+  }
   const isWhole = Number.isInteger(creditValue.amount);
   try {
     return new Intl.NumberFormat(locale === "ar" ? "en-US" : locale, {
@@ -135,6 +145,9 @@ export function formatStoreDuration(
     return undefined;
   }
   if (locale === "ar") {
+    if (duration.value === 1 || duration.value === 2) {
+      return getDurationUnitLabel(duration.unit, duration.value, "ar");
+    }
     const formattedNumber = new Intl.NumberFormat("en-US").format(
       duration.value,
     );

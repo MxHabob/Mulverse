@@ -178,7 +178,7 @@ onMount(() => {
 
 <!-- Mulverse Header (Exact apps/labs layout & proportions) -->
 <header
-	class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-4 border-0 bg-transparent px-[clamp(1.25rem,4.5vw,4.75rem)] py-[clamp(1.15rem,2vw,1.85rem)] text-end text-[13px] leading-[1.35] tracking-[0.04em] text-foreground uppercase pointer-events-none md:text-[15px]"
+	class="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-4 border-0 bg-transparent px-[clamp(1.25rem,4.5vw,4.75rem)] py-[clamp(1.15rem,2vw,1.85rem)] text-end text-[13px] leading-[1.35] tracking-[0.04em] text-foreground uppercase pointer-events-none max-[480px]:gap-2 max-[480px]:px-3 max-[480px]:py-3.5 md:text-[15px]"
 >
 	<Link
 		variant="muted"
@@ -195,8 +195,8 @@ onMount(() => {
 			data-expanded={isExpanded ? "true" : undefined}
 			class={`relative inline-grid h-[var(--brand-size)] items-center overflow-hidden rounded-[4px] border border-[color-mix(in_srgb,var(--background)_16%,transparent)] bg-foreground [transition:grid-template-columns_420ms_cubic-bezier(0.2,0.8,0.2,1),transform_240ms_cubic-bezier(0.2,0.8,0.2,1)] ${
 				isExpanded
-					? "grid-cols-[var(--brand-size)_1fr]"
-					: "grid-cols-[var(--brand-size)_0fr] group-hover:grid-cols-[var(--brand-size)_1fr] group-focus-visible:grid-cols-[var(--brand-size)_1fr]"
+					? "grid-cols-[var(--brand-size)_1fr] max-[639px]:grid-cols-[var(--brand-size)_0fr]"
+					: "grid-cols-[var(--brand-size)_0fr] sm:group-hover:grid-cols-[var(--brand-size)_1fr] sm:group-focus-visible:grid-cols-[var(--brand-size)_1fr]"
 			}`}
 		>
 			<span
@@ -237,23 +237,23 @@ onMount(() => {
 				aria-hidden="true"
 			>
 				<span class="inline-flex items-center gap-2 px-3 leading-none [direction:ltr]">
-					<span class="inline-flex translate-y-[0.04em] items-center leading-none">MULVERSE</span>
-					<span class="inline-flex translate-y-[0.02em] items-center font-semibold leading-none opacity-75">:</span>
-					<PixelGlyph value="STORE" class="block h-[0.72em] w-auto text-background" />
+					<span class="inline-flex items-center leading-none">MULVERSE</span>
+					<span class="inline-flex -translate-y-[0.04em] items-center font-semibold leading-none opacity-70">:</span>
+					<PixelGlyph value="STORE" class="block h-[0.68em] w-auto text-background" />
 				</span>
 			</span>
 		</span>
 	</Link>
 
 	<nav
-		class="flex items-center gap-[clamp(1.25rem,2.4vw,2.5rem)] pointer-events-auto max-[768px]:gap-3"
+		class="flex items-center gap-[clamp(1.25rem,2.4vw,2.5rem)] pointer-events-auto max-[768px]:gap-2.5 max-[480px]:gap-1.5"
 		aria-label={m.store_nav_label({}, { locale })}
 	>
 		<Link
 			variant="muted"
 			href={getLocalizedStoreHref("/", locale)}
 			aria-current={isStoreHome ? "page" : undefined}
-			class={`group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] ${
+			class={`group/flip inline-flex min-h-9 items-center gap-[5px] border-0 bg-transparent px-1 py-1.5 text-[1em] leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] sm:min-h-0 sm:p-0 ${
 				isStoreHome ? "font-semibold" : "font-normal opacity-80"
 			}`}
 		>
@@ -263,7 +263,7 @@ onMount(() => {
 			variant="muted"
 			href={getLocalizedStoreHref("/catalog", locale)}
 			aria-current={isCatalogPage ? "page" : undefined}
-			class={`group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] ${
+			class={`group/flip inline-flex min-h-9 items-center gap-[5px] border-0 bg-transparent px-1 py-1.5 text-[1em] leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] sm:min-h-0 sm:p-0 ${
 				isCatalogPage ? "font-semibold" : "font-normal opacity-80"
 			}`}
 		>
@@ -283,7 +283,7 @@ onMount(() => {
 	</nav>
 
 	<div
-		class="flex shrink-0 items-center gap-4 pointer-events-auto max-[768px]:gap-2.5"
+		class="flex shrink-0 items-center gap-4 pointer-events-auto max-[768px]:gap-1.5"
 	>
 		<CurrencySwitcher />
 		<LocaleSwitcher />

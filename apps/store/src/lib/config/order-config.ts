@@ -14,7 +14,7 @@ export type LocalTransferMethod = {
   name: Text;
   shortDescription: Text;
   enabled: boolean;
-  /** Approved wallet/account number; sufficient on its own for transfer readiness. */
+  /** Optional wallet/account number (hidden when null; details provided via WhatsApp). */
   accountNumber: string | null;
   accountLabel: Text;
   /** Optional extra display fields; never required for transfer readiness. */
@@ -27,22 +27,19 @@ export type LocalTransferMethod = {
 
 export type StoreOrderConfig = {
   whatsapp: {
-    /** International E.164 digits without `+`, e.g. `"967773871345"`. */
+    /** International E.164 digits without `+`, e.g. `"967776436430"`. */
     phoneE164: string | null;
     businessName: Text;
   };
   paymentMethods: readonly LocalTransferMethod[];
 };
 
-const SHARED_WALLET_ACCOUNT = "773871345";
-
 /**
- * Central local-transfer & WhatsApp configuration for Mulverse Order Desk.
- * Each enabled wallet requires only its approved account number (`accountNumber`).
+ * Central transfer & WhatsApp configuration for Mulverse Order Desk.
  */
 export const defaultStoreOrderConfig: StoreOrderConfig = {
   whatsapp: {
-    phoneE164: "967773871345",
+    phoneE164: "967776436430",
     businessName: {
       ar: "مالفيرس",
       en: "Mulverse",
@@ -61,19 +58,19 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         en: "Local transfer via Jaib Wallet with receipt image attachment on WhatsApp.",
       },
       enabled: true,
-      accountNumber: SHARED_WALLET_ACCOUNT,
+      accountNumber: null,
       accountLabel: {
-        ar: "رقم محفظة جيب",
-        en: "Jaib wallet number",
+        ar: "محفظة جيب",
+        en: "Jaib Wallet",
       },
       instructions: {
         ar: [
-          "انسخ رقم محفظة جيب (773871345) وحوّل الإجمالي المعتمد للطلب.",
-          "اضغط على زر إرسال الطلب عبر واتساب وأرفق صورة سند التحويل مباشرة داخل المحادثة للمراجعة.",
+          "اختر محفظة جيب واضغط على زر إرسال الطلب عبر واتساب لاستلام بيانات التحويل وتأكيد الطلب.",
+          "أرفق صورة سند التحويل مباشرة داخل محادثة واتساب للمراجعة والتفعيل.",
         ],
         en: [
-          "Copy the official Jaib wallet number (773871345) and transfer the confirmed order total.",
-          "Open WhatsApp to send your order details and attach your transfer receipt directly in chat for team verification.",
+          "Select Jaib Wallet and send your order via WhatsApp to receive transfer details.",
+          "Attach your transfer receipt directly in WhatsApp chat for verification.",
         ],
       },
     },
@@ -89,19 +86,47 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
         en: "Local transfer via Jawali Wallet with receipt image attachment on WhatsApp.",
       },
       enabled: true,
-      accountNumber: SHARED_WALLET_ACCOUNT,
+      accountNumber: null,
       accountLabel: {
-        ar: "رقم محفظة جوالي",
-        en: "Jawali wallet number",
+        ar: "محفظة جوالي",
+        en: "Jawali Wallet",
       },
       instructions: {
         ar: [
-          "انسخ رقم محفظة جوالي (773871345) وحوّل قيمة الطلب المعتمدة.",
-          "افتح واتساب لإرسال الطلب وأرفق صورة سند التحويل مباشرة داخل المحادثة.",
+          "اختر محفظة جوالي واضغط على زر إرسال الطلب عبر واتساب لاستلام بيانات التحويل وتأكيد الطلب.",
+          "أرفق صورة سند التحويل مباشرة داخل محادثة واتساب للمراجعة والتفعيل.",
         ],
         en: [
-          "Copy the official Jawali wallet number (773871345) and transfer the confirmed order amount.",
-          "Open WhatsApp to send your order details and attach your transfer receipt directly in chat.",
+          "Select Jawali Wallet and send your order via WhatsApp to receive transfer details.",
+          "Attach your transfer receipt directly in WhatsApp chat for verification.",
+        ],
+      },
+    },
+    {
+      id: "binance",
+      code: "BINANCE",
+      name: {
+        ar: "باينانس",
+        en: "Binance",
+      },
+      shortDescription: {
+        ar: "الدفع عبر Binance Pay / USDT وإرسال إيصال التحويل عبر واتساب.",
+        en: "Pay via Binance Pay / USDT and send your transfer receipt on WhatsApp.",
+      },
+      enabled: true,
+      accountNumber: null,
+      accountLabel: {
+        ar: "باينانس",
+        en: "Binance",
+      },
+      instructions: {
+        ar: [
+          "اختر باينانس واضغط على زر إرسال الطلب عبر واتساب لاستلام معرف الدفع (Binance Pay ID / USDT).",
+          "أرفق لقطة شاشة أو مرجع التحويل مباشرة داخل محادثة واتساب للتفعيل.",
+        ],
+        en: [
+          "Select Binance and send your order via WhatsApp to receive the Binance Pay ID / USDT details.",
+          "Attach your transfer confirmation directly in WhatsApp chat for activation.",
         ],
       },
     },
@@ -139,5 +164,5 @@ export function getWalletNumber(
 export function isPaymentMethodConfigured(
   method: LocalTransferMethod | undefined,
 ): boolean {
-  return Boolean(getWalletNumber(method));
+  return Boolean(method?.enabled);
 }

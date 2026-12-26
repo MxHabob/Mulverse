@@ -1,10 +1,7 @@
 import type { App } from "@mulverse/catalog";
 import { getText, isOfferOrderable } from "@mulverse/catalog";
 import { mulverse } from "@mulverse/content/company";
-import {
-  defaultStoreOrderConfig,
-  formatWhatsappDisplay,
-} from "#lib/config/order-config.js";
+import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
 import {
   buildCanonicalUrl,
   buildStoreProductUrl,
@@ -38,9 +35,6 @@ export function buildStoreHomeJsonLd(
     locale,
   );
   const description = m.store_description({}, { locale });
-  const supportPhone = formatWhatsappDisplay(
-    defaultStoreOrderConfig.whatsapp.phoneE164,
-  );
   const paymentAccepted = defaultStoreOrderConfig.paymentMethods
     .filter((method) => method.enabled)
     .map((method) => getText(method.name, "en"))
@@ -68,18 +62,13 @@ export function buildStoreHomeJsonLd(
           height: 256,
         },
         sameAs,
-        ...(supportPhone
-          ? {
-              contactPoint: [
-                {
-                  "@type": "ContactPoint",
-                  contactType: "customer support",
-                  telephone: supportPhone,
-                  availableLanguage: ["Arabic", "English"],
-                },
-              ],
-            }
-          : {}),
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            availableLanguage: ["Arabic", "English"],
+          },
+        ],
       },
       {
         "@type": "OnlineStore",

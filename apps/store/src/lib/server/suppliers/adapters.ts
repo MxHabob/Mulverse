@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   ActivationMode,
   LiveSupplierAccount,
@@ -135,17 +136,30 @@ export function resolveConfiguredSupplierAccounts(
 ): Array<{ account: LiveSupplierAccount; apiKey: string }> {
   const configured: Array<{ account: LiveSupplierAccount; apiKey: string }> =
     [];
+  const seen = new Set<string>();
   for (const account of DEFAULT_SUPPLIER_ACCOUNTS) {
     const primary = env[account.envKeyName]?.trim();
     const fallback = account.fallbackEnvKeyName
       ? env[account.fallbackEnvKeyName]?.trim()
       : undefined;
     const apiKey = primary || fallback;
-    if (apiKey) {
+    if (!apiKey) continue;
+    // Multiple account slots can point to the same supplier login.
+    const identity = supplierCredentialKey(account.supplierKind, apiKey);
+    if (!seen.has(identity)) {
+      seen.add(identity);
       configured.push({ account, apiKey });
     }
   }
   return configured;
+}
+
+export function supplierCredentialKey(
+  accountId: string,
+  apiKey: string,
+): string {
+  const fingerprint = createHash("sha256").update(apiKey).digest("hex");
+  return `${accountId}:${fingerprint}`;
 }
 
 function buildAuthHeaders(
@@ -190,45 +204,50 @@ function extractText(val: unknown): string | null {
   if (typeof val === "string") return val.trim() || null;
   if (val && typeof val === "object") {
     const o = val as Record<string, unknown>;
-    const pick =
-      o.en ??
-      o.vi ??
-      o.ar ??
-      Object.values(o).find((v) => typeof v === "string");
-    if (typeof pick === "string") return pick.trim() || null;
+    for (const text of [o.en, o.vi, o.ar, ...Object.values(o)]) {
+      if (typeof text === "string" && text.trim()) return text.trim();
+    }
   }
   return null;
 }
 
-function extractList(payload: unknown): Record<string, unknown>[] {
-  if (Array.isArray(payload)) {
-    return payload.filter((x): x is Record<string, unknown> =>
-      Boolean(x && typeof x === "object"),
-    );
+function productId(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
   }
-  if (payload && typeof payload === "object") {
-    const p = payload as Record<string, unknown>;
-    for (const key of ["products", "items", "services", "data"]) {
-      const candidate = p[key];
-      if (Array.isArray(candidate)) {
-        return candidate.filter((x): x is Record<string, unknown> =>
-          Boolean(x && typeof x === "object"),
-        );
-      }
-      if (candidate && typeof candidate === "object") {
-        const inner = candidate as Record<string, unknown>;
-        for (const k2 of ["products", "items", "services", "data"]) {
-          if (Array.isArray(inner[k2])) {
-            return (inner[k2] as unknown[]).filter(
-              (x): x is Record<string, unknown> =>
-                Boolean(x && typeof x === "object"),
-            );
-          }
-        }
+  return null;
+}
+
+// Empty price columns may accompany a valid secondary field. Never override an
+// explicit nonempty value (including zero or malformed pricing) with retail.
+function firstPrice(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (value == null || (typeof value === "string" && !value.trim())) continue;
+    const price = decString(value);
+    return price && Number.isFinite(Number(price)) && Number(price) > 0 ? price : null;
+  }
+  return null;
+}
+
+function extractList(payload: unknown): unknown[] | null {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== "object") return null;
+  const root = payload as Record<string, unknown>;
+  if (root.success === false || root.ok === false) return null;
+  const fields = ["products", "items", "services", "data"];
+  for (const field of fields) {
+    const candidate = root[field];
+    if (Array.isArray(candidate)) return candidate;
+    if (candidate && typeof candidate === "object") {
+      const inner = candidate as Record<string, unknown>;
+      if (inner.success === false || inner.ok === false) return null;
+      for (const key of fields) {
+        if (Array.isArray(inner[key])) return inner[key];
       }
     }
   }
-  return [];
+  return null;
 }
 
 function parseCanbosoOffers(
@@ -237,22 +256,18 @@ function parseCanbosoOffers(
 ): RawFetchedSupplierOffer[] {
   const out: RawFetchedSupplierOffer[] = [];
   for (const raw of items) {
-    const id = String(
-      raw.productId ?? raw.id ?? raw._id ?? raw.sku ?? "",
-    ).trim();
-    const name = extractText(raw.name ?? raw.title);
+    const id = productId(raw.productId, raw.id, raw._id, raw.sku);
+    const name = extractText(raw.name) ?? extractText(raw.title);
     if (!id || !name) continue;
     const priceObj =
       raw.price && typeof raw.price === "object"
         ? (raw.price as Record<string, unknown>)
         : null;
     const cost = priceObj
-      ? decString(priceObj.amount)
-      : decString(raw.price ?? raw.cost ?? raw.amount);
+      ? firstPrice(priceObj.amount)
+      : firstPrice(raw.price, raw.cost, raw.amount);
     if (!cost) continue;
-    const cur = String(
-      priceObj?.currency ?? raw.currency ?? fallbackCur,
-    ).toUpperCase();
+    const cur = (extractText(priceObj?.currency) ?? extractText(raw.currency) ?? fallbackCur).toUpperCase();
     const qtyObj =
       raw.availability && typeof raw.availability === "object"
         ? (raw.availability as Record<string, unknown>)
@@ -283,7 +298,7 @@ function parseCanbosoOffers(
         raw.originalPrice ?? raw.compareAtPrice ?? raw.retailPrice,
       ),
       stockKind: hasQty ? "finite" : "on_demand",
-      stockQuantity: hasQty ? Math.round(qtyRaw) : null,
+      stockQuantity: hasQty ? Math.floor(qtyRaw) : null,
       isAvailable: isAvail,
       durationValue: null,
       durationUnit: null,
@@ -294,9 +309,10 @@ function parseCanbosoOffers(
       deliveryMode: extractText(raw.deliveryType ?? raw.type),
       pricePer: 1,
       minQuantity: Math.max(1, Number(raw.minQuantity ?? 1) || 1),
-      maxQuantity: Number.isFinite(Number(raw.maxQuantity))
-        ? Number(raw.maxQuantity)
-        : null,
+      maxQuantity:
+        raw.maxQuantity != null && Number.isFinite(Number(raw.maxQuantity))
+          ? Number(raw.maxQuantity)
+          : null,
       promotionsJson: promo ? JSON.stringify(promo) : null,
       rawPayloadJson: JSON.stringify(raw),
     });
@@ -310,9 +326,9 @@ function parseNexaOffers(
 ): RawFetchedSupplierOffer[] {
   const out: RawFetchedSupplierOffer[] = [];
   for (const raw of items) {
-    const id = String(raw.service_id ?? raw.id ?? "").trim();
+    const id = productId(raw.service_id, raw.id);
     const name = extractText(raw.name);
-    const cost = decString(raw.unit_price ?? raw.price);
+    const cost = firstPrice(raw.unit_price, raw.price);
     if (!id || !name || !cost) continue;
     const inputType = String(raw.input_type ?? "").trim();
     const isLinkBoost = inputType === "link";
@@ -336,7 +352,7 @@ function parseNexaOffers(
       wholesaleCurrency: String(raw.currency ?? fallbackCur).toUpperCase(),
       referenceRetailPrice: decString(raw.retail_price ?? raw.compare_at_price),
       stockKind: hasQty ? "finite" : "on_demand",
-      stockQuantity: hasQty ? Math.round(qtyRaw) : null,
+      stockQuantity: hasQty ? Math.floor(qtyRaw) : null,
       isAvailable: !isLinkBoost && (hasQty ? qtyRaw > 0 : true),
       durationValue: null,
       durationUnit: null,
@@ -347,9 +363,10 @@ function parseNexaOffers(
       deliveryMode: inputType || null,
       pricePer: Math.max(1, Number(raw.price_per ?? 1) || 1),
       minQuantity: Math.max(1, Number(raw.min_quantity ?? 1) || 1),
-      maxQuantity: Number.isFinite(Number(raw.max_quantity))
-        ? Number(raw.max_quantity)
-        : null,
+      maxQuantity:
+        raw.max_quantity != null && Number.isFinite(Number(raw.max_quantity))
+          ? Number(raw.max_quantity)
+          : null,
       promotionsJson: null,
       rawPayloadJson: JSON.stringify(raw),
     });
@@ -362,9 +379,9 @@ function parseStoreBatOffers(
 ): RawFetchedSupplierOffer[] {
   const out: RawFetchedSupplierOffer[] = [];
   for (const raw of items) {
-    const id = String(raw.id ?? "").trim();
+    const id = productId(raw.id);
     const name = extractText(raw.name);
-    const cost = decString(raw.price_usd ?? raw.price);
+    const cost = firstPrice(raw.price_usd, raw.price);
     if (!id || !name || !cost) continue;
     const deliveryType = String(raw.delivery_type ?? "").trim();
     const isTest = raw.api_test === true || deliveryType === "api_test";
@@ -389,7 +406,7 @@ function parseStoreBatOffers(
       wholesaleCurrency: "USD",
       referenceRetailPrice: decString(raw.standard_price_usd),
       stockKind: hasQty ? "finite" : "on_demand",
-      stockQuantity: hasQty ? Math.round(qtyRaw) : null,
+      stockQuantity: hasQty ? Math.floor(qtyRaw) : null,
       isAvailable: !isTest && (hasQty ? qtyRaw > 0 : true),
       durationValue: null,
       durationUnit: null,
@@ -417,12 +434,12 @@ function parseScoopyOffers(
 ): RawFetchedSupplierOffer[] {
   const out: RawFetchedSupplierOffer[] = [];
   for (const raw of items) {
-    const id = String(raw.id ?? raw.product_id ?? "").trim();
-    const name = extractText(raw.name ?? raw.title);
-    const cost = decString(raw.price_vnd ?? raw.price);
+    const id = productId(raw.id, raw.product_id);
+    const name = extractText(raw.name) ?? extractText(raw.title);
+    const cost = firstPrice(raw.price_vnd, raw.price);
     if (!id || !name || !cost) continue;
     const qtyRaw = Number(raw.stock ?? 0);
-    const qty = Number.isFinite(qtyRaw) ? Math.max(0, Math.round(qtyRaw)) : 0;
+    const qty = Number.isFinite(qtyRaw) ? Math.max(0, Math.floor(qtyRaw)) : 0;
     const status = String(raw.stock_status ?? "").trim();
     const delivery = String(raw.delivery_mode ?? "").trim();
     const warObj =
@@ -473,9 +490,9 @@ function parseProdSellerOffers(
 ): RawFetchedSupplierOffer[] {
   const out: RawFetchedSupplierOffer[] = [];
   for (const raw of items) {
-    const id = String(raw.id ?? "").trim();
+    const id = productId(raw.id);
     const name = extractText(raw.name);
-    const cost = decString(raw.price);
+    const cost = firstPrice(raw.price);
     if (!id || !name || !cost) continue;
     const inStock = raw.inStock === true;
     const requiresEmail = raw.requiresEmailActivation === true;
@@ -517,11 +534,9 @@ function parseAiToolifyOffers(
 ): RawFetchedSupplierOffer[] {
   const out: RawFetchedSupplierOffer[] = [];
   for (const raw of items) {
-    const id = String(raw.id ?? "").trim();
+    const id = productId(raw.id);
     const name = extractText(raw.name);
-    const cost = decString(
-      raw.your_cost ?? raw.cost ?? raw.price ?? raw.price_usdt,
-    );
+    const cost = firstPrice(raw.your_cost, raw.cost, raw.price, raw.price_usdt);
     if (!id || !name || !cost) continue;
     const isUnlimited = raw.is_unlimited === true;
     const qtyVal = raw.stock_quantity ?? raw.stock ?? raw.quantity;
@@ -547,7 +562,7 @@ function parseAiToolifyOffers(
       stockQuantity: isUnlimited
         ? null
         : hasQty
-          ? Math.max(0, Math.round(qtyRaw))
+          ? Math.max(0, Math.floor(qtyRaw))
           : null,
       isAvailable: isUnlimited || (hasQty ? qtyRaw > 0 : false),
       durationValue: null,
@@ -587,8 +602,10 @@ export function isSupplierCircuitOpen(
   accountId: string,
   now = Date.now(),
 ): boolean {
-  const entry = supplierCircuits.get(accountId);
-  return Boolean(entry && entry.openUntil > now);
+  for (const [slot, entry] of supplierCircuits) {
+    if (slot.startsWith(`${accountId}:`) && entry.openUntil > now) return true;
+  }
+  return false;
 }
 
 function recordSupplierSuccess(accountId: string): void {
@@ -622,18 +639,24 @@ export async function fetchLiveSupplierProducts(options: {
   timeoutMs?: number;
   maxRetries?: number;
   fetchImpl?: typeof fetch;
-}): Promise<SupplierFetchResult> {
+}): Promise<SupplierFetchResult & { receivedCount?: number }> {
   const started = Date.now();
   const { account, apiKey } = options;
 
-  if (isSupplierCircuitOpen(account.id, started)) {
+  const slot = supplierCredentialKey(account.id, apiKey);
+  const circuit = supplierCircuits.get(slot);
+  if (circuit && circuit.openUntil > started) {
     return {
       accountId: account.id,
       supplierKind: account.supplierKind,
       ok: false,
       offers: [],
       latencyMs: 0,
-      error: `Circuit open for ${account.accountLabel} (temporary cooldown)`,
+      error:
+        circuit.lastError?.startsWith("HTTP 401") ||
+        circuit.lastError?.startsWith("HTTP 403")
+          ? circuit.lastError
+          : "Circuit open",
     };
   }
 
@@ -651,31 +674,40 @@ export async function fetchLiveSupplierProducts(options: {
 
   const url = `${account.baseUrl.replace(/\/+$/, "")}${relPath}`;
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
-  const perAttemptTimeoutMs = Math.max(2_000, options.timeoutMs ?? 9_500);
+  const timeoutMs = Math.max(1, options.timeoutMs ?? 9_500);
+  const deadline = started + timeoutMs;
   const maxAttempts = 1 + Math.max(0, options.maxRetries ?? 1);
   let lastError = "Network error";
+  let receivedCount: number | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    // Retries share a single budget, including response body consumption.
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      lastError = `Timeout after ${timeoutMs}ms`;
+      break;
+    }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), perAttemptTimeoutMs);
+    const timer = setTimeout(() => controller.abort(), remaining);
 
     try {
       const res = await fetchFn(url, {
         method: "GET",
         headers: buildAuthHeaders(account.authMode, apiKey),
         signal: controller.signal,
+        redirect: "error",
       });
-      clearTimeout(timer);
 
       if (!res.ok) {
         lastError = `HTTP ${res.status} from ${account.supplierKind}`;
-        if (RETRYABLE_HTTP_STATUSES.has(res.status) && attempt < maxAttempts) {
+        await res.body?.cancel().catch(() => undefined);
+        if (RETRYABLE_HTTP_STATUSES.has(res.status) && attempt < maxAttempts && deadline - Date.now() > 250) {
           await new Promise((resolve) => setTimeout(resolve, 250));
           continue;
         }
         // Only trip circuit immediately on 401 (invalid API key). Transient 403/5xx
         // requires consecutive failures so temporary WAF/edge blips recover quickly.
-        recordSupplierFailure(account.id, lastError, res.status === 401);
+        recordSupplierFailure(slot, lastError, res.status === 401);
         return {
           accountId: account.id,
           supplierKind: account.supplierKind,
@@ -687,7 +719,12 @@ export async function fetchLiveSupplierProducts(options: {
       }
 
       const payload = (await res.json()) as unknown;
-      const rawItems = extractList(payload);
+      const rows = extractList(payload);
+      if (!rows) throw new Error("Invalid supplier catalog");
+      receivedCount = rows.length;
+      const rawItems = rows.filter((item): item is Record<string, unknown> =>
+        Boolean(item && typeof item === "object" && !Array.isArray(item)),
+      );
       let offers: RawFetchedSupplierOffer[];
       switch (account.supplierKind) {
         case "canboso":
@@ -713,39 +750,44 @@ export async function fetchLiveSupplierProducts(options: {
           offers = [];
       }
 
-      recordSupplierSuccess(account.id);
+      if (rows.length && !offers.length) {
+        throw new Error("Invalid supplier catalog");
+      }
+      recordSupplierSuccess(slot);
       return {
         accountId: account.id,
         supplierKind: account.supplierKind,
         ok: true,
+        receivedCount,
         offers,
         latencyMs: Date.now() - started,
       };
     } catch (err) {
-      clearTimeout(timer);
-      lastError =
-        err instanceof Error && err.name === "AbortError"
-          ? `Timeout after ${perAttemptTimeoutMs}ms`
-          : err instanceof Error
-            ? err.message
-            : "Network error";
-      if (attempt < maxAttempts) {
+      const timedOut = controller.signal.aborted || (err instanceof Error && err.name === "AbortError");
+      const malformed = err instanceof SyntaxError || (err instanceof Error && err.message === "Invalid supplier catalog");
+      lastError = timedOut
+        ? `Timeout after ${timeoutMs}ms`
+        : malformed ? "Invalid supplier catalog" : "Network error";
+      if (!timedOut && !malformed && attempt < maxAttempts && deadline - Date.now() > 250) {
         await new Promise((resolve) => setTimeout(resolve, 250));
         continue;
       }
-      recordSupplierFailure(account.id, lastError, false);
+      recordSupplierFailure(slot, lastError, false);
       return {
         accountId: account.id,
         supplierKind: account.supplierKind,
         ok: false,
         offers: [],
+        receivedCount,
         latencyMs: Date.now() - started,
         error: lastError,
       };
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  recordSupplierFailure(account.id, lastError, false);
+  recordSupplierFailure(slot, lastError, false);
   return {
     accountId: account.id,
     supplierKind: account.supplierKind,

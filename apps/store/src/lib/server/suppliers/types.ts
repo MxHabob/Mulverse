@@ -75,6 +75,7 @@ export type SupplierOfferRecord = {
   product_classification?: string | null;
   is_excluded: boolean;
   exclusion_reason?: string | null;
+  provider_name?: string | null;
 };
 
 export type SanitizedOfferView = {
@@ -113,6 +114,7 @@ export type SanitizedOfferView = {
   durationUnit: DurationUnit | null;
   creditAmount: number | null;
   creditCurrency: string | null;
+  creditPeriod?: string | null;
   warrantyKind: LocalWarrantyKind;
   warrantyDays: number | null;
   warrantyLabelAr: string;
@@ -123,6 +125,9 @@ export type SanitizedOfferView = {
   hasSupplierDiscount: boolean;
   supplierDiscountPercent: number | null;
   isDeal: boolean;
+  isFreeTrial?: boolean;
+  providerName?: string | null;
+  contentSource?: "supplier" | "generated" | "editorial";
   dealBadgeAr: string | null;
   dealBadgeEn: string | null;
   excludedReason: string | null;

@@ -45,6 +45,15 @@ const rendered = $derived.by(() => {
 </div>
 
 <style>
+  .markdown-content {
+    overflow-wrap: anywhere;
+  }
+
+  .markdown-content :global(pre) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
   .markdown-content :global(p) {
     margin-block: 0.75rem;
   }

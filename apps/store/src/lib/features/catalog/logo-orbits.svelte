@@ -188,7 +188,7 @@ function handleLeave(): void {
 			{#if previewPrice}
 				<span class="text-muted-foreground/60">·</span>
 				<span class="tabular-nums lining-nums text-muted-foreground">
-					{m.store_starts_from({}, { locale })} {previewPrice}
+					{m.store_starts_from({}, { locale })} <bdi dir="ltr">{previewPrice}</bdi>
 				</span>
 			{/if}
 		</div>

@@ -48,26 +48,26 @@ import {
 import { resolveAdminSupplierDisplay } from "../server/telegram-orders.js";
 
 describe("default store order configuration", () => {
-  it("configures official WhatsApp, Jaib (773871345), and Jawali (773871345) requiring only the account number", () => {
-    assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, "967773871345");
+  it("configures official WhatsApp (776436430), Jaib, Jawali, and Binance without exposing wallet numbers", () => {
+    assert.equal(defaultStoreOrderConfig.whatsapp.phoneE164, "967776436430");
     assert.equal(
       normalizeWhatsappPhone(defaultStoreOrderConfig.whatsapp.phoneE164),
-      "967773871345",
+      "967776436430",
     );
     assert.equal(
       formatWhatsappDisplay(defaultStoreOrderConfig.whatsapp.phoneE164),
-      "+967773871345",
+      "+967776436430",
     );
 
     assert.deepEqual(
       defaultStoreOrderConfig.paymentMethods.map((m) => m.id),
-      ["jeeb", "jawali"],
+      ["jeeb", "jawali", "binance"],
     );
 
     for (const method of defaultStoreOrderConfig.paymentMethods) {
       assert.equal(isPaymentMethodConfigured(method), true);
-      assert.equal(getWalletNumber(method), "773871345");
-      assert.equal(method.accountNumber, "773871345");
+      assert.equal(getWalletNumber(method), null);
+      assert.equal(method.accountNumber, null);
       assert.equal(method.fields, undefined);
     }
   });
@@ -206,6 +206,7 @@ describe("order eligibility gatekeeping & distinct failure states", () => {
       whatsapp: defaultStoreOrderConfig.whatsapp,
       paymentMethods: defaultStoreOrderConfig.paymentMethods.map((method) => ({
         ...method,
+        enabled: false,
         accountNumber: null,
         fields: undefined,
       })),
@@ -384,7 +385,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       locale: "ar",
     });
     assert.ok(!transferBlock?.includes("MV-"));
-    assert.ok(transferBlock?.includes("773871345"));
+    assert.ok(!transferBlock?.includes("773871345"));
     assert.ok(transferBlock?.includes("$39.60"));
 
     assert.equal(buildWhatsappOrderUrl(null, arMessage), null);
@@ -394,13 +395,13 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       defaultStoreOrderConfig.whatsapp.phoneE164,
       arMessage,
     );
-    assert.ok(waUrl?.startsWith("https://wa.me/967773871345?text="));
+    assert.ok(waUrl?.startsWith("https://wa.me/967776436430?text="));
     const nativeUrl = buildWhatsappNativeUrl(
       defaultStoreOrderConfig.whatsapp.phoneE164,
       arMessage,
     );
     assert.ok(
-      nativeUrl?.startsWith("whatsapp://send?phone=967773871345&text="),
+      nativeUrl?.startsWith("whatsapp://send?phone=967776436430&text="),
     );
     const desktopWebUrl = buildWhatsappWebUrl(
       defaultStoreOrderConfig.whatsapp.phoneE164,
@@ -408,7 +409,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     );
     assert.ok(
       desktopWebUrl?.startsWith(
-        "https://web.whatsapp.com/send?phone=967773871345&text=",
+        "https://web.whatsapp.com/send?phone=967776436430&text=",
       ),
     );
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
@@ -515,7 +516,7 @@ describe("YER local preview catalog & isolation gatekeeping", () => {
     });
     assert.ok(previewTransferText?.includes("ر.ي"));
     assert.ok(!previewTransferText?.includes("(YER)"));
-    assert.ok(previewTransferText?.includes("773871345"));
+    assert.ok(!previewTransferText?.includes("773871345"));
 
     const arSummary = formatOrderSummaryMessage({
       app: previewChatgpt,

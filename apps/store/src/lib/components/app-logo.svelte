@@ -1,6 +1,6 @@
 <script lang="ts" module>
-import { getLogo, getText } from "@mulverse/catalog";
-import type { App } from "@mulverse/catalog";
+import { getText, type App } from "@mulverse/catalog";
+import { findBrandAsset } from "@mulverse/catalog/brands";
 import type { StoreLocale } from "#lib/i18n.js";
 import { getInternalLogoCss } from "./logo-animations.js";
 
@@ -472,10 +472,10 @@ function buildFallbackMonogramSvg(app: App): string {
 
 export function getPreparedAppLogoUri(
   app: App,
-  locale: StoreLocale,
+  _locale: StoreLocale,
   isDark: boolean,
 ): string | null {
-  const svg = app.assets?.logoSvg ?? getLogo(app.slug, locale)?.svg;
+  const svg = app.assets?.logoSvg ?? findBrandAsset(app.slug)?.logoSvg;
   if (!svg) {
     const customImg = app.assets?.images?.[0]?.src;
     if (customImg) return customImg;
@@ -533,8 +533,8 @@ const customImageSrc = $derived(
 const svgMarkup = $derived.by(() => {
   const inlineSvg = app.assets?.logoSvg;
   if (inlineSvg) return inlineSvg;
-  const fallback = getLogo(app.slug, locale);
-  if (fallback) return fallback.svg;
+  const fallback = findBrandAsset(app.slug)?.logoSvg;
+  if (fallback) return fallback;
   return buildFallbackMonogramSvg(app);
 });
 const logoAlt = $derived(decorative ? "" : getText(app.name, locale));

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { afterNavigate, goto } from "$app/navigation";
+import { afterNavigate, goto, replaceState } from "$app/navigation";
 import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category } from "@mulverse/catalog";
@@ -209,6 +209,16 @@ $effect(() => {
   );
   if (!sheetOpen) {
     originSnapshot = null;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("app") || url.searchParams.has("offer")) {
+      url.searchParams.delete("app");
+      url.searchParams.delete("offer");
+      try {
+        replaceState(`${url.pathname}${url.search}`, {});
+      } catch {
+        // ignore if router is not mounted
+      }
+    }
   }
 });
 
@@ -270,6 +280,17 @@ function openApp(
   preferredOfferId = offerId;
   selectedSlug = app.slug;
   sheetOpen = true;
+  if (typeof window !== "undefined") {
+    const url = new URL(window.location.href);
+    url.searchParams.set("app", app.slug);
+    if (offerId) url.searchParams.set("offer", offerId);
+    else url.searchParams.delete("offer");
+    try {
+      replaceState(`${url.pathname}${url.search}`, {});
+    } catch {
+      // ignore if router is not mounted
+    }
+  }
 }
 
 function openCheckout(

@@ -2,6 +2,7 @@
 import { page } from "$app/state";
 import type { App, Category } from "@mulverse/catalog";
 import { getCompareAtSavingsPercent, getText } from "@mulverse/catalog";
+import { Button } from "@mulverse/ui";
 import { ArrowRight, BadgeCheck } from "@mulverse/ui/icons";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import {
@@ -307,7 +308,7 @@ function updateInkOrigin(event: PointerEvent): void {
 									</div>
 									<div class="min-w-0 flex-1 text-start">
 										<span
-											class="roster-title block text-start text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground transition-transform duration-250 ease-out rtl:tracking-normal"
+											class="roster-title block text-start text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground [overflow-wrap:anywhere] transition-transform duration-250 ease-out rtl:tracking-normal"
 										>
 											<bdi dir="auto">{localized(app.name)}</bdi>
 										</span>
@@ -315,8 +316,8 @@ function updateInkOrigin(event: PointerEvent): void {
 								</div>
 
 								{#if price}
-									<div class="tabular-nums lining-nums flex shrink-0 flex-col items-end whitespace-nowrap">
-										<div class="flex items-center gap-1.5">
+									<div class="tabular-nums lining-nums flex min-w-0 flex-col items-end">
+										<div class="flex flex-wrap items-center justify-end gap-1.5">
 											<span class="text-[11px] font-medium text-foreground/52">
 												{m.store_starts_from({}, { locale })}
 											</span>
@@ -554,7 +555,7 @@ function updateInkOrigin(event: PointerEvent): void {
 												</span>
 											{/if}
 										</div>
-										<div class="tabular-nums lining-nums mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
+										<div class="tabular-nums lining-nums mt-0.5 flex flex-wrap items-baseline gap-1.5">
 											<span dir="ltr" class="text-[1.35rem] font-bold tracking-[-0.02em] text-foreground">
 												<bdi>{activePrice}</bdi>
 											</span>
@@ -596,47 +597,17 @@ function updateInkOrigin(event: PointerEvent): void {
 	</div>
 
 	{#if showPortal}
-		<!-- Architectural Catalog Portal Threshold -->
-		<div class="mt-14 rounded-[24px] border border-border/50 bg-card px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
-			<div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-				<div class="max-w-xl space-y-2.5">
-					<h2 class="text-[clamp(1.6rem,3.4vw,2.65rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground rtl:tracking-normal">
-						{m.store_portal_title({}, { locale })}
-					</h2>
-					<p class="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-						{m.store_portal_description({}, { locale })}
-					</p>
-				</div>
-
-				<a
-					href={getLocalizedStoreHref("/catalog", locale)}
-					onpointerenter={updateInkOrigin}
-					onclick={() => pulseMascot(400)}
-					class="mulverse-ink-pill group/portal inline-flex h-12 w-fit shrink-0 items-center gap-3 rounded-full bg-foreground px-7 text-sm font-medium text-background no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-				>
-					<span>{m.store_explore_full_catalog({}, { locale })}</span>
-					<ArrowRight
-						class="size-4 transition-transform duration-200 group-hover/portal:translate-x-0.5 rtl:rotate-180 rtl:group-hover/portal:-translate-x-0.5"
-						aria-hidden="true"
-					/>
-				</a>
-			</div>
-
-			<!-- Direct Open Realm Doors into /catalog?category=... (Pure monochrome icon + typography) -->
-			<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border/50 pt-6">
-				{#each categories as category (category.id)}
-					<a
-						href={getLocalizedStoreHref(`/catalog?category=${encodeURIComponent(category.id)}`, locale)}
-						onclick={() => pulseMascot(280)}
-						class="portal-door group/door inline-flex items-center gap-1.5 text-xs font-medium text-foreground/60 no-underline transition-colors duration-200 hover:text-foreground sm:text-[13px]"
-					>
-						<span class="portal-door-icon inline-flex text-foreground/50 transition-all duration-200 group-hover/door:-translate-y-0.5 group-hover/door:text-foreground">
-							<AtlasGlyph categoryId={category.id} size={15} />
-						</span>
-						<span>{localized(category.name)}</span>
-					</a>
-				{/each}
-			</div>
+		<div class="mt-12 flex justify-center sm:mt-16">
+			<Button
+				href={getLocalizedStoreHref("/catalog", locale)}
+				variant="default"
+				size="lg"
+				class="gap-2.5"
+				onclick={() => pulseMascot(400)}
+			>
+				<span>{m.store_explore_full_catalog({}, { locale })}</span>
+				<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" />
+			</Button>
 		</div>
 	{/if}
 </section>
@@ -719,8 +690,7 @@ function updateInkOrigin(event: PointerEvent): void {
 		.roster-title,
 		.roster-arrow-cue,
 		.specimen-reticle,
-		.specimen-enter,
-		.portal-door-icon {
+		.specimen-enter {
 			animation: none !important;
 			transition: none !important;
 			transform: none !important;

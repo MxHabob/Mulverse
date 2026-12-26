@@ -12,11 +12,10 @@ export const GET: RequestHandler = async ({ url, request, setHeaders }) => {
     "x-robots-tag": "noindex, nofollow, noarchive",
   });
 
-  const refresh = url.searchParams.get("refresh") === "1";
+  // Public diagnostics share the storefront sync and cannot force upstream requests.
   const resolved = await resolveActiveStoreCatalog({
     hostname: url.hostname,
     headers: request.headers,
-    bypassCatalogCache: refresh,
   });
 
   const activeApps = resolved.catalog.apps.filter(
@@ -27,17 +26,19 @@ export const GET: RequestHandler = async ({ url, request, setHeaders }) => {
     0,
   );
 
+  const complete =
+    resolved.isCompleteSync ?? resolved.source === "platform-api";
   return json({
     status: resolved.isCatalogUnavailable
       ? "unavailable"
-      : resolved.isCompleteSync === false
+      : !complete
         ? "degraded"
         : "healthy",
     source: resolved.source,
     syncedAt: resolved.syncedAt ?? null,
     suppliersConfigured: resolved.suppliersConfigured ?? 0,
     suppliersSynced: resolved.suppliersSynced ?? 0,
-    isCompleteSync: resolved.isCompleteSync ?? false,
+    isCompleteSync: complete,
     appsCount: activeApps.length,
     packagesCount: totalPackages,
     suppliers: resolved.supplierHealth ?? [],

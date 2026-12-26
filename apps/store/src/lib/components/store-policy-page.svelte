@@ -1,5 +1,4 @@
 <script lang="ts">
-import { goto } from "$app/navigation";
 import { ArrowRight } from "@mulverse/ui/icons";
 import { onMount } from "svelte";
 import {
@@ -44,29 +43,27 @@ onMount(() => {
 >
 	<main
 		id="main-content"
-		class="mx-auto w-full flex-1 pb-20 pt-[calc(var(--store-header-height)+1.75rem)] [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))] sm:pt-[calc(var(--store-header-height)+2.5rem)]"
+		class="w-full flex-1 px-[var(--layout-margin)] pb-24 pt-[calc(var(--store-header-height)+2rem)] sm:pb-32 sm:pt-[calc(var(--store-header-height)+3rem)]"
 	>
-		<div class="mx-auto w-full max-w-[54rem]">
-			<!-- Masthead matching Order Desk -->
-			<header class="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-4">
-				<button
-					type="button"
-					class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-card px-3.5 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-					onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
+		<div class="w-full max-w-[48rem] space-y-12">
+			<header class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+				<a
+					href={getLocalizedStoreHref("/catalog", locale)}
+					class="inline-flex items-center gap-2 text-[13.5px] font-medium text-foreground/65 no-underline transition-colors hover:text-foreground"
 				>
 					<ArrowRight class="size-3.5 rotate-180 rtl:rotate-0" aria-hidden="true" />
 					<span>{m.store_nav_apps({}, { locale })}</span>
-				</button>
+				</a>
 
-				<nav class="flex flex-wrap items-center gap-2" aria-label={m.store_footer_policies({}, { locale })}>
+				<nav class="flex flex-wrap items-center gap-x-6 gap-y-2" aria-label={m.store_footer_policies({}, { locale })}>
 					{#each policyLinks as link (link.slug)}
 						<a
 							href={getLocalizedStoreHref(link.href, locale)}
 							aria-current={link.slug === slug ? "page" : undefined}
-							class={`rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+							class={`text-[13.5px] no-underline transition-colors ${
 								link.slug === slug
-									? "bg-foreground text-background font-semibold"
-									: "text-foreground/65 hover:bg-muted hover:text-foreground"
+									? "font-semibold text-foreground underline underline-offset-4"
+									: "font-medium text-foreground/55 hover:text-foreground"
 							}`}
 						>
 							{link.title}
@@ -75,40 +72,36 @@ onMount(() => {
 				</nav>
 			</header>
 
-			<!-- Policy Header -->
-			<div class="mt-8 space-y-3 border-b border-border/50 pb-7">
-				<p class="font-mono text-[11.5px] font-semibold tracking-[0.06em] text-foreground/55 uppercase">
-					{doc.eyebrow}
-				</p>
-				<h1 class="text-[1.85rem] font-bold leading-tight tracking-[-0.025em] text-foreground rtl:tracking-normal sm:text-[2.35rem]">
-					{doc.title}
-				</h1>
-				<p class="max-w-[62ch] text-[15px] leading-[1.7] text-foreground/72">
-					{doc.lead}
-				</p>
-			</div>
+			<article class="space-y-12">
+				<header class="space-y-4">
+					<h1 class="text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground rtl:tracking-normal">
+						{doc.title}
+					</h1>
+					<p class="max-w-[60ch] text-[15.5px] leading-[1.75] text-foreground/72">
+						{doc.lead}
+					</p>
+				</header>
 
-			<!-- Structured Hairline Sections -->
-			<div class="divide-y divide-border/50">
-				{#each doc.sections as section (section.title)}
-					<section class="py-6 sm:py-7">
-						<h2 class="text-[16px] font-semibold tracking-[-0.01em] text-foreground rtl:tracking-normal">
-							{section.title}
-						</h2>
-						<p class="mt-2 max-w-[66ch] text-[14px] leading-[1.75] text-foreground/74">
-							{section.body}
-						</p>
-						{#if section.points?.length}
-							<ul class="mt-3 space-y-1.5 ps-5 text-[13.5px] leading-[1.65] text-foreground/72 list-disc">
-								{#each section.points as point (point)}
-									<li>{point}</li>
-								{/each}
-							</ul>
-						{/if}
-					</section>
-				{/each}
-			</div>
+				<div class="space-y-10">
+					{#each doc.sections as section (section.title)}
+						<section class="space-y-3">
+							<h2 class="text-[17px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal">
+								{section.title}
+							</h2>
+							<p class="max-w-[64ch] text-[14.5px] leading-[1.8] text-foreground/75">
+								{section.body}
+							</p>
+							{#if section.points?.length}
+								<ul class="max-w-[62ch] list-disc space-y-2 ps-5 text-[14px] leading-[1.7] text-foreground/72">
+									{#each section.points as point (point)}
+										<li>{point}</li>
+									{/each}
+								</ul>
+							{/if}
+						</section>
+					{/each}
+				</div>
+			</article>
 		</div>
 	</main>
-
 </div>

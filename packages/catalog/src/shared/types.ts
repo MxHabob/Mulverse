@@ -100,6 +100,16 @@ export type Assets = {
   images?: readonly Image[];
 };
 
+export type OfferKind =
+  | "subscription"
+  | "trial"
+  | "api_credit"
+  | "code"
+  | "topup"
+  | "manual";
+
+export type ContentSource = "supplier" | "generated" | "editorial";
+
 export type Subscription = {
   id: string;
   name: Text;
@@ -123,6 +133,11 @@ export type Subscription = {
   status: SubscriptionStatus;
   featured?: boolean;
   dataOrigin?: DataOrigin;
+  offerKind?: OfferKind;
+  providerName?: string;
+  contentSource?: ContentSource;
+  /** Internal supplier routing code. Never render to customers. */
+  supplierCode?: string;
   order: number;
 };
 
