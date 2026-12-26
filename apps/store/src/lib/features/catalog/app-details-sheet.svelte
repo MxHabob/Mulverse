@@ -123,6 +123,12 @@ let mobileLogoEl = $state<HTMLDivElement | null>(null);
 
 let shareMenuOpen = $state(false);
 
+function handleSheetOpenChange(nextOpen: boolean): void {
+  if (!nextOpen) {
+    shareMenuOpen = false;
+  }
+}
+
 let tabsWrapperEl = $state<HTMLDivElement | null>(null);
 let tabIndicatorStyle = $state("");
 let tabIndicatorReady = $state(false);
@@ -1607,7 +1613,7 @@ function originLabelClasses(): string {
 {/snippet}
 
 {#if isMobileViewport}
-	<Drawer bind:open shouldScaleBackground={false} noBodyStyles={true}>
+	<Drawer bind:open onOpenChange={handleSheetOpenChange} shouldScaleBackground={false} noBodyStyles={true}>
 		<DrawerContent
 			bind:ref={panelEl}
 			dir={getStoreDirection(locale)}
@@ -1627,7 +1633,7 @@ function originLabelClasses(): string {
 		</DrawerContent>
 	</Drawer>
 {:else}
-	<Dialog bind:open>
+	<Dialog bind:open onOpenChange={handleSheetOpenChange}>
 		<DialogContent
 			bind:ref={panelEl}
 			dir={getStoreDirection(locale)}

@@ -23,7 +23,10 @@ import {
   getStoreSiteOrigin,
   resolveActiveStoreCatalog,
 } from "#lib/server/store-mode.js";
-import { recordStoreOrderEvent } from "#lib/server/redis.js";
+import {
+  recordStoreOrderEvent,
+  storeShortOrderToken,
+} from "#lib/server/redis.js";
 import { getLiveOfferEconomics } from "#lib/server/suppliers/live-sync.js";
 import { sendOrderToTelegramAdmin } from "#lib/server/telegram-orders.js";
 
@@ -225,7 +228,19 @@ export const POST: RequestHandler = async ({
   );
 
   const siteOrigin = getStoreSiteOrigin(url.origin);
-  const fullUrl = `${siteOrigin}${signedPath}`;
+  const tokenPrefix = "/order?k=";
+  const rawToken = signedPath.startsWith(tokenPrefix)
+    ? signedPath.slice(tokenPrefix.length)
+    : "";
+  const storedShort = rawToken
+    ? await storeShortOrderToken(orderId, rawToken, mergedEnv).catch(
+        () => false,
+      )
+    : false;
+  const publicPath = storedShort
+    ? `/order?id=${encodeURIComponent(orderId)}`
+    : signedPath;
+  const fullUrl = `${siteOrigin}${publicPath}`;
 
   let telegramDispatched = false;
   if (body.dispatch === true) {
@@ -281,7 +296,7 @@ export const POST: RequestHandler = async ({
 
   return json({
     orderId,
-    signedPath,
+    signedPath: publicPath,
     url: fullUrl,
     telegramDispatched,
   });

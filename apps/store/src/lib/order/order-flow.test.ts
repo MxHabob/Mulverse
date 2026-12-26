@@ -295,7 +295,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(!arMessage.includes("MV-"));
     assert.ok(
       arMessage.startsWith(
-        "✦ مالفيرس | Mulverse — طلب جديد\n────────────────\n",
+        "✦ *MULVERSE | مالفيرس*\n*طلب جديد*\n\n━━━━━━━━━━━━━━━━\n",
       ),
     );
     assert.ok(!arMessage.includes("────────────────────"));
@@ -313,7 +313,8 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(arMessage.includes("الضمان"));
     assert.ok(arMessage.includes("user@example.com"));
     assert.ok(arMessage.includes(sampleSignedUrl));
-    assert.ok(arMessage.includes("إرفاق صورة سند التحويل"));
+    assert.ok(arMessage.includes("يرجى تأكيد استلام الطلب وإرسال تعليمات الدفع."));
+    assert.ok(arMessage.includes("*MULVERSE — Your Digital World, Simplified.*"));
 
     const enMessage = formatOrderSummaryMessage({
       app: chatgpt,
@@ -327,11 +328,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(!enMessage.includes("MV-"));
     assert.ok(
       enMessage.startsWith(
-        "✦ Mulverse | مالفيرس — New Order\n────────────────\n",
+        "✦ *MULVERSE*\n*New Order*\n\n━━━━━━━━━━━━━━━━\n",
       ),
     );
     assert.ok(!enMessage.includes("────────────────────"));
-    assert.ok(enMessage.includes("• Product: ChatGPT"));
+    assert.ok(enMessage.includes("• Service: ChatGPT"));
     assert.ok(!enMessage.includes("🤖"));
     assert.ok(!enMessage.includes("Reference:"));
     assert.ok(!enMessage.includes("Jawali Wallet"));
@@ -353,13 +354,13 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(!inquiryMsg.includes("MV-"));
     assert.ok(
       inquiryMsg.startsWith(
-        "✦ مالفيرس | Mulverse — استفسار ومساعدة\n────────────────\n",
+        "✦ *MULVERSE | مالفيرس*\n*استفسار ومساعدة*\n\n━━━━━━━━━━━━━━━━\n",
       ),
     );
     assert.ok(!inquiryMsg.includes("────────────────────"));
     assert.ok(!inquiryMsg.includes("🤖"));
     assert.ok(!inquiryMsg.includes("المرجع"));
-    assert.ok(inquiryMsg.includes(`• رابط الباقة:\n${sampleCheckoutUrl}`));
+    assert.ok(inquiryMsg.includes(`*رابط الباقة:*\n${sampleCheckoutUrl}`));
 
     const enInquiryMsg = formatOrderInquiryMessage({
       app: chatgpt,
@@ -372,11 +373,11 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(
       enInquiryMsg.startsWith(
-        "✦ Mulverse | مالفيرس — Inquiry & Support\n────────────────\n",
+        "✦ *MULVERSE*\n*Inquiry & Support*\n\n━━━━━━━━━━━━━━━━\n",
       ),
     );
     assert.ok(!enInquiryMsg.includes("Reference:"));
-    assert.ok(enInquiryMsg.includes(`• Package link:\n${sampleCheckoutUrl}`));
+    assert.ok(enInquiryMsg.includes(`*Package Link:*\n${sampleCheckoutUrl}`));
 
     const transferBlock = formatTransferDetailsText({
       method: jawali,
@@ -413,7 +414,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       ),
     );
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
-    assert.ok(decodedPayload.includes("✦ مالفيرس | Mulverse — طلب جديد"));
+    assert.ok(decodedPayload.includes("✦ *MULVERSE | مالفيرس*\n*طلب جديد*"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 
@@ -445,7 +446,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       config: defaultStoreOrderConfig,
     });
     assert.ok(enrichedMsg.includes("• المزود: mulverse-SD"));
-    assert.ok(enrichedMsg.includes("نوع الحساب / التفعيل: حساب Admin عائلي"));
+    assert.ok(enrichedMsg.includes("• نوع الحساب: حساب Admin عائلي"));
 
     const enrichedInquiry = formatOrderInquiryMessage({
       app: chatgpt,
@@ -734,7 +735,7 @@ describe("signed tamper-proof order link verification", () => {
       locale: "ar",
       config: defaultStoreOrderConfig,
     });
-    assert.ok(waMsg.includes(`رقم الطلب: \`#${orderId}\``));
+    assert.ok(waMsg.includes(`*رقم الطلب:* #${orderId}`));
     assert.equal(resolveAdminSupplierDisplay("mulverse-NL"), "@Novasubglo_bot");
     assert.equal(resolveAdminSupplierDisplay("mulverse-RE"), "@Rainnystorebot");
   });
