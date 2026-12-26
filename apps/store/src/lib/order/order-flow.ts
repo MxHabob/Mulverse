@@ -113,7 +113,7 @@ export function evaluateOrderEligibility(params: {
   };
 }
 
-const WHATSAPP_DIVIDER = "────────────────";
+const WHATSAPP_DIVIDER = "━━━━━━━━━━━━━━━━";
 
 export function buildWhatsappOrderUrl(
   phoneE164: string | null | undefined,
@@ -394,28 +394,23 @@ export function formatOrderSummaryMessage(params: {
     isTransferOrder
       ? m.store_wa_order_new({}, { locale })
       : m.store_wa_order_inquiry({}, { locale }),
+    "",
     WHATSAPP_DIVIDER,
   ];
   if (orderId?.trim()) {
-    lines.push(
-      locale === "ar"
-        ? `رقم الطلب: \`#${orderId.trim()}\``
-        : `Order ID: \`#${orderId.trim()}\``,
-    );
+    lines.push(m.store_wa_order_id({ orderId: orderId.trim() }, { locale }));
   }
+  lines.push("", m.store_wa_section_details({}, { locale }));
   lines.push(m.store_wa_product({ product: appName }, { locale }));
   lines.push(m.store_wa_plan({ plan: offerName }, { locale }));
-  if (supplierCode) {
-    lines.push(m.store_wa_provider({ provider: supplierCode }, { locale }));
-  }
   if (accountTypeText) {
     lines.push(m.store_wa_account_type({ type: accountTypeText }, { locale }));
   }
+  if (supplierCode) {
+    lines.push(m.store_wa_provider({ provider: supplierCode }, { locale }));
+  }
   if (durationText) {
     lines.push(m.store_wa_duration({ duration: durationText }, { locale }));
-  }
-  if (warrantyText) {
-    lines.push(m.store_wa_warranty({ warranty: warrantyText }, { locale }));
   }
   lines.push(m.store_wa_quantity({ quantity: resolvedQuantity }, { locale }));
   if (calculation && calculation.bonusUnits > 0) {
@@ -423,6 +418,29 @@ export function formatOrderSummaryMessage(params: {
       m.store_wa_bonus_units({ count: calculation.bonusUnits }, { locale }),
     );
   }
+  if (warrantyText) {
+    lines.push(m.store_wa_warranty({ warranty: warrantyText }, { locale }));
+  } else if (isConfirmed) {
+    lines.push(
+      m.store_wa_warranty(
+        { warranty: m.store_wa_no_warranty({}, { locale }) },
+        { locale },
+      ),
+    );
+  }
+  if (accountHandle.trim()) {
+    lines.push(
+      m.store_wa_activation_handle(
+        { handle: accountHandle.trim() },
+        { locale },
+      ),
+    );
+  }
+  if (note.trim()) {
+    lines.push(m.store_wa_note({ note: note.trim() }, { locale }));
+  }
+
+  lines.push("", m.store_wa_section_payment({}, { locale }));
   if (unitPriceText && resolvedQuantity > 1) {
     lines.push(m.store_wa_unit_price({ price: unitPriceText }, { locale }));
   }
@@ -441,23 +459,14 @@ export function formatOrderSummaryMessage(params: {
   } else {
     lines.push(m.store_wa_total_pending({}, { locale }));
   }
-  if (accountHandle.trim()) {
-    lines.push(
-      m.store_wa_activation_handle(
-        { handle: accountHandle.trim() },
-        { locale },
-      ),
-    );
-  }
-  if (note.trim()) {
-    lines.push(m.store_wa_note({ note: note.trim() }, { locale }));
-  }
+
+  lines.push("", WHATSAPP_DIVIDER);
   if (orderUrl?.trim()) {
     lines.push(
       m.store_wa_verified_order_link({ url: orderUrl.trim() }, { locale }),
+      "",
     );
   }
-  lines.push(WHATSAPP_DIVIDER);
   if (isTransferOrder) {
     lines.push(m.store_wa_attach_receipt({}, { locale }));
   } else if (!isInStock) {
@@ -465,6 +474,8 @@ export function formatOrderSummaryMessage(params: {
   } else {
     lines.push(m.store_wa_order_inquiry_prompt({}, { locale }));
   }
+  lines.push("", m.store_wa_thanks({}, { locale }));
+  lines.push(m.store_wa_signature({}, { locale }));
   return lines.join("\n");
 }
 
@@ -507,7 +518,12 @@ export function formatOrderInquiryMessage(params: {
   const methodName = method ? getText(method.name, locale) : undefined;
   const walletNumber = getWalletNumber(method);
 
-  const lines = [m.store_wa_inquiry_support({}, { locale }), WHATSAPP_DIVIDER];
+  const lines = [
+    m.store_wa_inquiry_support({}, { locale }),
+    "",
+    WHATSAPP_DIVIDER,
+    m.store_wa_section_details({}, { locale }),
+  ];
   lines.push(m.store_wa_product({ product: appName }, { locale }));
   lines.push(m.store_wa_plan({ plan: offerName }, { locale }));
   if (supplierCode) {
@@ -543,11 +559,16 @@ export function formatOrderInquiryMessage(params: {
   if (note.trim()) {
     lines.push(m.store_wa_question({ question: note.trim() }, { locale }));
   }
+  lines.push("", WHATSAPP_DIVIDER);
   if (inquiryUrl?.trim()) {
-    lines.push(m.store_wa_package_link({ url: inquiryUrl.trim() }, { locale }));
+    lines.push(
+      m.store_wa_package_link({ url: inquiryUrl.trim() }, { locale }),
+      "",
+    );
   }
-  lines.push(WHATSAPP_DIVIDER);
   lines.push(m.store_wa_inquiry_help({}, { locale }));
+  lines.push("", m.store_wa_thanks({}, { locale }));
+  lines.push(m.store_wa_signature({}, { locale }));
   return lines.join("\n");
 }
 

@@ -4,13 +4,30 @@ import {
   verifyApprovalCertificate,
   verifySignedOrderQuery,
 } from "#lib/server/order-signing.js";
+import { resolveShortOrderToken } from "#lib/server/redis.js";
 import { getServerEnv } from "#lib/server/server-env.js";
 import { resolveActiveStoreCatalog } from "#lib/server/store-mode.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ url, request, cookies }) => {
-  const queryCurrency = extractOrderCurrencyFromUrl(url);
   const mergedEnv = getServerEnv();
+  let verificationUrl = url;
+  if (!url.searchParams.get("k")) {
+    const shortId =
+      url.searchParams.get("id")?.trim() || url.searchParams.get("o")?.trim();
+    if (shortId) {
+      const resolvedToken = await resolveShortOrderToken(
+        shortId,
+        mergedEnv,
+      ).catch(() => null);
+      if (resolvedToken) {
+        verificationUrl = new URL(url.href);
+        verificationUrl.searchParams.set("k", resolvedToken);
+      }
+    }
+  }
+
+  const queryCurrency = extractOrderCurrencyFromUrl(verificationUrl);
   const { catalog, currencyMatrix, fxRates } = await resolveActiveStoreCatalog({
     hostname: url.hostname,
     isDev: Boolean(import.meta.env?.DEV),
@@ -19,7 +36,7 @@ export const load: PageServerLoad = async ({ url, request, cookies }) => {
   });
 
   const verification = verifySignedOrderQuery({
-    url,
+    url: verificationUrl,
     catalog,
     currencyMatrix,
     fxRates,

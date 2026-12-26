@@ -260,6 +260,49 @@ export async function recordStoreOrderDecision(
   );
 }
 
+const SHORT_ORDER_LINK_TTL_SECONDS = 60 * 60 * 24 * 90;
+
+function shortOrderRedisKey(orderId: string): string {
+  return `store:order:link:${orderId.trim().toUpperCase()}`;
+}
+
+export async function storeShortOrderToken(
+  orderId: string,
+  token: string,
+  env: Record<string, string | undefined> = getServerEnv(),
+): Promise<boolean> {
+  const cleanId = orderId.trim().toUpperCase();
+  const cleanToken = token.trim();
+  if (!cleanId || !cleanToken) return false;
+  const replies = await runRedisPipeline(
+    [
+      [
+        "SET",
+        shortOrderRedisKey(cleanId),
+        cleanToken,
+        "EX",
+        SHORT_ORDER_LINK_TTL_SECONDS,
+      ],
+    ],
+    env,
+  );
+  return replies?.[0] === "OK";
+}
+
+export async function resolveShortOrderToken(
+  orderId: string,
+  env: Record<string, string | undefined> = getServerEnv(),
+): Promise<string | null> {
+  const cleanId = orderId.trim().toUpperCase();
+  if (!cleanId) return null;
+  const replies = await runRedisPipeline(
+    [["GET", shortOrderRedisKey(cleanId)]],
+    env,
+  );
+  const raw = replies?.[0];
+  return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
+}
+
 export async function getTopPopularAppSlugs(
   limit = 11,
   env: Record<string, string | undefined> = getServerEnv(),
