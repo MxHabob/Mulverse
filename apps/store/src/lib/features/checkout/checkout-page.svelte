@@ -72,6 +72,7 @@ import {
   STORE_LOCALE_CHANGE_EVENT,
   type StoreLocale,
 } from "#lib/i18n.js";
+import { checkoutTerms, selectCheckoutOffer, submitCheckoutOrder } from "#lib/order/checkout.js";
 import { storeClient } from "#lib/client/store-client.js";
 import {
   buildWhatsappOrderUrl,
@@ -102,9 +103,6 @@ let copiedKey = $state<string | null>(null);
 let copyResetTimer = 0;
 
 let isSubmittingOrder = $state(false);
-let signedOrderUrl = $state<string | null>(null);
-let signedOrderId = $state<string | null>(null);
-
 const appSlug = $derived(page.url.searchParams.get("app"));
 const urlOfferId = $derived(page.url.searchParams.get("offer"));
 const urlQty = $derived.by(() => {
@@ -133,11 +131,8 @@ const app = $derived(appSlug ? findStoreApp(apps, appSlug) : undefined);
 const orderedOffers = $derived(
   sortOffersByLowestPrice(app?.subscriptions ?? []),
 );
-const activeOfferId = $derived(
-  selectedOfferOverride ?? urlOfferId ?? orderedOffers[0]?.id,
-);
 const subscription = $derived(
-  orderedOffers.find((entry) => entry.id === activeOfferId) ?? orderedOffers[0],
+  selectCheckoutOffer(orderedOffers, selectedOfferOverride ?? urlOfferId),
 );
 const currencySubscription = $derived(
   subscription && app
@@ -251,9 +246,15 @@ const planDetailAttributes = $derived.by(() => {
     ...(subscription?.attributes ?? []),
     ...(app?.attributes ?? []),
   ];
+  const hidden = new Set([
+    "category",
+    "data-mode",
+    "provider-code",
+    "deal",
+  ]);
   const seen = new Set<string>();
   return attrs.filter((attr) => {
-    if (attr.id === "category" || attr.id === "data-mode") return false;
+    if (hidden.has(attr.id)) return false;
     if (seen.has(attr.id)) return false;
     seen.add(attr.id);
     return true;
@@ -267,12 +268,6 @@ const transferDetailsText = $derived(
     allowSampleOrders,
     locale,
   }),
-);
-const activeOrderUrl = $derived(
-  signedOrderUrl ??
-    (app && subscription && typeof window !== "undefined"
-      ? `${window.location.origin}${getLocalizedStoreHref(`/order?a=${encodeURIComponent(app.slug)}&o=${encodeURIComponent(subscription.id)}&q=${quantityState}&c=${displayCurrency ?? activeCurrency}`, locale)}`
-      : undefined),
 );
 const checkoutShareUrl = $derived.by(() => {
   if (!app || !subscription) return undefined;
@@ -288,24 +283,6 @@ const checkoutShareUrl = $derived.by(() => {
   if (quantityState > 1) params.set("qty", String(quantityState));
   return `${cleanOrigin}${getLocalizedStoreHref(`/checkout?${params.toString()}`, locale)}`;
 });
-const whatsappMessage = $derived(
-  app && (currencySubscription ?? subscription)
-    ? formatOrderSummaryMessage({
-        orderId: signedOrderId ?? undefined,
-        app,
-        offer: (currencySubscription ?? subscription)!,
-        calculation,
-        quantity: quantityState,
-        method: selectedMethod,
-        accountHandle,
-        note: customerNote,
-        orderUrl: activeOrderUrl,
-        allowSampleOrders,
-        locale,
-        config,
-      })
-    : "",
-);
 const whatsappInquiryMessage = $derived(
   app && subscription
     ? formatOrderInquiryMessage({
@@ -320,11 +297,6 @@ const whatsappInquiryMessage = $derived(
         config,
       })
     : "",
-);
-const whatsappOrderUrl = $derived(
-  eligibility.canSubmitFinancialOrder
-    ? buildWhatsappOrderUrl(config.whatsapp.phoneE164, whatsappMessage)
-    : null,
 );
 const whatsappInquiryUrl = $derived(
   eligibility.canInquireOnWhatsapp
@@ -344,45 +316,6 @@ onMount(() => {
     stopMotionObserver();
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, updateLocale);
     window.clearTimeout(copyResetTimer);
-  };
-});
-
-$effect(() => {
-  if (typeof window === "undefined" || !app || !subscription) {
-    signedOrderUrl = null;
-    signedOrderId = null;
-    return;
-  }
-  const appSlugVal = app.slug;
-  const offerIdVal = subscription.id;
-  const qtyVal = quantityState;
-  const curVal = displayCurrency ?? activeCurrency;
-  signedOrderUrl = null;
-  signedOrderId = null;
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => {
-    void storeClient
-      .createSignedOrderLink(
-        {
-          app: appSlugVal,
-          offer: offerIdVal,
-          qty: qtyVal,
-          currency: curVal,
-          dispatch: false,
-        },
-        { signal: controller.signal },
-      )
-      .then((data) => {
-        if (!controller.signal.aborted && data?.url) {
-          signedOrderUrl = data.url;
-          signedOrderId = data.orderId ?? null;
-        }
-      })
-      .catch(() => {});
-  }, 60);
-  return () => {
-    window.clearTimeout(timer);
-    controller.abort();
   };
 });
 
@@ -433,64 +366,36 @@ async function openWhatsappOrder(): Promise<void> {
     const walletLabel = selectedMethod
       ? getText(selectedMethod.name, "ar")
       : undefined;
-    const dedupeKey = `mv_order_sent:${app.slug}:${currencySubscription.id}:${quantityState}:${curVal}`;
-    let alreadyDispatched = false;
-    let cachedUrl: string | null = null;
-    let cachedOrderId: string | null = null;
-    try {
-      const raw = window.sessionStorage.getItem(dedupeKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          orderId?: string;
-          url?: string;
-          ts?: number;
-        };
-        if (parsed.ts && Date.now() - parsed.ts < 10 * 60_000 && parsed.url) {
-          alreadyDispatched = true;
-          cachedUrl = parsed.url;
-          cachedOrderId = parsed.orderId ?? null;
-        }
-      }
-    } catch {
-      // ignore storage errors
-    }
-
-    let finalOrderUrl = cachedUrl ?? signedOrderUrl ?? activeOrderUrl;
-    let finalOrderId = cachedOrderId ?? signedOrderId ?? undefined;
-
-    if (!alreadyDispatched) {
-      const signed = await storeClient
-        .createSignedOrderLink({
-          app: app.slug,
-          offer: currencySubscription.id,
-          qty: quantityState,
-          currency: curVal,
-          dispatch: true,
-          walletLabel,
-        })
-        .catch(() => null);
-      if (signed?.url) {
-        finalOrderUrl = signed.url;
-        finalOrderId = signed.orderId ?? finalOrderId;
-        signedOrderUrl = signed.url;
-        signedOrderId = signed.orderId ?? signedOrderId;
-        try {
-          window.sessionStorage.setItem(
-            dedupeKey,
-            JSON.stringify({
-              orderId: finalOrderId,
-              url: finalOrderUrl,
-              ts: Date.now(),
-            }),
-          );
-        } catch {
-          // ignore storage errors
-        }
-      }
+    if (!calculation) return;
+    const request = {
+      app: app.slug,
+      offer: currencySubscription.id,
+      qty: quantityState,
+      currency: curVal,
+      walletLabel,
+      expectedTerms: checkoutTerms(app, currencySubscription, calculation),
+    };
+    const signed = await submitCheckoutOrder(
+      request,
+      storeClient.createSignedOrderLink,
+      window,
+    );
+    if (
+      !signed ||
+      !app ||
+      !currencySubscription ||
+      !calculation ||
+      app.slug !== request.app ||
+      currencySubscription.id !== request.offer ||
+      request.expectedTerms !== checkoutTerms(app, currencySubscription, calculation) ||
+      walletLabel !== (selectedMethod ? getText(selectedMethod.name, "ar") : undefined)
+    ) {
+      toast.error(m.checkout_order_failed({}, { locale }));
+      return;
     }
 
     const finalMessage = formatOrderSummaryMessage({
-      orderId: finalOrderId,
+      orderId: signed.orderId,
       app,
       offer: currencySubscription,
       quantity: quantityState,
@@ -498,15 +403,18 @@ async function openWhatsappOrder(): Promise<void> {
       method: selectedMethod,
       accountHandle,
       note: customerNote,
-      orderUrl: finalOrderUrl,
+      orderUrl: signed.url,
       allowSampleOrders: isPreviewMode && allowSampleOrders,
       locale,
       config,
     });
 
-    toast.success(m.checkout_order_ready_to_whatsapp({}, { locale }));
-
-    resetCheckoutAfterDispatch();
+    if (signed.telegramDispatched) {
+      toast.success(m.checkout_order_ready_to_whatsapp({}, { locale }));
+      resetCheckoutAfterDispatch();
+    } else {
+      toast.info(m.checkout_order_notification_failed({}, { locale }));
+    }
 
     openWhatsappDirect(config.whatsapp.phoneE164, finalMessage);
   } finally {
@@ -534,7 +442,8 @@ function switchOffer(offerId: string): void {
 
 function adjustQuantity(delta: number): void {
   if (!subscription) return;
-  const clamped = clampOrderQuantity(subscription, quantityState + delta);
+  const step = subscription.quantity?.step ?? 1;
+  const clamped = clampOrderQuantity(subscription, quantityState + delta * step);
   if (clamped === quantityState) return;
   qtyDirection = delta > 0 ? 1 : -1;
   quantityOverride = clamped;
@@ -635,6 +544,7 @@ function originStatusClasses(): string {
 				<Button
 					variant="outline"
 					size="sm"
+					class="min-h-9 sm:min-h-8"
 					onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
 				>
 					<ArrowRight class="size-3.5 rotate-180 rtl:rotate-0" aria-hidden="true" />
@@ -646,7 +556,7 @@ function originStatusClasses(): string {
 				<!-- Checkout content -->
 				<div class="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 xl:gap-10">
 					<!-- Order details -->
-					<div class="space-y-8 lg:col-span-7">
+					<div class="min-w-0 space-y-8 lg:col-span-7">
 						<!-- Product and plan -->
 						<section class="space-y-6">
 							<div class="flex items-start justify-between gap-4">
@@ -665,7 +575,7 @@ function originStatusClasses(): string {
 												</span>
 											{/if}
 										</div>
-										<p class="mt-0.5 text-[15px] font-medium text-foreground/82" dir={getStoreDirection(locale)}>
+										<p class="mt-0.5 text-[15px] font-medium text-foreground/82 [overflow-wrap:anywhere]" dir="auto">
 											{localized(subscription.name)}
 										</p>
 
@@ -728,8 +638,6 @@ function originStatusClasses(): string {
 															{@const priceLabel = showCandidatePrice
 																? formatStorePrice(candidateCurrencyPrice, locale)
 																: undefined}
-															{@const candidateSupplier = candidate.attributes?.find((a) => a.id === "supplier-code")}
-															{@const candidateSupplierCode = candidateSupplier ? localized(candidateSupplier.value) : undefined}
 															<Button
 																type="button"
 																variant={isSelected ? "secondary" : "ghost"}
@@ -741,11 +649,6 @@ function originStatusClasses(): string {
 																	<span class="block" dir={getStoreDirection(locale)}>
 																		{localized(candidate.name)}
 																	</span>
-																	{#if candidateSupplierCode}
-																		<span dir="ltr" class="mt-0.5 block font-mono text-[10.5px] opacity-65">
-																			{candidateSupplierCode}
-																		</span>
-																	{/if}
 																</span>
 																{#if priceLabel}
 																	<span dir="ltr" class="tabular-nums lining-nums shrink-0 whitespace-nowrap font-semibold opacity-90">
@@ -916,7 +819,7 @@ function originStatusClasses(): string {
 												variant="ghost"
 												size="icon"
 												class="size-8"
-												disabled={!eligibility.isInStock || (maxQty !== undefined && quantityState >= maxQty)}
+												disabled={!eligibility.isInStock || (maxQty !== undefined && clampOrderQuantity(subscription, quantityState + (subscription.quantity?.step ?? 1)) === quantityState)}
 												onclick={() => adjustQuantity(1)}
 												aria-label={m.store_quantity_increase({}, { locale })}
 											>
@@ -1237,7 +1140,7 @@ function originStatusClasses(): string {
 					</div>
 
 					<!-- Order summary -->
-					<aside class="lg:sticky lg:top-[calc(var(--store-header-height)+1.5rem)] lg:col-span-5">
+					<aside class="min-w-0 lg:sticky lg:top-[calc(var(--store-header-height)+1.5rem)] lg:col-span-5">
 						<Card class="p-0">
 							<div class="p-5 sm:p-6">
 
@@ -1257,7 +1160,7 @@ function originStatusClasses(): string {
 											</span>
 										{/if}
 									</div>
-									<p class="mt-0.5 text-[13px] font-medium leading-snug text-foreground/72 break-words" dir={getStoreDirection(locale)}>
+									<p class="mt-0.5 text-[13px] font-medium leading-snug text-foreground/72 [overflow-wrap:anywhere]" dir="auto">
 										{localized(subscription.name)}
 									</p>
 								</div>
@@ -1277,15 +1180,15 @@ function originStatusClasses(): string {
 
 								<div class="flex items-center justify-between gap-4">
 									<dt class="text-foreground/60">{m.checkout_quantity({}, { locale })}</dt>
-									<dd class="tabular-nums lining-nums flex items-center gap-2 font-semibold text-foreground">
-										<span>×{calculation?.quantity ?? quantityState}</span>
+									<dd class="tabular-nums lining-nums flex flex-wrap items-center justify-end gap-2 font-semibold text-foreground">
+										<span dir="ltr">×{calculation?.quantity ?? quantityState}</span>
 										{#if calculation && calculation.quantity > 1}
 											<span class="text-[12px] font-normal text-foreground/58">
-												(<bdi>{formatMoney(calculation.unitPrice, calculation.currency)}</bdi>)
+												(<bdi dir="ltr">{formatMoney(calculation.unitPrice, calculation.currency)}</bdi>)
 											</span>
 										{/if}
 										{#if calculation && calculation.bonusUnits > 0}
-											<span class="text-[12px] text-foreground">
+											<span dir="ltr" class="text-[12px] text-foreground">
 												+{calculation.bonusUnits}
 											</span>
 										{/if}
@@ -1307,9 +1210,8 @@ function originStatusClasses(): string {
 								{#if selectedMethod}
 									<div class="flex items-center justify-between gap-4">
 										<dt class="text-foreground/60">{m.checkout_step_transfer({}, { locale })}</dt>
-										<dd data-summary-wallet class="inline-flex items-center gap-2 font-semibold text-foreground ltr:flex-row-reverse">
-											<span>{localized(selectedMethod.name)}</span>
-											<WalletMark methodId={selectedMethod.id} size={18} class="bg-transparent" />
+										<dd data-summary-wallet class="inline-flex items-center gap-2 font-semibold text-foreground" aria-label={localized(selectedMethod.name)}>
+											<WalletMark methodId={selectedMethod.id} size={20} class="bg-transparent" />
 										</dd>
 									</div>
 								{/if}
@@ -1328,11 +1230,11 @@ function originStatusClasses(): string {
 									{/if}
 								</div>
 
-								<div class="relative overflow-hidden text-end">
+								<div class="relative min-w-0 max-w-full text-end">
 									{#if calculation}
 										{@const totalParts = formatTotalParts(calculation.total, calculation.currency)}
 										{#if formattedCompareAtTotal && offerDiscountPercent > 0}
-											<div class="tabular-nums lining-nums mb-1 flex items-center justify-end gap-1.5">
+											<div class="tabular-nums lining-nums mb-1 flex flex-wrap items-center justify-end gap-1.5">
 												<span dir="ltr" class="text-[12.5px] font-medium text-foreground/45 line-through">
 													<bdi>{formattedCompareAtTotal}</bdi>
 												</span>
@@ -1347,14 +1249,14 @@ function originStatusClasses(): string {
 										{/if}
 										{#key calculation.total}
 											<div
-												class="flex items-baseline gap-1.5 font-bold leading-none text-foreground"
+												class="flex flex-wrap items-baseline justify-end gap-1.5 font-bold leading-none text-foreground"
 												in:fly={{
 													y: reducedMotion ? 0 : qtyDirection * 8,
 													duration: reducedMotion ? 0 : 190,
 													easing: cubicOut,
 												}}
 											>
-												<span dir="ltr" class="tabular-nums lining-nums text-[2rem] tracking-[-0.03em] sm:text-[2.25rem]">
+												<span dir="ltr" class="tabular-nums lining-nums text-[clamp(1.65rem,7vw,2.25rem)] tracking-[-0.03em]">
 													{totalParts.numberText}
 												</span>
 												{#if totalParts.unitText}
@@ -1374,7 +1276,7 @@ function originStatusClasses(): string {
 
 							<!-- Order actions -->
 							<div class="mt-6 space-y-2.5">
-								{#if eligibility.canSubmitFinancialOrder && whatsappOrderUrl}
+								{#if eligibility.canSubmitFinancialOrder && calculation}
 									<Button
 										type="button"
 										variant="default"
@@ -1382,7 +1284,7 @@ function originStatusClasses(): string {
 										data-checkout-submit-order
 										disabled={isSubmittingOrder}
 										onclick={() => void openWhatsappOrder()}
-										class="group w-full"
+										class="group h-auto min-h-11 w-full whitespace-normal py-2.5 text-center"
 									>
 										<svg viewBox="0 0 24 24" fill="currentColor" class="size-4.5 shrink-0" aria-hidden="true">
 											<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.02c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.65-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.07.13.07.73-.18 1.43Z" />
@@ -1397,6 +1299,15 @@ function originStatusClasses(): string {
 
 									<p class="pt-0.5 text-[12px] leading-[1.6] text-foreground/65">
 										{m.checkout_order_whatsapp_description({}, { locale })}
+									</p>
+									<p class="text-[11.5px] leading-[1.6] text-foreground/55">
+										{m.checkout_terms_notice_prefix({}, { locale })}<a
+											href={getLocalizedStoreHref("/terms", locale)}
+											class="font-medium text-foreground/80 underline underline-offset-2 hover:text-foreground"
+										>{m.store_policy_terms({}, { locale })}</a>{m.checkout_terms_notice_middle({}, { locale })}<a
+											href={getLocalizedStoreHref("/warranty", locale)}
+											class="font-medium text-foreground/80 underline underline-offset-2 hover:text-foreground"
+										>{m.store_policy_warranty({}, { locale })}</a>{m.checkout_terms_notice_suffix({}, { locale })}
 									</p>
 								{:else}
 									<div class="flex items-start gap-2.5 border border-border px-3.5 py-3 text-[12.5px] leading-[1.55] text-foreground/74">
@@ -1454,7 +1365,7 @@ function originStatusClasses(): string {
 						{m.checkout_offer_missing({}, { locale })}
 					</h1>
 					<p class="mt-2.5 text-[14px] leading-relaxed text-foreground/68">
-						{m.checkout_payment_unavailable_description({}, { locale })}
+						{m.checkout_block_offer_unavailable({}, { locale })}
 					</p>
 					<div class="mt-7">
 						<Button

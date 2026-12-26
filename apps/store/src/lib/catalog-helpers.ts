@@ -122,7 +122,9 @@ function buildSearchHaystack(
         : []),
       ...(subscription.creditValue
         ? [
-            `$${subscription.creditValue.amount}`,
+            subscription.creditValue.currency === "USD"
+              ? "$" + subscription.creditValue.amount
+              : subscription.creditValue.currency,
             String(subscription.creditValue.amount),
           ]
         : []),
@@ -178,6 +180,7 @@ function computeAppMetrics(
   }
 
   let maxSavingsPercent = 0;
+  let mixedCreditUnits = false;
   let creditMin: Price | undefined;
   let creditMax: Price | undefined;
   let hasBulkDiscounts = false;
@@ -206,7 +209,13 @@ function computeAppMetrics(
         bestWarranty = offer.warranty;
       }
     }
-    if (offer.creditValue) {
+    if (offer.creditValue && !mixedCreditUnits) {
+      if (creditMin && creditMin.currency !== offer.creditValue.currency) {
+        mixedCreditUnits = true;
+        creditMin = undefined;
+        creditMax = undefined;
+        continue;
+      }
       if (!creditMin || offer.creditValue.amount < creditMin.amount) {
         creditMin = offer.creditValue;
       }
@@ -433,7 +442,6 @@ const GLOBAL_POPULARITY_ORDER = [
   // AI category stars
   "manus",
   "veo3",
-  "sora",
   "kling",
   "runway",
   "heygen",
@@ -445,22 +453,16 @@ const GLOBAL_POPULARITY_ORDER = [
   "krea",
   "higgsfield",
   "genspark",
-  "qwen",
   "wispr-flow",
   "domoai",
   "akool",
   "windsurf",
-  "bolt",
-  "v0",
-  "pika",
-  "hailuo",
 
   // Entertainment stars (YouTube -> Netflix -> Shahid -> Prime Video first!)
   "disney-plus",
   "osn-plus",
   "crunchyroll",
   "watch-it",
-  "viu",
   "tod",
   "apple",
   "tiktok",
@@ -885,7 +887,10 @@ export function getSearchSuggestionApps(apps: readonly App[]): App[] {
   return picked;
 }
 
-export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
+export function getEditorialMostUsedApps(
+  apps: readonly App[],
+  popularSlugs: readonly string[] = [],
+): App[] {
   const bySlugOrAlias = new Map<string, App>();
   for (const app of apps) {
     bySlugOrAlias.set(app.slug, app);
@@ -904,7 +909,13 @@ export function getEditorialMostUsedApps(apps: readonly App[]): App[] {
     picked.push(candidate);
   };
 
+  for (const slug of popularSlugs) {
+    if (picked.length >= editorialMostUsedSlugs.length) break;
+    tryAdd(bySlugOrAlias.get(slug));
+  }
+
   for (const slug of editorialMostUsedSlugs) {
+    if (picked.length >= editorialMostUsedSlugs.length) break;
     tryAdd(bySlugOrAlias.get(slug));
   }
 

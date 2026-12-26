@@ -79,10 +79,6 @@ const stations = $derived<RealmStation[]>([
   })),
 ]);
 
-const activeStation = $derived(
-  stations.find((station) => station.id === selectedCategory) ?? stations[0],
-);
-
 const sortItems = $derived<Array<{ value: StoreSortKey; label: string }>>([
   { value: "featured", label: m.store_sort_featured({}, { locale }) },
   { value: "price-asc", label: m.store_sort_price_asc({}, { locale }) },
@@ -583,7 +579,7 @@ onMount(() => {
 					type="button"
 					onclick={() => onSubmitQuery?.(searchWrapEl)}
 					aria-label={m.store_search_label({}, { locale })}
-					class="group/go inline-flex h-8.5 cursor-pointer items-center gap-1.5 border border-foreground bg-foreground px-3 text-[12px] font-medium text-background transition-transform duration-180 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-9 sm:px-3.5"
+					class="group/go inline-flex h-9 cursor-pointer items-center gap-1.5 border border-foreground bg-foreground px-3 text-[12px] font-medium text-background transition-transform duration-180 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3.5"
 				>
 					<ArrowRight class="size-3.5 transition-transform duration-200 group-hover/go:translate-x-0.5 rtl:rotate-180 rtl:group-hover/go:-translate-x-0.5" aria-hidden="true" />
 				</button>
@@ -592,7 +588,7 @@ onMount(() => {
 
 				<button
 					type="button"
-					class="group/clear grid size-8.5 cursor-pointer place-items-center border border-border bg-transparent text-foreground/65 transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:size-9"
+					class="group/clear grid size-9 cursor-pointer place-items-center border border-border bg-transparent text-foreground/65 transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 					aria-label={m.store_search_clear({}, { locale })}
 					onclick={clearSearch}
 				>
@@ -614,14 +610,14 @@ onMount(() => {
 
 	<!-- 2. Open Horizontal Living Realm Rail (Vernier Caliper Beam + Animated Glyphs, Zero Boxes) -->
 	<nav
-		class="scrollbar-none -mx-1 mt-4 overflow-x-auto px-1 sm:mt-5 lg:mx-0 lg:overflow-visible lg:px-0"
+		class="scrollbar-none -mx-1 mt-4 overflow-x-auto px-1 sm:mt-5 xl:mx-0 xl:overflow-visible xl:px-0"
 		aria-label={m.store_category_label({}, { locale })}
 	>
 		<div
 			bind:this={railEl}
 			role="presentation"
 			onpointerleave={handleRailLeave}
-			class="relative flex w-max min-w-full snap-x snap-mandatory items-center justify-between gap-2 border-b border-border/50 pb-2.5 pt-0.5 sm:gap-2.5 lg:w-full lg:gap-1"
+			class="relative flex w-max min-w-full snap-x snap-mandatory items-center justify-between gap-2 border-b border-border/50 pb-2.5 pt-0.5 sm:gap-2.5 xl:w-full xl:gap-1"
 		>
 			<!-- Pointer Hover Tracker Line -->
 			<span
@@ -696,26 +692,6 @@ onMount(() => {
 			{/each}
 		</div>
 	</nav>
-
-	<!-- Active Realm Editorial Whisper (smoothly expands only when a specific realm is active) -->
-	<div
-		class="atlas-realm-whisper grid transition-[grid-template-rows,opacity] duration-300 ease-out"
-		data-open={activeStation.description ? "true" : "false"}
-	>
-		<div class="overflow-hidden">
-			{#if activeStation.description}
-				<p class="pt-3.5 text-[14px] leading-relaxed text-foreground/68 sm:text-[14.5px]">
-					<span
-						class={`me-2 inline-block size-1.5 rotate-45 align-middle ${
-							activeStation.id === "deals" ? "bg-primary" : "bg-foreground/75"
-						}`}
-						aria-hidden="true"
-					></span>
-					{activeStation.description}
-				</p>
-			{/if}
-		</div>
-	</div>
 
 	<!-- 3. Precision Architectural Control Band: Sort · Type Scope · View Density · Reset -->
 	<div
@@ -1057,17 +1033,6 @@ onMount(() => {
 		transform: translate(-50%, -50%) rotate(45deg);
 	}
 
-	/* Active Realm Editorial Whisper */
-	.atlas-realm-whisper {
-		grid-template-rows: 0fr;
-		opacity: 0;
-	}
-
-	.atlas-realm-whisper[data-open="true"] {
-		grid-template-rows: 1fr;
-		opacity: 1;
-	}
-
 	/* ── 3. Kinetic Hairline Control Lines & View Switcher Crosshairs ── */
 	.atlas-control-line {
 		opacity: 0;
@@ -1129,7 +1094,6 @@ onMount(() => {
 		.atlas-realm-hover,
 		.atlas-realm-beam,
 		.atlas-realm-vertex,
-		.atlas-realm-whisper,
 		.atlas-control-line,
 		.atlas-view-tick {
 			animation: none !important;

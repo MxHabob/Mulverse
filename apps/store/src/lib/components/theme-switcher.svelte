@@ -31,7 +31,7 @@ onMount(() => {
 <Button
 	variant="ghost"
 	size="icon"
-	class="theme-orb-btn group relative inline-grid h-auto w-auto min-h-0 cursor-pointer place-items-center !border-0 !bg-transparent px-0 py-[5px] text-foreground shadow-none transition-[opacity,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:!bg-transparent hover:opacity-[0.65] active:scale-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
+	class="theme-orb-btn group relative inline-grid h-auto w-auto min-h-9 min-w-9 cursor-pointer place-items-center !border-0 !bg-transparent px-1 py-[5px] text-foreground shadow-none transition-[opacity,transform] duration-[var(--duration-fast)] [transition-timing-function:var(--ease-standard)] hover:!bg-transparent hover:opacity-[0.65] active:scale-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px] sm:min-h-0 sm:min-w-0 sm:px-0"
 	aria-label={isDark
 		? m.theme_switch_to_light({}, { locale })
 		: m.theme_switch_to_dark({}, { locale })}

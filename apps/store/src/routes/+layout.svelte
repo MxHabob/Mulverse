@@ -1,5 +1,5 @@
 <script lang="ts">
-import { goto } from "$app/navigation";
+import { afterNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category, Subscription } from "@mulverse/catalog";
@@ -9,6 +9,8 @@ import {
   ScrollProgress,
   Toaster,
 } from "@mulverse/ui";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { onMount } from "svelte";
 import FluidField from "#lib/components/graphics/fluid-field.svelte";
@@ -71,18 +73,23 @@ function openFooterApp(app: App): void {
 
 onMount(() => {
   const stopTheme = initStoreTheme();
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({
+    ignoreMobileResize: true,
+    limitCallbacks: true,
+  });
+  gsap.ticker.lagSmoothing(0);
+
   const lenis = prefersReducedMotion()
     ? null
     : new Lenis({
         smoothWheel: true,
-        syncTouch: true,
-        syncTouchLerp: 0.12,
-        touchMultiplier: 1,
-        lerp: 0.12,
+        syncTouch: false,
+        lerp: 0.1,
         respectReducedMotion: prefersReducedMotion(),
       });
-  let animationFrame = 0;
   let scrollbarTimeout = 0;
+  let onTick: ((time: number) => void) | null = null;
 
   const updateScrollbar = (scroll: number, limit: number): void => {
     if (limit <= 1 || modalOpen || tabHidden) {
@@ -99,21 +106,20 @@ onMount(() => {
     }, 1500);
   };
   const onLenisScroll = (event: Lenis): void => {
+    ScrollTrigger.update();
     updateScrollbar(event.scroll, event.limit);
   };
   const onNativeScroll = (): void => {
+    ScrollTrigger.update();
     const scrollLimit =
       document.documentElement.scrollHeight - window.innerHeight;
     updateScrollbar(window.scrollY, scrollLimit);
   };
-  const raf = (time: number): void => {
-    lenis?.raf(time);
-    animationFrame = window.requestAnimationFrame(raf);
-  };
 
   if (lenis) {
     lenis.on("scroll", onLenisScroll);
-    animationFrame = window.requestAnimationFrame(raf);
+    onTick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(onTick);
   } else {
     window.addEventListener("scroll", onNativeScroll, { passive: true });
     onNativeScroll();
@@ -147,7 +153,10 @@ onMount(() => {
 
   return () => {
     stopTheme();
-    window.cancelAnimationFrame(animationFrame);
+    if (onTick) {
+      gsap.ticker.remove(onTick);
+      onTick = null;
+    }
     window.clearTimeout(scrollbarTimeout);
     lenis?.off("scroll", onLenisScroll);
     lenis?.destroy();
@@ -156,6 +165,12 @@ onMount(() => {
     window.removeEventListener("mulverse:store-modal", onModalChange);
     document.removeEventListener("visibilitychange", onVisibilityChange);
   };
+});
+
+afterNavigate(() => {
+  window.requestAnimationFrame(() => {
+    ScrollTrigger.refresh();
+  });
 });
 </script>
 

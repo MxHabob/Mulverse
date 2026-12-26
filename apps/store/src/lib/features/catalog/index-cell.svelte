@@ -390,9 +390,9 @@ const variantPreview = $derived.by(() => {
 					</div>
 				</div>
 
-				<div class="flex shrink-0 flex-col items-end">
+				<div class="flex min-w-0 flex-col items-end">
 					{#if startingPrice}
-						<div class="flex items-center gap-1.5">
+						<div class="flex flex-wrap items-center justify-end gap-1.5">
 							<span class="text-[11px] font-medium text-foreground/55">
 								{m.store_starts_from({}, { locale })}
 							</span>
@@ -408,7 +408,7 @@ const variantPreview = $derived.by(() => {
 								</Badge>
 							{/if}
 						</div>
-						<div class="tabular-nums lining-nums mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
+						<div class="tabular-nums lining-nums mt-0.5 flex flex-wrap items-baseline justify-end gap-1.5">
 							<span
 								dir="ltr"
 								class="text-[15.5px] font-semibold tracking-[-0.02em] text-foreground"
@@ -670,11 +670,11 @@ const variantPreview = $derived.by(() => {
 
 		<!-- Commercial Footer Baseline (Desktop sm+ — Mobile has its own clean stacked card above) -->
 		<div
-			class="relative z-[1] hidden shrink-0 flex-row items-end justify-between gap-1 sm:mt-5 sm:flex sm:w-full sm:border-t sm:border-border/50 sm:pt-4"
+			class="relative z-[1] hidden shrink-0 flex-row flex-wrap items-end justify-between gap-x-2 gap-y-2 sm:mt-5 sm:flex sm:w-full sm:border-t sm:border-border/50 sm:pt-4"
 		>
-			<div class="flex flex-col items-end sm:items-start">
+			<div class="flex min-w-0 flex-col items-end sm:items-start">
 				{#if startingPrice}
-					<div class="flex items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2">
 						<span class="text-[11.5px] font-medium text-foreground/58">
 							{m.store_starts_from({}, { locale })}
 						</span>
@@ -695,7 +695,7 @@ const variantPreview = $derived.by(() => {
 							</span>
 						{/if}
 					</div>
-					<div class="tabular-nums lining-nums mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
+					<div class="tabular-nums lining-nums mt-0.5 flex flex-wrap items-baseline gap-1.5">
 						<span
 							dir="ltr"
 							class={`font-semibold tracking-[-0.02em] text-foreground ${
@@ -726,7 +726,7 @@ const variantPreview = $derived.by(() => {
 			<div class="flex shrink-0 items-center gap-2">
 				{#if warrantyLabel}
 					<span
-						class="hidden items-center gap-1 whitespace-nowrap text-[12px] font-medium text-primary sm:inline-flex"
+						class="hidden items-center gap-1 text-[12px] font-medium text-primary xl:inline-flex"
 					>
 						<BadgeCheck class="size-3.5 shrink-0" aria-hidden="true" />
 						<span>{warrantyLabel}</span>

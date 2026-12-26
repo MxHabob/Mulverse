@@ -25,11 +25,12 @@ export type SignedOrderLinkRequest = {
   currency: StoreDisplayCurrency | string;
   dispatch?: boolean;
   walletLabel?: string;
-  orderId?: string;
+  expectedTerms?: string;
 };
 
 export type SignedOrderLinkResponse = {
-  orderId?: string;
+  orderId: string;
+  telegramDispatched: boolean;
   signedPath: string;
   url: string;
 };
@@ -61,6 +62,7 @@ export function createStoreClient(options: StoreClientOptions = {}) {
       method?: "GET" | "POST";
       body?: unknown;
       signal?: AbortSignal;
+      cache?: RequestCache;
     } = {},
   ): Promise<TResponse | null> {
     const response = await fetchFn(`${baseUrl}${path}`, {
@@ -73,6 +75,7 @@ export function createStoreClient(options: StoreClientOptions = {}) {
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       signal: init.signal,
+      cache: init.cache,
     });
     if (!response.ok) return null;
     return (await response.json()) as TResponse;
@@ -92,10 +95,15 @@ export function createStoreClient(options: StoreClientOptions = {}) {
       }
       const data = await requestJson<StoreCatalogApiResponse>(
         `/api/catalog?currency=${encodeURIComponent(key)}`,
-        { signal: requestOptions.signal },
+        {
+          signal: requestOptions.signal,
+          cache: requestOptions.bypassCache ? "no-store" : "default",
+        },
       );
-      if (data && !data.isCatalogUnavailable) {
+      if (data && !data.isCatalogUnavailable && data.isCompleteSync) {
         catalogCache.set(key, { data, fetchedAt: Date.now() });
+      } else {
+        catalogCache.delete(key);
       }
       return data;
     },

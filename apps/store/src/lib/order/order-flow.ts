@@ -90,7 +90,7 @@ export function evaluateOrderEligibility(params: {
 
   if (!isInStock) {
     blockReasons.push("out-of-stock");
-  } else if (!isOfferActive) {
+  } else if (!isOfferActive || (isPriceDefined && !isOfferAvailable)) {
     blockReasons.push("offer-unavailable");
   }
   if (!isOfferOrderEligible) blockReasons.push("offer-not-confirmed");
@@ -170,12 +170,18 @@ export function openWhatsappDirect(
   );
 
   if (!isMobile) {
-    // Open WhatsApp Web directly on desktop to skip the intermediate
-    // api.whatsapp.com landing page and OS xdg-open confirmation popup.
-    const popup = window.open(desktopWebUrl, "_blank", "noopener,noreferrer");
-    if (!popup) {
-      window.location.assign(desktopWebUrl);
-    }
+    // Use an anchor click with rel="noopener noreferrer" instead of
+    // window.open(..., "noopener") because `noopener` forces window.open to
+    // return `null` per spec — which previously triggered the fallback
+    // window.location.assign(...) and opened WhatsApp Web in BOTH tabs.
+    const anchor = document.createElement("a");
+    anchor.href = desktopWebUrl;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
     return true;
   }
 
@@ -245,7 +251,7 @@ export function formatTransferDetailsText(params: {
     locale,
   } = params;
   const walletNumber = getWalletNumber(method);
-  if (!method || !walletNumber) return null;
+  if (!method || !method.enabled) return null;
 
   const methodName = getText(method.name, locale);
   const canShowAmount =
@@ -267,7 +273,9 @@ export function formatTransferDetailsText(params: {
 
   return [
     m.store_wa_wallet({ wallet: methodName }, { locale }),
-    m.store_wa_wallet_number({ number: walletNumber }, { locale }),
+    ...(walletNumber
+      ? [m.store_wa_wallet_number({ number: walletNumber }, { locale })]
+      : []),
     m.store_wa_amount({ amount: amountLine }, { locale }),
   ].join("\n");
 }
@@ -339,6 +347,7 @@ export function formatOrderSummaryMessage(params: {
     offer: Subscription,
     locale: StoreLocale,
   ): string | undefined {
+    if (offer.providerName?.trim()) return offer.providerName.trim();
     const attr = offer.attributes?.find((a) => a.id === "supplier-code");
     if (!attr) return undefined;
     const value = getText(attr.value, locale).trim();
@@ -484,10 +493,16 @@ export function formatOrderInquiryMessage(params: {
 
   const appName = getText(app.name, locale);
   const offerName = getText(offer.name, locale);
-  const supplierAttr = offer.attributes?.find((a) => a.id === "supplier-code");
-  const supplierCode = supplierAttr
-    ? getText(supplierAttr.value, locale).trim()
-    : undefined;
+  const supplierCode =
+    offer.providerName?.trim() ??
+    (() => {
+      const supplierAttr = offer.attributes?.find(
+        (a) => a.id === "supplier-code",
+      );
+      return supplierAttr
+        ? getText(supplierAttr.value, locale).trim()
+        : undefined;
+    })();
   const durationText = formatStoreDuration(offer.duration, locale);
   const methodName = method ? getText(method.name, locale) : undefined;
   const walletNumber = getWalletNumber(method);

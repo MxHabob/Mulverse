@@ -1,7 +1,12 @@
 <script lang="ts">
-import { afterNavigate, goto } from "$app/navigation";
+import { afterNavigate, goto, replaceState } from "$app/navigation";
 import { page } from "$app/state";
-import type { App, Category } from "@mulverse/catalog";
+import {
+  getCompareAtSavingsPercent,
+  type App,
+  type Category,
+} from "@mulverse/catalog";
+import { ArrowRight } from "@mulverse/ui/icons";
 import type { Component } from "svelte";
 import { onMount } from "svelte";
 import {
@@ -62,7 +67,12 @@ const isCatalogUnavailable = $derived(
   Boolean(page.data.isCatalogUnavailable) && apps.length === 0,
 );
 const orbitRows = $derived(getOrbitRows(apps));
-const mostUsedApps = $derived(getEditorialMostUsedApps(apps));
+const popularAppSlugs = $derived(
+  (page.data.popularAppSlugs as readonly string[] | undefined) ?? [],
+);
+const mostUsedApps = $derived(
+  getEditorialMostUsedApps(apps, popularAppSlugs),
+);
 const typewriterSuggestions = $derived(getSearchSuggestionApps(apps));
 
 let locale = $state<StoreLocale>(getStoreLocale());
@@ -74,6 +84,23 @@ const dealShowcaseApps = $derived(
     locale,
     includeSampleOffers: isPreviewMode,
   }),
+);
+const activeLaunchDiscount = $derived(
+  Math.round(Number(page.data.launchDiscountPercent ?? 0)),
+);
+const maxStoreDiscount = $derived.by(() => {
+  let maxPercent = 0;
+  for (const app of apps) {
+    for (const offer of app.subscriptions) {
+      if (offer.status !== "active") continue;
+      const pct = getCompareAtSavingsPercent(offer);
+      if (pct > maxPercent) maxPercent = pct;
+    }
+  }
+  return maxPercent;
+});
+const displayDiscountPercent = $derived(
+  activeLaunchDiscount > 0 ? activeLaunchDiscount : maxStoreDiscount,
 );
 let heroQuery = $state("");
 let selectedSlug = $state<string | undefined>(undefined);
@@ -115,6 +142,16 @@ $effect(() => {
   );
   if (!sheetOpen) {
     originSnapshot = null;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("app") || url.searchParams.has("offer")) {
+      url.searchParams.delete("app");
+      url.searchParams.delete("offer");
+      try {
+        replaceState(`${url.pathname}${url.search}`, {});
+      } catch {
+        // ignore if router is not mounted
+      }
+    }
     const active = document.activeElement;
     if (
       active instanceof HTMLElement &&
@@ -210,7 +247,7 @@ function submitHeroSearch(): void {
 		<!-- Minimalist Centered Editorial Hero -->
 		<section class="relative overflow-clip pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
 			<div class="mx-auto flex w-full flex-col items-center text-center [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))]">
-				<h1 class="text-[clamp(2.55rem,7.2vw,5.4rem)] font-medium leading-[1.06] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
+				<h1 class="text-[clamp(2rem,8.5vw,5.4rem)] font-medium leading-[1.08] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
 					<span class="block">{m.store_heading_line_one({}, { locale })}</span>
 					<span class="block font-bold">
 						{m.store_heading_line_two({}, { locale })}
@@ -232,6 +269,29 @@ function submitHeroSearch(): void {
 						onSubmitQuery={submitHeroSearch}
 					/>
 				</form>
+
+				{#if displayDiscountPercent > 0}
+					<a
+						href={dealShowcaseApps.length > 0
+							? "#store-deals"
+							: getLocalizedStoreHref("/catalog?category=deals", locale)}
+						class="group mt-5 inline-flex flex-wrap items-center justify-center gap-2 text-[13px] font-medium text-foreground/65 no-underline transition-colors hover:text-foreground"
+					>
+						<span class="size-1.5 rounded-full bg-primary" aria-hidden="true"></span>
+						<span class="font-mono text-[12.5px] font-semibold text-primary" dir="ltr">
+							-{displayDiscountPercent}%
+						</span>
+						<span>{m.store_deals_section_heading({}, { locale })}</span>
+						<span class="text-foreground/30" aria-hidden="true">·</span>
+						<span class="underline decoration-border underline-offset-4 transition-colors group-hover:decoration-foreground/60">
+							{m.store_deals_explore_all({}, { locale })}
+						</span>
+						<ArrowRight
+							class="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+							aria-hidden="true"
+						/>
+					</a>
+				{/if}
 			</div>
 		</section>
 

@@ -1,8 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 
-let cachedLocalEnv: Record<string, string> | null = null;
-
 function parseDotEnv(content: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const rawLine of content.split(/\r?\n/)) {
@@ -23,12 +21,7 @@ function parseDotEnv(content: string): Record<string, string> {
   return result;
 }
 
-function readLocalDotEnvOnce(): Record<string, string> {
-  if (cachedLocalEnv) return cachedLocalEnv;
-  if (process.env.VERCEL === "1" || process.env.VERCEL_ENV) {
-    cachedLocalEnv = {};
-    return cachedLocalEnv;
-  }
+function readLocalDotEnv(): Record<string, string> {
   const directories = [
     process.cwd(),
     path.resolve(process.cwd(), "apps/store"),
@@ -47,8 +40,20 @@ function readLocalDotEnvOnce(): Record<string, string> {
       // ignore unreadable local env file
     }
   }
-  cachedLocalEnv = local;
   return local;
+}
+
+export function shouldReadLocalEnv(
+  env: Record<string, string | undefined>,
+): boolean {
+  return !(
+    env.NODE_ENV === "production" ||
+    env.VERCEL === "1" ||
+    env.VERCEL_ENV ||
+    env.CI ||
+    env.MULVERSE_STORE_MODE === "production" ||
+    env.MULVERSE_STORE_MODE === "commercial"
+  );
 }
 
 /**
@@ -56,7 +61,7 @@ function readLocalDotEnvOnce(): Record<string, string> {
  * with local `.env` and `.env.local` fallback during preview/dev).
  */
 export function getServerEnv(): Record<string, string | undefined> {
-  const local = readLocalDotEnvOnce();
+  const local = shouldReadLocalEnv(process.env) ? readLocalDotEnv() : {};
   const merged: Record<string, string | undefined> = { ...local };
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) {

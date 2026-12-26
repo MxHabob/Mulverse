@@ -29,13 +29,13 @@ export const load: PageServerLoad = async ({ url, request, cookies }) => {
   const expectedDigest =
     verification.validSignature &&
     verification.orderId &&
-    verification.app &&
-    verification.offer &&
+    verification.appSlug &&
+    verification.offerId &&
     verification.calculation
       ? computeOrderSnapshotDigest({
           orderId: verification.orderId,
-          appSlug: verification.app.slug,
-          offerId: verification.offer.id,
+          appSlug: verification.appSlug,
+          offerId: verification.offerId,
           quantity: verification.quantity,
           currency: verification.currency,
           totalAmount: verification.calculation.total,

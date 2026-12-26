@@ -179,9 +179,9 @@ onMount(() => {
         aria-hidden="true"
       >
         <span class="inline-flex items-center gap-2 px-3 leading-none [direction:ltr]">
-          <span class="inline-flex translate-y-[0.04em] items-center leading-none">MULVERSE</span>
-          <span class="inline-flex translate-y-[0.02em] items-center font-semibold leading-none opacity-75">:</span>
-          <PixelGlyph value="LABS" class="block h-[0.72em] w-auto text-background" />
+          <span class="inline-flex items-center leading-none">MULVERSE</span>
+          <span class="inline-flex -translate-y-[0.04em] items-center font-semibold leading-none opacity-70">:</span>
+          <PixelGlyph value="LABS" class="block h-[0.68em] w-auto text-background" />
         </span>
       </span>
     </span>

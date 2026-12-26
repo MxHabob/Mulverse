@@ -4,7 +4,7 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import adapter from "@sveltejs/adapter-vercel";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
 
 /**
  * Ensures apps/store serves its dynamic /robots.txt route instead of the shared
@@ -40,6 +40,11 @@ function storeDynamicRobotsPlugin(): Plugin {
 }
 
 export default defineConfig({
+  server: {
+    fs: {
+      allow: [searchForWorkspaceRoot(process.cwd())],
+    },
+  },
   plugins: [
     tailwindcss(),
     sveltekit({

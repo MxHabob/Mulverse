@@ -31,6 +31,7 @@ type LocalApprovedPackage = {
   duration_value?: number | null;
   duration_unit?: "hour" | "day" | "month" | "year" | null;
   account_type?: string | null;
+  account_type_ar?: string | null;
   warranty_kind?: string;
   warranty_days?: number | null;
   warranty_label_ar?: string | null;
@@ -61,6 +62,10 @@ type LocalApprovedPackage = {
   deal_badge_ar?: string | null;
   deal_badge_en?: string | null;
   supplier_code?: string | null;
+  is_free_trial?: boolean;
+  offer_kind?: "subscription" | "trial" | "api_credit" | "code" | "topup" | "manual";
+  provider_name?: string | null;
+  content_source?: "supplier" | "generated" | "editorial";
   bulk_discounts?: Array<{
     min_quantity: number;
     percent?: number;
@@ -205,6 +210,8 @@ function computePackageCurrencyMap(
 }
 
 const ACCOUNT_TYPE_LABELS: Record<string, { ar: string; en: string }> = {
+  "Combo Bundle": { ar: "باقة مدمجة", en: "Combo Bundle" },
+  "API Extension Key": { ar: "مفتاح إضافة API", en: "API Extension Key" },
   "Personal Account Upgrade": {
     ar: "ترقية على حسابك الشخصي",
     en: "Personal Account Upgrade",
@@ -306,25 +313,24 @@ function mapLocalPackageToSubscription(
       : undefined;
 
   const creditAmt = pkg.credit_amount ? Number(pkg.credit_amount) : NaN;
+  const creditCurrency = pkg.credit_currency?.trim().toUpperCase();
   const badges: OfferBadgeKind[] = [];
   if (!pkg.is_deal && compareAtPrice) badges.push("popular");
 
   const attributes: Attribute[] = [];
   if (pkg.account_type?.trim()) {
     const rawType = pkg.account_type.trim();
-    const mapped = ACCOUNT_TYPE_LABELS[rawType] ?? { ar: rawType, en: rawType };
+    const mapped = {
+      ar:
+        pkg.account_type_ar?.trim() ||
+        ACCOUNT_TYPE_LABELS[rawType]?.ar ||
+        rawType,
+      en: rawType,
+    };
     attributes.push({
       id: "account-type",
       label: { ar: "نوع الحساب / التفعيل", en: "Account Type" },
       value: mapped,
-    });
-  }
-  if (pkg.supplier_code?.trim()) {
-    const code = pkg.supplier_code.trim();
-    attributes.push({
-      id: "supplier-code",
-      label: { ar: "المزود", en: "Provider" },
-      value: { ar: code, en: code },
     });
   }
   if (pkg.is_deal) {
@@ -358,8 +364,10 @@ function mapLocalPackageToSubscription(
     creditValue:
       Number.isFinite(creditAmt) &&
       creditAmt > 0 &&
-      pkg.credit_currency?.toUpperCase() === "USD"
-        ? { amount: creditAmt, currency: "USD" }
+      (creditCurrency === "USD" ||
+        creditCurrency === "TOKENS" ||
+        creditCurrency === "CREDITS")
+        ? { amount: creditAmt, currency: creditCurrency }
         : undefined,
     warranty: mapLocalWarranty(pkg),
     stock,
@@ -393,6 +401,12 @@ function mapLocalPackageToSubscription(
     status: pkg.available ? "active" : "unavailable",
     featured: Boolean(pkg.featured),
     dataOrigin: "confirmed",
+    offerKind:
+      pkg.offer_kind ??
+      (pkg.is_free_trial ? "trial" : "subscription"),
+    providerName: pkg.provider_name?.trim() || undefined,
+    contentSource: pkg.content_source,
+    supplierCode: pkg.supplier_code?.trim() || undefined,
     order: pkg.display_order,
   };
 }

@@ -1,5 +1,6 @@
 <script lang="ts" module>
 import { Logo as getJaibLogoSvg } from "@mulverse/catalog/apps/jaib/assets/logo";
+import binanceLogoRaw from "#lib/assets/binance-logo.svg?raw";
 import jawaliLogoRaw from "#lib/assets/jawali-logo.svg?raw";
 
 function toDataUri(svg: string): string {
@@ -13,6 +14,9 @@ const jaibUri = toDataUri(cleanJaibSvg);
 // Official Jawali SVG from jawali.com.ye (adapt deep indigo #322173 to crisp white in dark mode while keeping amber #f39000/#fac600)
 const jawaliLightUri = toDataUri(jawaliLogoRaw);
 const jawaliDarkUri = toDataUri(jawaliLogoRaw.replace(/#322173/gi, "#F5F7FC"));
+
+// Official Binance SVG
+const binanceUri = toDataUri(binanceLogoRaw);
 </script>
 
 <script lang="ts">
@@ -44,6 +48,14 @@ const logoSpec = $derived.by(() => {
       alt: "Jawali",
     };
   }
+  if (methodId === "binance") {
+    return {
+      src: binanceUri,
+      width: Math.round(size * 3.1),
+      height: Math.round(size * 0.62),
+      alt: "Binance",
+    };
+  }
   return null;
 });
 </script>
@@ -51,7 +63,7 @@ const logoSpec = $derived.by(() => {
 {#if logoSpec}
 	<span
 		class={`inline-flex shrink-0 items-center justify-center ${className}`}
-		style={`height:${logoSpec.height}px;`}
+		style={`height:${size}px;`}
 		aria-hidden="true"
 	>
 		<img
@@ -59,7 +71,8 @@ const logoSpec = $derived.by(() => {
 			alt=""
 			width={logoSpec.width}
 			height={logoSpec.height}
-			class="h-full w-auto max-w-none object-contain select-none"
+			style={`height:${logoSpec.height}px;`}
+			class="w-auto max-w-full object-contain select-none"
 			decoding="async"
 		/>
 	</span>

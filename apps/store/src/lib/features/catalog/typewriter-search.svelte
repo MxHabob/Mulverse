@@ -26,7 +26,7 @@ let {
   onSubmitQuery,
 }: Props = $props();
 
-let rootEl = $state<HTMLDivElement | null>(null);
+let rootEl = $state<HTMLElement | null>(null);
 let inputEl = $state<HTMLInputElement | null>(null);
 let isFocused = $state(false);
 let reducedMotion = $state(false);
@@ -205,9 +205,9 @@ function clearSearch(): void {
 }
 </script>
 
-<div bind:this={rootEl} class="mx-auto w-full max-w-[44rem]">
+<search bind:this={rootEl} class="mx-auto w-full max-w-[44rem]">
 	<div
-		class="group relative flex h-15 items-center rounded-2xl border border-border/50 bg-card transition-[border-color,box-shadow] duration-200 hover:border-border/80 focus-within:border-foreground/35 focus-within:bg-card focus-within:shadow-[0_0_0_3px_color-mix(in_oklch,var(--foreground)_8%,transparent)] sm:h-[4.25rem]"
+		class="group relative flex h-15 items-center rounded-[var(--radius-control)] border border-input bg-card transition-colors hover:border-ring/60 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 sm:h-[4.25rem]"
 	>
 		<label class="sr-only" for="catalog-search">
 			{m.store_search_label({}, { locale })}
@@ -218,7 +218,7 @@ function clearSearch(): void {
 			aria-hidden="true"
 		/>
 
-		<div class="relative flex h-full min-w-0 flex-1 items-center">
+		<span class="relative flex h-full min-w-0 flex-1 items-center">
 			<input
 				bind:this={inputEl}
 				id="catalog-search"
@@ -244,7 +244,7 @@ function clearSearch(): void {
 
 			{#if showTypewriter}
 				<span
-					class="pointer-events-none absolute inset-x-3.5 flex items-center gap-2.5 overflow-hidden whitespace-nowrap text-base text-foreground/58 transition-opacity duration-150 group-focus-within:opacity-0 sm:inset-x-4 sm:text-lg"
+					class="pointer-events-none absolute inset-y-0 inset-x-3.5 flex items-center gap-2.5 overflow-hidden whitespace-nowrap text-base text-foreground/58 transition-opacity duration-150 group-focus-within:opacity-0 sm:inset-x-4 sm:text-lg"
 					aria-hidden="true"
 				>
 					<span>{m.store_search_prefix({}, { locale })}</span>
@@ -261,7 +261,7 @@ function clearSearch(): void {
 					{/if}
 					<span
 						dir={currentWordIsRtl ? "rtl" : "ltr"}
-						class="inline-flex items-center gap-[2px]"
+						class="inline-flex items-center gap-[3px] ps-1"
 					>
 						<span class="font-semibold text-foreground">{typedName}</span>
 						<span
@@ -273,14 +273,14 @@ function clearSearch(): void {
 					</span>
 				</span>
 			{/if}
-		</div>
+		</span>
 
-		<div class="me-3 flex shrink-0 items-center gap-1.5 sm:me-4">
+		<span class="me-3 flex shrink-0 items-center gap-1.5 sm:me-4">
 			{#if value}
 				<Button
 					variant="ghost"
 					size="icon-sm"
-					class="size-9 cursor-pointer rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+					class="size-9 cursor-pointer rounded-[var(--radius-control)] text-muted-foreground hover:bg-muted hover:text-foreground"
 					aria-label={m.store_search_clear({}, { locale })}
 					onclick={clearSearch}
 				>
@@ -288,15 +288,15 @@ function clearSearch(): void {
 				</Button>
 			{:else}
 				<kbd
-					class="hidden items-center justify-center rounded-lg border border-border bg-[var(--canvas)]/85 px-2.5 py-1 font-mono text-xs font-medium text-foreground/65 sm:inline-flex"
+					class="hidden items-center justify-center rounded-[var(--radius-control)] border border-border bg-muted/60 px-2.5 py-1 font-mono text-xs font-medium text-muted-foreground sm:inline-flex"
 					title={m.store_search_shortcut({}, { locale })}
 				>
 					/
 				</kbd>
 			{/if}
-		</div>
+		</span>
 	</div>
-</div>
+</search>
 
 <style>
 	.hero-search-input:focus,

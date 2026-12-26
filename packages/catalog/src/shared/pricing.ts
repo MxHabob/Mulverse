@@ -11,12 +11,18 @@ function roundMoney(amount: number): number {
 }
 
 export function getStockState(subscription: Subscription): StockState {
+  const max = getMaxOrderQuantity(subscription);
+  if (
+    max !== undefined &&
+    (!Number.isSafeInteger(max) || max < getMinOrderQuantity(subscription))
+  ) {
+    return "out-of-stock";
+  }
   const stock = subscription.stock;
   if (!stock) return "unknown";
   if (stock.kind === "unlimited") return "unlimited";
   if (stock.kind === "available") return "available";
   if (stock.kind === "out-of-stock") return "out-of-stock";
-  if (stock.quantity <= 0) return "out-of-stock";
   const threshold = stock.lowStockThreshold ?? 5;
   return stock.quantity <= threshold ? "low-stock" : "in-stock";
 }
@@ -65,13 +71,11 @@ export function clampOrderQuantity(
   const min = getMinOrderQuantity(subscription);
   const max = getMaxOrderQuantity(subscription);
   const step = subscription.quantity?.step;
+  if (!isOfferInStock(subscription)) return 0;
   const safe = Number.isFinite(requested) ? Math.floor(requested) : min;
-  let bounded = Math.max(min, safe);
+  const bounded = Math.min(max ?? Number.MAX_SAFE_INTEGER, Math.max(min, safe));
   if (step && Number.isInteger(step) && step > 1) {
-    bounded = min + Math.floor((bounded - min) / step) * step;
-  }
-  if (max !== undefined && max >= min) {
-    return Math.min(max, bounded);
+    return min + Math.floor((bounded - min) / step) * step;
   }
   return bounded;
 }
@@ -119,6 +123,7 @@ export function calculateOfferTotal(
   if (!price) return undefined;
 
   const quantity = clampOrderQuantity(subscription, requestedQuantity);
+  if (quantity < 1) return undefined;
   const unitPrice = price.amount;
   const subtotal = roundMoney(unitPrice * quantity);
   const appliedBulkDiscount = getApplicableBulkDiscount(

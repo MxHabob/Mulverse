@@ -3,6 +3,10 @@ import {
   verifyApprovalCertificate,
   verifyV3OrderToken,
 } from "#lib/server/order-signing.js";
+import {
+  getStoreStatsSummary,
+  recordStoreOrderDecision,
+} from "#lib/server/redis.js";
 
 export type TelegramOrdersConfig = {
   botToken: string;
@@ -359,6 +363,90 @@ export async function handleTelegramWebhookUpdate(
       });
       return { handled: true, action: "verify" };
     }
+
+    if (text === "/stats" || text === "/احصائيات") {
+      const stats = await getStoreStatsSummary(env);
+      const replyText = !stats.connected
+        ? "⚠️ قاعدة بيانات Redis غير متصلة حالياً (تحقق من REDIS_URL)."
+        : [
+            "📊 <b>إحصائيات متجر مالفيرس</b>",
+            "",
+            `• <b>طلبات اليوم:</b> ${stats.todayOrders}`,
+            `• <b>إجمالي الطلبات:</b> ${stats.totalOrders}`,
+            `• <b>المعتمدة:</b> ${stats.decisions.approve ?? 0} | <b>المرفوضة:</b> ${stats.decisions.reject ?? 0}`,
+            `• <b>المسترجعة:</b> ${stats.decisions.refund ?? 0} | <b>استبدالات الضمان:</b> ${stats.decisions.replace ?? 0}`,
+            ...(stats.topApps.length > 0
+              ? [
+                  "",
+                  "🔥 <b>أكثر التطبيقات طلباً:</b>",
+                  ...stats.topApps
+                    .slice(0, 5)
+                    .map(
+                      (item, idx) =>
+                        `${idx + 1}. <code>${escapeHtml(item.key)}</code> (${item.score})`,
+                    ),
+                ]
+              : []),
+            ...(Object.keys(stats.wallets).length > 0
+              ? [
+                  "",
+                  "💳 <b>المحافظ المستخدمة:</b>",
+                  ...Object.entries(stats.wallets).map(
+                    ([wallet, count]) =>
+                      `• ${escapeHtml(wallet)}: ${count}`,
+                  ),
+                ]
+              : []),
+          ].join("\n");
+
+      await callTelegramApi(cfg.botToken, "sendMessage", {
+        chat_id: cfg.adminChatId,
+        reply_to_message_id: update.message.message_id,
+        text: replyText,
+        parse_mode: "HTML",
+      });
+      return { handled: true, action: "stats" };
+    }
+
+    if (text === "/top" || text === "/الاكثر") {
+      const stats = await getStoreStatsSummary(env);
+      const replyText = !stats.connected
+        ? "⚠️ قاعدة بيانات Redis غير متصلة حالياً (تحقق من REDIS_URL)."
+        : stats.topApps.length === 0
+          ? "لا توجد طلبات مسجلة في Redis حتى الآن."
+          : [
+              "🏆 <b>أكثر 10 تطبيقات طلباً</b>",
+              "",
+              ...stats.topApps.map(
+                (item, idx) =>
+                  `${idx + 1}. <code>${escapeHtml(item.key)}</code> — ${item.score}`,
+              ),
+            ].join("\n");
+
+      await callTelegramApi(cfg.botToken, "sendMessage", {
+        chat_id: cfg.adminChatId,
+        reply_to_message_id: update.message.message_id,
+        text: replyText,
+        parse_mode: "HTML",
+      });
+      return { handled: true, action: "top" };
+    }
+
+    if (text === "/help" || text === "/الاوامر") {
+      await callTelegramApi(cfg.botToken, "sendMessage", {
+        chat_id: cfg.adminChatId,
+        reply_to_message_id: update.message.message_id,
+        text: [
+          "🤖 <b>أوامر بوت متجر مالفيرس</b>",
+          "",
+          "• <code>/stats</code> — إحصائيات الطلبات والقرارات والمحافظ",
+          "• <code>/top</code> — أكثر 10 تطبيقات طلباً",
+          "• <code>/verify &lt;رابط أو كود&gt;</code> — التحقق من شهادة اعتماد",
+        ].join("\n"),
+        parse_mode: "HTML",
+      });
+      return { handled: true, action: "help" };
+    }
     return { handled: false };
   }
 
@@ -471,6 +559,7 @@ export async function handleTelegramWebhookUpdate(
       callback_query_id: cb.id,
       text: `تم اعتماد الطلب #${orderId}`,
     });
+    void recordStoreOrderDecision("approve", env).catch(() => {});
     return { handled: true, action: "approve" };
   }
 
@@ -519,6 +608,7 @@ export async function handleTelegramWebhookUpdate(
       callback_query_id: cb.id,
       text: "تم تسجيل الاستبدال في السجل.",
     });
+    void recordStoreOrderDecision("replace", env).catch(() => {});
     return { handled: true, action: "replace" };
   }
 
@@ -570,6 +660,9 @@ export async function handleTelegramWebhookUpdate(
       callback_query_id: cb.id,
       text: `تم تحديث حالة الطلب #${orderId}`,
     });
+    if (action === "reject" || action === "refund") {
+      void recordStoreOrderDecision(action, env).catch(() => {});
+    }
     return { handled: true, action };
   }
 

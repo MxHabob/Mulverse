@@ -354,6 +354,64 @@ import { appInfo as appGalaxyPlayInfo } from "../apps/galaxy-play/app.js";
 import { logoSvg as appGalaxyPlayLogo } from "../apps/galaxy-play/assets/logo.js";
 import { appInfo as appDriverBoosterInfo } from "../apps/driver-booster/app.js";
 import { logoSvg as appDriverBoosterLogo } from "../apps/driver-booster/assets/logo.js";
+import { appInfo as appGithubCopilotInfo } from "../apps/codenest-ai/app.js";
+import { logoSvg as appGithubCopilotLogo } from "../apps/codenest-ai/assets/logo.js";
+import { appInfo as appHuggingFaceInfo } from "../apps/echo-mind/app.js";
+import { logoSvg as appHuggingFaceLogo } from "../apps/echo-mind/assets/logo.js";
+import { appInfo as appProcreateInfo } from "../apps/iconforge/app.js";
+import { logoSvg as appProcreateLogo } from "../apps/iconforge/assets/logo.js";
+import { appInfo as appAdobeIllustratorInfo } from "../apps/motioncanvas/app.js";
+import { logoSvg as appAdobeIllustratorLogo } from "../apps/motioncanvas/assets/logo.js";
+import { appInfo as appAdobePhotoshopInfo } from "../apps/pixelmint/app.js";
+import { logoSvg as appAdobePhotoshopLogo } from "../apps/pixelmint/assets/logo.js";
+import { appInfo as appSketchInfo } from "../apps/renderly/app.js";
+import { logoSvg as appSketchLogo } from "../apps/renderly/assets/logo.js";
+import { appInfo as appBlenderInfo } from "../apps/typefoundry/app.js";
+import { logoSvg as appBlenderLogo } from "../apps/typefoundry/assets/logo.js";
+import { appInfo as appHuluInfo } from "../apps/docuwave/app.js";
+import { logoSvg as appHuluLogo } from "../apps/docuwave/assets/logo.js";
+import { appInfo as appParamountPlusInfo } from "../apps/drama-cloud/app.js";
+import { logoSvg as appParamountPlusLogo } from "../apps/drama-cloud/assets/logo.js";
+import { appInfo as appYoutubeKidsInfo } from "../apps/kiddo-play/app.js";
+import { logoSvg as appYoutubeKidsLogo } from "../apps/kiddo-play/assets/logo.js";
+import { appInfo as appPeacockInfo } from "../apps/streamora/app.js";
+import { logoSvg as appPeacockLogo } from "../apps/streamora/assets/logo.js";
+import { appInfo as appBabbelInfo } from "../apps/languagekit/app.js";
+import { logoSvg as appBabbelLogo } from "../apps/languagekit/assets/logo.js";
+import { appInfo as appKhanAcademyInfo } from "../apps/learnloop/app.js";
+import { logoSvg as appKhanAcademyLogo } from "../apps/learnloop/assets/logo.js";
+import { appInfo as appBrilliantInfo } from "../apps/mathmosaic/app.js";
+import { logoSvg as appBrilliantLogo } from "../apps/mathmosaic/assets/logo.js";
+import { appInfo as appAmazonMusicInfo } from "../apps/lyricloom/app.js";
+import { logoSvg as appAmazonMusicLogo } from "../apps/lyricloom/assets/logo.js";
+import { appInfo as appDeezerInfo } from "../apps/sonicroom/app.js";
+import { logoSvg as appDeezerLogo } from "../apps/sonicroom/assets/logo.js";
+import { appInfo as appTidalInfo } from "../apps/soundnest/app.js";
+import { logoSvg as appTidalLogo } from "../apps/soundnest/assets/logo.js";
+import { appInfo as appBandcampInfo } from "../apps/tempo-plus/app.js";
+import { logoSvg as appBandcampLogo } from "../apps/tempo-plus/assets/logo.js";
+import { appInfo as appSoundcloudInfo } from "../apps/tracktide/app.js";
+import { logoSvg as appSoundcloudLogo } from "../apps/tracktide/assets/logo.js";
+import { appInfo as appTrelloInfo } from "../apps/focusdesk/app.js";
+import { logoSvg as appTrelloLogo } from "../apps/focusdesk/assets/logo.js";
+import { appInfo as appDropboxInfo } from "../apps/mailpilot/app.js";
+import { logoSvg as appDropboxLogo } from "../apps/mailpilot/assets/logo.js";
+import { appInfo as appAsanaInfo } from "../apps/projectgrid/app.js";
+import { logoSvg as appAsanaLogo } from "../apps/projectgrid/assets/logo.js";
+import { appInfo as appEvernoteInfo } from "../apps/syncnote/app.js";
+import { logoSvg as appEvernoteLogo } from "../apps/syncnote/assets/logo.js";
+import { appInfo as appGoogleKeepInfo } from "../apps/taskbloom/app.js";
+import { logoSvg as appGoogleKeepLogo } from "../apps/taskbloom/assets/logo.js";
+import { appInfo as app1PasswordInfo } from "../apps/lockpath/app.js";
+import { logoSvg as app1PasswordLogo } from "../apps/lockpath/assets/logo.js";
+import { appInfo as appBitwardenInfo } from "../apps/passkeep/app.js";
+import { logoSvg as appBitwardenLogo } from "../apps/passkeep/assets/logo.js";
+import { appInfo as appProtonMailInfo } from "../apps/privacysphere/app.js";
+import { logoSvg as appProtonMailLogo } from "../apps/privacysphere/assets/logo.js";
+import { appInfo as appMalwarebytesInfo } from "../apps/safewave/app.js";
+import { logoSvg as appMalwarebytesLogo } from "../apps/safewave/assets/logo.js";
+import { appInfo as appDashlaneInfo } from "../apps/shieldnet/app.js";
+import { logoSvg as appDashlaneLogo } from "../apps/shieldnet/assets/logo.js";
 import type { AppInfo } from "../shared/types.js";
 import { categories } from "./categories.js";
 
@@ -362,7 +420,7 @@ export type BrandAsset = AppInfo & {
 };
 
 /**
- * Lightweight brand & verified SVG logo registry (178 curated brands).
+ * Lightweight brand & verified SVG logo registry (207 curated brands).
  * Intentionally excludes static subscription plans so live API catalogs
  * can reuse logos, brand colors, aliases, and categories with minimal overhead.
  */
@@ -545,6 +603,35 @@ export const brandAssets: readonly BrandAsset[] = [
   { ...appVieonInfo, logoSvg: appVieonLogo },
   { ...appGalaxyPlayInfo, logoSvg: appGalaxyPlayLogo },
   { ...appDriverBoosterInfo, logoSvg: appDriverBoosterLogo },
+  { ...appGithubCopilotInfo, logoSvg: appGithubCopilotLogo },
+  { ...appHuggingFaceInfo, logoSvg: appHuggingFaceLogo },
+  { ...appProcreateInfo, logoSvg: appProcreateLogo },
+  { ...appAdobeIllustratorInfo, logoSvg: appAdobeIllustratorLogo },
+  { ...appAdobePhotoshopInfo, logoSvg: appAdobePhotoshopLogo },
+  { ...appSketchInfo, logoSvg: appSketchLogo },
+  { ...appBlenderInfo, logoSvg: appBlenderLogo },
+  { ...appHuluInfo, logoSvg: appHuluLogo },
+  { ...appParamountPlusInfo, logoSvg: appParamountPlusLogo },
+  { ...appYoutubeKidsInfo, logoSvg: appYoutubeKidsLogo },
+  { ...appPeacockInfo, logoSvg: appPeacockLogo },
+  { ...appBabbelInfo, logoSvg: appBabbelLogo },
+  { ...appKhanAcademyInfo, logoSvg: appKhanAcademyLogo },
+  { ...appBrilliantInfo, logoSvg: appBrilliantLogo },
+  { ...appAmazonMusicInfo, logoSvg: appAmazonMusicLogo },
+  { ...appDeezerInfo, logoSvg: appDeezerLogo },
+  { ...appTidalInfo, logoSvg: appTidalLogo },
+  { ...appBandcampInfo, logoSvg: appBandcampLogo },
+  { ...appSoundcloudInfo, logoSvg: appSoundcloudLogo },
+  { ...appTrelloInfo, logoSvg: appTrelloLogo },
+  { ...appDropboxInfo, logoSvg: appDropboxLogo },
+  { ...appAsanaInfo, logoSvg: appAsanaLogo },
+  { ...appEvernoteInfo, logoSvg: appEvernoteLogo },
+  { ...appGoogleKeepInfo, logoSvg: appGoogleKeepLogo },
+  { ...app1PasswordInfo, logoSvg: app1PasswordLogo },
+  { ...appBitwardenInfo, logoSvg: appBitwardenLogo },
+  { ...appProtonMailInfo, logoSvg: appProtonMailLogo },
+  { ...appMalwarebytesInfo, logoSvg: appMalwarebytesLogo },
+  { ...appDashlaneInfo, logoSvg: appDashlaneLogo },
 ];
 
 export { categories as brandCategories };

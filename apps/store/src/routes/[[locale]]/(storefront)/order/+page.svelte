@@ -12,6 +12,7 @@ import {
 } from "@mulverse/ui/icons";
 import {
   formatStoreDuration,
+  formatStoreCreditAmount,
   formatStorePrice,
   formatStoreStock,
   formatStoreWarranty,
@@ -34,6 +35,14 @@ const certificate = $derived(data.certificate);
 const app = $derived(verification.app);
 const offer = $derived(verification.offer);
 const calculation = $derived(verification.calculation);
+const details = $derived(verification.details);
+const appName = $derived(details?.appName ?? app?.name ?? verification.appSlug);
+const offerName = $derived(details?.offerName ?? offer?.name ?? verification.offerId);
+const warranty = $derived(verification.orderId
+  ? details?.warranty ?? (verification.warrantyDays
+      ? { kind: "limited" as const, duration: { value: verification.warrantyDays, unit: "day" as const } }
+      : { kind:"none" as const })
+  : offer?.warranty);
 
 function formatCertDate(epochSec: number): string {
   return new Date(epochSec * 1000).toISOString().slice(0, 10);
@@ -44,15 +53,15 @@ function localized(value: Parameters<typeof getText>[0]): string {
 }
 
 const accountTypeText = $derived.by(() => {
+  if (details) return details.accountType ? localized(details.accountType) : undefined;
   const attr = offer?.attributes?.find((a) => a.id === "account-type");
   return attr ? localized(attr.value) : undefined;
 });
-const supplierCodeText = $derived.by(() => {
-  const attr = offer?.attributes?.find((a) => a.id === "supplier-code");
-  return attr ? localized(attr.value) : undefined;
-});
-const durationText = $derived(formatStoreDuration(offer?.duration, locale));
-const warrantyText = $derived(formatStoreWarranty(offer?.warranty, locale));
+const durationText = $derived(formatStoreDuration(details ? details.duration : offer?.duration, locale));
+const warrantyText = $derived(formatStoreWarranty(warranty, locale));
+const creditText = $derived(
+  formatStoreCreditAmount(details ? details.creditValue : offer?.creditValue, locale),
+);
 const stockInfo = $derived(offer ? formatStoreStock(offer, locale) : undefined);
 const unitPriceText = $derived(
   calculation
@@ -94,27 +103,25 @@ const checkoutHref = $derived(
 				<button
 					type="button"
 					onclick={() => goto(getLocalizedStoreHref("/catalog", locale))}
-					class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-background/50 px-3.5 py-2 text-[13px] font-medium text-foreground backdrop-blur-md transition-colors hover:bg-accent"
+					class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-background/50 px-3.5 py-2 text-[13px] font-medium text-foreground backdrop-blur-md transition-colors hover:bg-accent"
 				>
 					<ArrowRight class="size-3.5 bg-transparent rotate-180 rtl:rotate-0" aria-hidden="true" />
 					<span>{m.store_nav_apps({}, { locale })}</span>
 				</button>
 			</div>
 
-			{#if verification.validSignature && app && offer}
+			{#if verification.validSignature}
 				<div
 					data-verified-order="true"
 					class="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-primary/20 bg-primary/10 p-4 text-primary"
 				>
 					<div class="flex items-start gap-3">
 						<Check class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-						<div class="space-y-1">
+						<div class="min-w-0 space-y-1">
 							<div class="flex flex-wrap items-center gap-2">
 								<h1 class="text-[15px] font-bold">
 									{certificate
-										? locale === "ar"
-											? "طلب معتمد ومفعّل"
-											: "Approved & Activated Order"
+										? m.order_approved_title({}, { locale })
 										: m.checkout_verified_order_title({}, { locale })}
 								</h1>
 								{#if verification.orderId}
@@ -125,9 +132,15 @@ const checkoutHref = $derived(
 							</div>
 							<p class="text-[12.5px] opacity-85">
 								{#if certificate}
-									{locale === "ar"
-										? `تم الاعتماد بتاريخ ${formatCertDate(certificate.approvedAt)}${certificate.warrantyEndsAt ? ` · الضمان ساري حتى ${formatCertDate(certificate.warrantyEndsAt)}` : ""}`
-										: `Approved on ${formatCertDate(certificate.approvedAt)}${certificate.warrantyEndsAt ? ` · Warranty valid until ${formatCertDate(certificate.warrantyEndsAt)}` : ""}`}
+									{m.order_approved_date(
+										{ date: formatCertDate(certificate.approvedAt) },
+										{ locale },
+									)}{certificate.warrantyEndsAt
+										? ` · ${m.order_warranty_valid_until(
+												{ date: formatCertDate(certificate.warrantyEndsAt) },
+												{ locale },
+											)}`
+										: ""}
 								{:else}
 									{m.checkout_verified_order_description({}, { locale })}
 								{/if}
@@ -152,38 +165,31 @@ const checkoutHref = $derived(
 				</div>
 			{/if}
 
-			{#if app && offer}
+			{#if appName && offerName}
 				<section class="overflow-hidden rounded-3xl border border-border/80 bg-card/80 p-6 shadow-lg backdrop-blur-xl sm:p-7">
 					<div class="flex items-center gap-4 border-b border-border/50 pb-5">
-						<AppLogo {app} {locale} size={52} framed={false} decorative />
+						{#if app}<AppLogo {app} {locale} size={52} framed={false} decorative />{/if}
 						<div class="min-w-0 flex-1">
-							<h2 class="text-[1.35rem] font-bold leading-snug text-foreground break-words" dir="auto">
-								{localized(app.name)}
+							<h2 class="text-[1.35rem] font-bold leading-snug text-foreground [overflow-wrap:anywhere]" dir="auto">
+								{localized(appName)}
 							</h2>
-							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82" dir={getStoreDirection(locale)}>
-								<bdi dir={getStoreDirection(locale)}>{localized(offer.name)}</bdi>
+							<p class="mt-0.5 text-[14.5px] font-medium text-foreground/82 [overflow-wrap:anywhere]" dir="auto">
+								<bdi dir="auto">{localized(offerName)}</bdi>
 							</p>
 						</div>
 					</div>
 
 					<dl class="mt-2 divide-y divide-border/50 text-[13.5px]">
 						{#if verification.orderId}
-							<div class="flex items-center justify-between gap-4 py-3.5">
-								<dt class="text-foreground/60">{locale === "ar" ? "رقم الطلب" : "Order ID"}</dt>
-								<dd class="font-mono text-[12.5px] font-bold text-foreground" dir="ltr">#{verification.orderId}</dd>
+							<div class="flex flex-wrap items-center justify-between gap-2 py-3.5">
+								<dt class="text-foreground/60">{m.order_id_label({}, { locale })}</dt>
+								<dd class="min-w-0 break-all font-mono text-[12.5px] font-bold text-foreground" dir="ltr">#{verification.orderId}</dd>
 							</div>
 						{/if}
-						<div class="flex items-center justify-between gap-4 py-3.5">
+						<div class="flex flex-wrap items-center justify-between gap-2 py-3.5">
 							<dt class="text-foreground/60">{m.checkout_internal_offer_id({}, { locale })}</dt>
-							<dd class="font-mono text-[12px] font-semibold text-foreground" dir="ltr">{offer.id}</dd>
+							<dd class="min-w-0 break-all font-mono text-[12px] font-semibold text-foreground" dir="ltr">{verification.offerId ?? offer?.id}</dd>
 						</div>
-
-						{#if supplierCodeText}
-							<div class="flex items-center justify-between gap-4 py-3.5">
-								<dt class="text-foreground/60">{m.checkout_provider({}, { locale })}</dt>
-								<dd class="font-mono text-[12.5px] font-semibold text-foreground" dir="ltr">{supplierCodeText}</dd>
-							</div>
-						{/if}
 
 						{#if accountTypeText}
 							<div class="flex items-center justify-between gap-4 py-3.5">
@@ -199,17 +205,24 @@ const checkoutHref = $derived(
 							</div>
 						{/if}
 
+						{#if creditText}
+							<div class="flex items-center justify-between gap-4 py-3.5">
+								<dt class="text-foreground/60">{m.checkout_credit({}, { locale })}</dt>
+								<dd class="font-semibold text-foreground">{creditText}</dd>
+							</div>
+						{/if}
+
 						{#if warrantyText}
 							<div class="flex items-center justify-between gap-4 py-3.5">
 								<dt class="text-foreground/60">{m.checkout_warranty({}, { locale })}</dt>
 								<dd
 									class={`inline-flex items-center gap-1 font-semibold ${
-										offer.warranty?.kind === "none"
+										warranty?.kind === "none"
 											? "text-foreground/65"
 											: "text-primary"
 									}`}
 								>
-									{#if offer.warranty?.kind !== "none"}
+									{#if warranty?.kind !== "none"}
 										<BadgeCheck class="size-4 shrink-0" aria-hidden="true" />
 									{/if}
 									<span>{warrantyText}</span>
@@ -227,26 +240,29 @@ const checkoutHref = $derived(
 							</div>
 						{/if}
 
-						<div class="flex items-center justify-between gap-4 py-3.5">
+						<div class="flex flex-wrap items-center justify-between gap-2 py-3.5">
 							<dt class="text-foreground/60">{m.checkout_quantity({}, { locale })}</dt>
 							<dd class="tabular-nums lining-nums font-semibold text-foreground">
-								×{verification.quantity}
+								<span dir="ltr">×{verification.quantity}</span>
+								{#if calculation?.bonusUnits}
+									{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}
+								{/if}
 								{#if unitPriceText && verification.quantity > 1}
 									<span class="ms-1 text-[12px] font-normal text-foreground/58">
-										(<bdi>{unitPriceText}</bdi>)
+										(<bdi dir="ltr">{unitPriceText}</bdi>)
 									</span>
 								{/if}
 							</dd>
 						</div>
 
-						<div class="flex items-center justify-between gap-4 py-4">
+						<div class="flex flex-wrap items-center justify-between gap-2 py-4">
 							<dt class="text-[14px] font-bold text-foreground">{m.checkout_price({}, { locale })}</dt>
-							<dd class="tabular-nums lining-nums text-[1.4rem] font-bold text-foreground" dir="ltr">
+							<dd class="tabular-nums lining-nums text-[1.4rem] font-bold text-foreground">
 								{#if totalPriceText}
-									<bdi>{totalPriceText}</bdi>
-									<span class="ms-1 font-mono text-[12px] text-foreground/60">({verification.currency})</span>
+									<bdi dir="ltr">{totalPriceText}</bdi>
+									<span dir="ltr" class="ms-1 font-mono text-[12px] text-foreground/60">({verification.currency})</span>
 								{:else}
-									{m.store_price_pending({}, { locale })}
+									<span class="text-[14px] font-semibold text-foreground/72">{m.store_price_pending({}, { locale })}</span>
 								{/if}
 							</dd>
 						</div>
@@ -255,9 +271,9 @@ const checkoutHref = $derived(
 					<div class="mt-5 flex flex-wrap gap-3">
 						<Button
 							href={checkoutHref}
-							class="h-11 flex-1 rounded-full bg-foreground text-[13.5px] font-semibold text-background hover:bg-foreground/90"
+							class="h-auto min-h-11 flex-1 whitespace-normal rounded-[var(--radius-control)] bg-foreground py-2.5 text-center text-[13.5px] font-semibold text-background hover:bg-foreground/90"
 						>
-							{m.checkout_open_package({}, { locale })}
+							{app && offer ? m.checkout_open_package({}, { locale }) : m.store_explore_full_catalog({}, { locale })}
 						</Button>
 					</div>
 				</section>

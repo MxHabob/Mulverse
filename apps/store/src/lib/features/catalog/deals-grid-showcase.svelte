@@ -2,6 +2,7 @@
 import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category } from "@mulverse/catalog";
+import { Button } from "@mulverse/ui";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import { ArrowRight } from "@mulverse/ui/icons";
 import { formatStoreDuration, formatStorePrice } from "#lib/catalog-format.js";
@@ -81,14 +82,6 @@ const shouldClampMobile = $derived(
   !mobileExpanded && dealEntries.length > MOBILE_INITIAL_DEALS_LIMIT,
 );
 
-function updateInkOrigin(event: PointerEvent): void {
-  const target = event.currentTarget;
-  if (!(target instanceof HTMLElement)) return;
-  const bounds = target.getBoundingClientRect();
-  target.style.setProperty("--ink-x", `${event.clientX - bounds.left}px`);
-  target.style.setProperty("--ink-y", `${event.clientY - bounds.top}px`);
-}
-
 function resolveOfferSubtitle(entry: DealEntry): string {
   const { deal, category } = entry;
   const durationText = formatStoreDuration(deal.offer.duration, locale);
@@ -99,9 +92,10 @@ function resolveOfferSubtitle(entry: DealEntry): string {
   }
   if (durationText) return durationText;
   if (bulkMin && categoryName) {
-    return locale === "ar"
-      ? `${categoryName} · من ${bulkMin}+`
-      : `${categoryName} · ${bulkMin}+`;
+    return m.store_deals_bulk_from(
+      { category: categoryName, min: bulkMin },
+      { locale },
+    );
   }
   return categoryName ?? getText(deal.offer.name, locale);
 }
@@ -222,7 +216,7 @@ function resolveOfferSubtitle(entry: DealEntry): string {
 							{entry.deal.label}
 						</Badge>
 
-						<div class="tabular-nums lining-nums flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 whitespace-nowrap">
+						<div class="tabular-nums lining-nums flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
 							{#if currencyDealOffer.price}
 								<span
 									dir="ltr"
@@ -265,58 +259,26 @@ function resolveOfferSubtitle(entry: DealEntry): string {
 		>
 			<span>
 				{#if mobileExpanded}
-					{locale === "ar" ? "عرض أقل" : "Show fewer offers"}
+					{m.store_deals_show_fewer({}, { locale })}
 				{:else}
-					{locale === "ar"
-						? "عرض كل العروض الخاصة"
-						: "View all special offers"}
+					{m.store_deals_view_all({}, { locale })}
 				{/if}
 			</span>
 		</button>
 	{/if}
 
 	{#if showPortal}
-		<!-- Architectural Catalog Portal Threshold -->
-		<div class="mt-14 rounded-[24px] border border-border/50 bg-card px-6 py-9 sm:mt-20 sm:px-10 sm:py-12">
-			<div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-				<div class="max-w-xl space-y-2.5">
-					<h2 class="text-[clamp(1.6rem,3.4vw,2.65rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground rtl:tracking-normal">
-						{m.store_portal_title({}, { locale })}
-					</h2>
-					<p class="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-						{m.store_portal_description({}, { locale })}
-					</p>
-				</div>
-
-				<a
-					href={getLocalizedStoreHref("/catalog", locale)}
-					onpointerenter={updateInkOrigin}
-					onclick={() => pulseMascot(400)}
-					class="mulverse-ink-pill group/portal inline-flex h-12 w-fit shrink-0 items-center gap-3 rounded-full bg-foreground px-7 text-sm font-medium text-background no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-				>
-					<span>{m.store_explore_full_catalog({}, { locale })}</span>
-					<ArrowRight
-						class="size-4 transition-transform duration-200 group-hover/portal:translate-x-0.5 rtl:rotate-180 rtl:group-hover/portal:-translate-x-0.5"
-						aria-hidden="true"
-					/>
-				</a>
-			</div>
-
-			<!-- Direct Open Realm Doors into /catalog?category=... -->
-			<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border/50 pt-6">
-				{#each categories as category (category.id)}
-					<a
-						href={getLocalizedStoreHref(`/catalog?category=${encodeURIComponent(category.id)}`, locale)}
-						onclick={() => pulseMascot(280)}
-						class="portal-door group/door inline-flex items-center gap-1.5 text-xs font-medium text-foreground/60 no-underline transition-colors duration-200 hover:text-foreground sm:text-[13px]"
-					>
-						<span class="portal-door-icon inline-flex text-foreground/50 transition-all duration-200 group-hover/door:-translate-y-0.5 group-hover/door:text-foreground">
-							<AtlasGlyph categoryId={category.id} size={15} />
-						</span>
-						<span>{getText(category.name, locale)}</span>
-					</a>
-				{/each}
-			</div>
+		<div class="mt-12 flex justify-center sm:mt-16">
+			<Button
+				href={getLocalizedStoreHref("/catalog", locale)}
+				variant="default"
+				size="lg"
+				class="gap-2.5"
+				onclick={() => pulseMascot(400)}
+			>
+				<span>{m.store_explore_full_catalog({}, { locale })}</span>
+				<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" />
+			</Button>
 		</div>
 	{/if}
 </section>

@@ -316,20 +316,6 @@ onMount(() => {
 						{mulverse.contact.businessEmail}
 					</Link>
 				</div>
-				<div class="footer-contact-group">
-					<h2>{m.footer_whatsapp()}</h2>
-					<Link
-						class="footer-contact-link"
-						variant="secondary"
-						href={mulverse.contact.whatsapp.url}
-						aria-label={m.footer_whatsapp_aria()}
-						target="_blank"
-						rel="noopener noreferrer"
-						dir="ltr"
-					>
-						{mulverse.contact.whatsapp.number}
-					</Link>
-				</div>
 			</div>
 		</div>
 		<section class="footer-newsletter" aria-labelledby="footer-newsletter-title" data-footer-reveal>

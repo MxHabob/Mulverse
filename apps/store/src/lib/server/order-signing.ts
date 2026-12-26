@@ -5,24 +5,27 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import {
+  type App,
+  type Catalog,
   calculateOfferTotal,
   clampOrderQuantity,
   getApp,
   getSubscription,
-  type App,
-  type Catalog,
   type OfferCalculation,
   type Subscription,
 } from "@mulverse/catalog";
 import {
-  normalizeStoreDisplayCurrency,
   type CurrencyPriceMatrix,
+  normalizeStoreDisplayCurrency,
   type StoreDisplayCurrency,
   type StoreDisplayFxRates,
   withOfferDisplayCurrency,
 } from "#lib/currency-helpers.js";
 
+import type { OrderDetails } from "#lib/order/checkout.js";
+
 export type SignedOrderParams = {
+  details?: OrderDetails;
   orderId?: string;
   appSlug: string;
   offerId: string;
@@ -51,6 +54,9 @@ export type ApprovalCertificate = {
 };
 
 export type VerifiedOrderResult = {
+  appSlug?: string;
+  offerId?: string;
+  details?: OrderDetails;
   validSignature: boolean;
   reason?:
     | "missing-params"
@@ -128,6 +134,7 @@ export function computeOrderSnapshotDigest(params: {
 }
 
 export type VerifiedV3Token = {
+  details?: OrderDetails;
   orderId: string;
   appSlug: string;
   offerId: string;
@@ -142,7 +149,7 @@ export type VerifiedV3Token = {
 };
 
 /**
- * Verifies a `v3` compact order token (`k`) purely cryptographically without needing a catalog.
+ * Verifies a `v3` or `v4` compact order token (`k`) purely cryptographically without needing a catalog.
  */
 export function verifyV3OrderToken(
   rawToken: string | null | undefined,
@@ -157,7 +164,12 @@ export function verifyV3OrderToken(
     const sig = clean.slice(dotIdx + 1);
     const decoded = Buffer.from(encoded, "base64url").toString("utf8");
     const parts = decoded.split("|");
-    if (parts.length !== 11 || parts[0] !== "v3") return null;
+    const hasDetails = parts.length === 12 && parts[0] === "v4";
+    if (!hasDetails && (parts.length !== 11 || parts[0] !== "v3")) return null;
+    const details = hasDetails
+      ? (JSON.parse(parts[11] ?? "") as OrderDetails)
+      : undefined;
+    if (hasDetails && (!details?.appName || !details.offerName)) return null;
 
     const orderId = (parts[1] ?? "").trim().toUpperCase();
     const appSlug = (parts[2] ?? "").trim().toLowerCase();
@@ -186,6 +198,7 @@ export function verifyV3OrderToken(
 
     const expectedSig = signOrderParams(
       {
+        details,
         orderId,
         appSlug,
         offerId,
@@ -203,6 +216,7 @@ export function verifyV3OrderToken(
     if (!constantTimeMatch(sig, expectedSig)) return null;
 
     return {
+      details,
       orderId,
       appSlug,
       offerId,
@@ -232,10 +246,14 @@ function normalizeMoneyKey(amount: number): string {
   return Number(amount.toFixed(2)).toString();
 }
 
+function encodeOrderDetails(details: OrderDetails): string {
+  return JSON.stringify(details).replaceAll("|", "\\u007c");
+}
+
 function buildCanonicalPayload(params: SignedOrderParams): string {
   if (params.orderId) {
     return [
-      "v3",
+      params.details ? "v4" : "v3",
       params.orderId.trim().toUpperCase(),
       params.appSlug.trim().toLowerCase(),
       params.offerId.trim(),
@@ -246,6 +264,7 @@ function buildCanonicalPayload(params: SignedOrderParams): string {
       String(Math.max(0, Math.floor(params.warrantyDays ?? 0))),
       (params.supplierCode ?? "").trim(),
       String(params.issuedAt),
+      ...(params.details ? [encodeOrderDetails(params.details)] : []),
     ].join("|");
   }
   return [
@@ -288,7 +307,7 @@ export function buildSignedOrderPath(
     };
     const sig = signOrderParams(normalized, env).slice(0, 16);
     const payload = [
-      "v3",
+      params.details ? "v4" : "v3",
       orderId,
       params.appSlug.trim().toLowerCase(),
       params.offerId.trim(),
@@ -299,6 +318,7 @@ export function buildSignedOrderPath(
       String(warrantyDays),
       supplierCode,
       issuedAt.toString(36),
+      ...(params.details ? [encodeOrderDetails(params.details)] : []),
     ].join("|");
     const encoded = Buffer.from(payload, "utf8").toString("base64url");
     return `/order?k=${encoded}.${sig}`;
@@ -434,7 +454,7 @@ export function extractOrderCurrencyFromUrl(url: URL): string | null {
       "base64url",
     ).toString("utf8");
     const parts = decoded.split("|");
-    if (parts[0] === "v3") {
+    if (parts[0] === "v3" || parts[0] === "v4") {
       return parts[5] || null;
     }
     return parts[3] || null;
@@ -461,19 +481,14 @@ export function verifySignedOrderQuery(params: {
   const cleanParam = (key: string) =>
     url.searchParams.get(key)?.replace(/\s+/g, "") ?? "";
 
-  let orderId: string | undefined;
   let appSlug = "";
   let offerId = "";
   let rawQty = 1;
   let rawCur = "YER";
-  let snapshotUnitAmount: number | undefined;
-  let snapshotTotalAmount: number | undefined;
-  let snapshotWarrantyDays: number | undefined;
-  let snapshotSupplierCode: string | undefined;
   let rawTs = Number.NaN;
   let sig = "";
   let isCompactToken = false;
-  let isV3Token = false;
+  let isSnapshotToken = false;
   let forcedTamper = false;
 
   const rawToken = cleanParam("k");
@@ -487,17 +502,15 @@ export function verifySignedOrderQuery(params: {
           "base64url",
         ).toString("utf8");
         const parts = decoded.split("|");
-        if (parts.length === 11 && parts[0] === "v3") {
-          isV3Token = true;
-          orderId = parts[1] ?? "";
+        if (
+          (parts.length === 11 && parts[0] === "v3") ||
+          (parts.length === 12 && parts[0] === "v4")
+        ) {
+          isSnapshotToken = true;
           appSlug = parts[2] ?? "";
           offerId = parts[3] ?? "";
           rawQty = Number.parseInt(parts[4] ?? "1", 10);
           rawCur = parts[5] ?? "YER";
-          snapshotUnitAmount = Number(parts[6] ?? "0");
-          snapshotTotalAmount = Number(parts[7] ?? "0");
-          snapshotWarrantyDays = Number.parseInt(parts[8] ?? "0", 10);
-          snapshotSupplierCode = parts[9] || undefined;
           rawTs = Number.parseInt(parts[10] ?? "", 36);
           sig = rawToken.slice(dotIdx + 1);
         } else if (parts.length === 5) {
@@ -554,35 +567,23 @@ export function verifySignedOrderQuery(params: {
     };
   }
 
-  if (
-    isV3Token &&
-    orderId &&
-    Number.isFinite(snapshotUnitAmount) &&
-    Number.isFinite(snapshotTotalAmount)
-  ) {
-    const expectedSig = signOrderParams(
-      {
-        orderId,
-        appSlug,
-        offerId,
+  if (isSnapshotToken) {
+    const verified = forcedTamper ? null : verifyV3OrderToken(rawToken, env);
+    if (!verified) {
+      return {
+        validSignature: false,
+        reason: "invalid-signature",
         quantity: parsedQty,
         currency,
-        unitAmount: snapshotUnitAmount ?? 0,
-        totalAmount: snapshotTotalAmount ?? 0,
-        warrantyDays: snapshotWarrantyDays ?? 0,
-        supplierCode: snapshotSupplierCode ?? "",
-        issuedAt: rawTs,
-      },
-      env,
-    ).slice(0, 16);
-
-    const validSignature = !forcedTamper && constantTimeMatch(sig, expectedSig);
+      };
+    }
+    const { details, orderId } = verified;
     const app = getApp(appSlug, catalog);
     const baseOffer = app
       ? getSubscription(app.slug, offerId, catalog)
       : undefined;
     const offer =
-      app && baseOffer
+      baseOffer && app
         ? withOfferDisplayCurrency({
             appId: app.id,
             offer: baseOffer,
@@ -592,14 +593,16 @@ export function verifySignedOrderQuery(params: {
           })
         : undefined;
 
-    const unitPrice = snapshotUnitAmount ?? 0;
-    const total = snapshotTotalAmount ?? 0;
+    const unitPrice = verified.unitAmount;
+    const total = verified.totalAmount;
     const subtotal = Number((unitPrice * parsedQty).toFixed(2));
     const discountAmount = Math.max(0, Number((subtotal - total).toFixed(2)));
 
     return {
-      validSignature,
-      reason: validSignature ? undefined : "invalid-signature",
+      validSignature: true,
+      details,
+      appSlug,
+      offerId,
       orderId,
       app,
       offer,
@@ -612,17 +615,14 @@ export function verifySignedOrderQuery(params: {
           parsedQty > 0 ? Number((total / parsedQty).toFixed(2)) : unitPrice,
         subtotal,
         discountAmount,
-        bonusUnits: 0,
+        bonusUnits: details?.bonusUnits ?? 0,
         total,
         currency,
         compareAtSavingsPercent: 0,
       },
       issuedAt: rawTs,
-      warrantyDays:
-        snapshotWarrantyDays && snapshotWarrantyDays > 0
-          ? snapshotWarrantyDays
-          : undefined,
-      supplierCode: snapshotSupplierCode,
+      warrantyDays: verified.warrantyDays || undefined,
+      supplierCode: verified.supplierCode,
     };
   }
 

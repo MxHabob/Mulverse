@@ -14,7 +14,6 @@ import type { App, Category, Subscription } from "@mulverse/catalog";
 import {
   observeReducedMotion,
   prefersReducedMotion,
-  toast,
 } from "@mulverse/ui";
 import {
   Accordion,
@@ -32,6 +31,13 @@ import {
   DialogTitle,
 } from "@mulverse/ui/components/ui/dialog";
 import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@mulverse/ui/components/ui/drawer";
+import {
   ArrowRight,
   BadgeCheck,
   Check,
@@ -44,7 +50,7 @@ import {
 } from "@mulverse/ui/icons";
 import { onMount, tick } from "svelte";
 import { cubicOut } from "svelte/easing";
-import { fade, fly } from "svelte/transition";
+import { fly } from "svelte/transition";
 import {
   formatOriginBadge,
   formatStoreCreditAmount,
@@ -68,19 +74,14 @@ import {
 } from "#lib/currency.svelte.js";
 import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import OfferCard from "#lib/features/catalog/offer-card.svelte";
+import ProductShareDialog from "#lib/features/catalog/product-share-dialog.svelte";
+import { presentPlan } from "#lib/features/catalog/plan-presentation.js";
 import {
-  getLocalizedStoreHref,
   getStoreDirection,
   type StoreLocale,
 } from "#lib/i18n.js";
-import { resolvePublicShareOrigin } from "#lib/config/site-config.js";
 import { pulseMascot, setMascotMood } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import {
-  buildProductSharePayload,
-  buildSocialShareLinks,
-  copyShareText,
-} from "#lib/share/product-share.js";
 
 export type ModalOriginSnapshot = {
   cardRect: { left: number; top: number; width: number; height: number };
@@ -119,16 +120,8 @@ let showOutOfStockSection = $state(false);
 let panelEl = $state<HTMLDivElement | null>(null);
 let desktopLogoEl = $state<HTMLDivElement | null>(null);
 let mobileLogoEl = $state<HTMLDivElement | null>(null);
-let dragOffsetY = $state(0);
-let isDraggingDrawer = $state(false);
-let dragStartY = 0;
-let dragStartTime = 0;
 
 let shareMenuOpen = $state(false);
-let shareIncludeOffer = $state(true);
-let copiedShareKind = $state<"link" | "message" | null>(null);
-let supportsNativeShare = $state(false);
-let copiedShareTimer: number | undefined;
 
 let tabsWrapperEl = $state<HTMLDivElement | null>(null);
 let tabIndicatorStyle = $state("");
@@ -136,8 +129,6 @@ let tabIndicatorReady = $state(false);
 
 onMount(() => {
   const media = window.matchMedia("(max-width: 767px)");
-  supportsNativeShare =
-    typeof navigator !== "undefined" && typeof navigator.share === "function";
   const update = () => {
     isMobileViewport = media.matches;
   };
@@ -147,7 +138,6 @@ onMount(() => {
     reducedMotion = reduced;
   });
   return () => {
-    window.clearTimeout(copiedShareTimer);
     media.removeEventListener("change", update);
     stopMotionObserver();
     setMascotMood("idle");
@@ -276,14 +266,24 @@ const selectedCreditText = $derived(
 const selectedStockInfo = $derived(
   selectedOffer ? formatStoreStock(selectedOffer, locale) : undefined,
 );
+const selectedPlan = $derived(
+  app && selectedOffer ? presentPlan(app, selectedOffer, locale) : null,
+);
 const visibleAttributes = $derived.by(() => {
   const merged = [
     ...(selectedOffer?.attributes ?? []),
     ...(app?.attributes ?? []),
   ];
+  const hidden = new Set([
+    "category",
+    "data-mode",
+    "provider-code",
+    "supplier-code",
+    "deal",
+  ]);
   const seen = new Set<string>();
   return merged.filter((attr) => {
-    if (attr.id === "category" || attr.id === "data-mode") return false;
+    if (hidden.has(attr.id)) return false;
     if (seen.has(attr.id)) return false;
     seen.add(attr.id);
     return true;
@@ -345,10 +345,26 @@ function updateTabIndicator(): void {
 }
 
 $effect(() => {
+  if (typeof document === "undefined" || open) return;
+  const clearBodyPointerLock = () => {
+    if (document.body.style.pointerEvents === "none") {
+      document.body.style.pointerEvents = "";
+    }
+  };
+  clearBodyPointerLock();
+  const rafId = window.requestAnimationFrame(clearBodyPointerLock);
+  const timerId = window.setTimeout(clearBodyPointerLock, 540);
+  return () => {
+    window.cancelAnimationFrame(rafId);
+    window.clearTimeout(timerId);
+  };
+});
+
+$effect(() => {
   void open;
   if (!open) {
     shareMenuOpen = false;
-    copiedShareKind = null;
+    return;
   }
   if (!app) {
     selectedGroupId = "all";
@@ -356,8 +372,6 @@ $effect(() => {
     quantity = 1;
     showOutOfStockSection = false;
     shareMenuOpen = false;
-    shareIncludeOffer = true;
-    copiedShareKind = null;
     return;
   }
 
@@ -377,9 +391,9 @@ $effect(() => {
     showOutOfStockSection = true;
   }
   const defaultOffer =
-    matchedPreferred ??
-    orderedOffers.find((offer) => isOfferOrderable(app, offer)) ??
-    orderedOffers[0];
+    initialOfferId !== undefined
+      ? matchedPreferred
+      : orderedOffers.find((offer) => isOfferOrderable(app, offer)) ?? orderedOffers[0];
   selectedOfferId = defaultOffer?.id;
   quantity = defaultOffer ? getMinOrderQuantity(defaultOffer) : 1;
 });
@@ -410,62 +424,9 @@ $effect(() => {
 
     const easeOutExpo = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-    if (isMobileViewport) {
-      dragOffsetY = 0;
-      isDraggingDrawer = false;
-      panelEl.animate(
-        [
-          { transform: "translate3d(0, 56px, 0)", opacity: 0.18 },
-          { transform: "translate3d(0, 0, 0)", opacity: 1 },
-        ],
-        {
-          duration: 320,
-          easing: easeOutExpo,
-        },
-      );
-    } else if (originSnapshot?.cardRect) {
-      const panelRect = panelEl.getBoundingClientRect();
-      const cardCx =
-        originSnapshot.cardRect.left + originSnapshot.cardRect.width / 2;
-      const cardCy =
-        originSnapshot.cardRect.top + originSnapshot.cardRect.height / 2;
-      const panelCx = panelRect.left + panelRect.width / 2;
-      const panelCy = panelRect.top + panelRect.height / 2;
-      const clamp = (val: number, min: number, max: number) =>
-        Math.max(min, Math.min(max, val));
-      const dx = clamp((cardCx - panelCx) * 0.45, -260, 260);
-      const dy = clamp((cardCy - panelCy) * 0.45, -210, 210);
-
-      panelEl.animate(
-        [
-          {
-            transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.935)`,
-            opacity: 0.28,
-          },
-          { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
-        ],
-        {
-          duration: 340,
-          easing: easeOutExpo,
-        },
-      );
-    } else {
-      panelEl.animate(
-        [
-          { transform: "translate3d(0, 16px, 0) scale(0.965)", opacity: 0 },
-          { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
-        ],
-        {
-          duration: 280,
-          easing: easeOutExpo,
-        },
-      );
-    }
-
-    // Continuous Shared-Element Logo Flight from Catalog Coordinates into Product Portal
-    const activeLogoEl = isMobileViewport ? mobileLogoEl : desktopLogoEl;
-    if (originSnapshot?.logoRect && activeLogoEl) {
-      const targetRect = activeLogoEl.getBoundingClientRect();
+    // Continuous Shared-Element Logo Flight from Catalog Coordinates into Product Portal (Desktop)
+    if (!isMobileViewport && originSnapshot?.logoRect && desktopLogoEl) {
+      const targetRect = desktopLogoEl.getBoundingClientRect();
       if (targetRect.width > 0 && originSnapshot.logoRect.width > 0) {
         const ldx =
           originSnapshot.logoRect.left +
@@ -479,7 +440,7 @@ $effect(() => {
           0.45,
           Math.min(1.08, originSnapshot.logoRect.width / targetRect.width),
         );
-        activeLogoEl.animate(
+        desktopLogoEl.animate(
           [
             {
               transform: `translate3d(${ldx}px, ${ldy}px, 0) scale(${lscale})`,
@@ -528,7 +489,8 @@ function selectGroup(groupId: string): void {
 
 function adjustQuantity(delta: number): void {
   if (!selectedOffer) return;
-  quantity = clampOrderQuantity(selectedOffer, quantity + delta);
+  const step = selectedOffer.quantity?.step ?? 1;
+  quantity = clampOrderQuantity(selectedOffer, quantity + delta * step);
 }
 
 function setPresetQuantity(targetQty: number): void {
@@ -549,83 +511,10 @@ function localized(value: Parameters<typeof getText>[0]): string {
   return getText(value, locale);
 }
 
-const sharePayload = $derived.by(() => {
-  if (!app) return undefined;
-  const browserOrigin =
-    typeof window !== "undefined" ? window.location.origin : undefined;
-  const shareOrigin = resolvePublicShareOrigin(
-    page.data.siteOrigin as string | undefined,
-    browserOrigin,
-  );
-  return buildProductSharePayload({
-    app,
-    offer: selectedCurrencyOffer ?? selectedOffer,
-    includeOffer: shareIncludeOffer && Boolean(selectedOffer),
-    siteOrigin: shareOrigin,
-    locale,
-    isPreviewMode,
-  });
-});
-
-const socialShareLinks = $derived(
-  sharePayload ? buildSocialShareLinks(sharePayload) : undefined,
-);
-
 function toggleShareMenu(): void {
   if (!app) return;
   pulseMascot(220);
-  if (!shareMenuOpen) {
-    shareIncludeOffer = Boolean(selectedOffer);
-    copiedShareKind = null;
-  }
   shareMenuOpen = !shareMenuOpen;
-}
-
-function markShareCopied(kind: "link" | "message"): void {
-  copiedShareKind = kind;
-  window.clearTimeout(copiedShareTimer);
-  copiedShareTimer = window.setTimeout(() => {
-    copiedShareKind = null;
-  }, 2400);
-}
-
-async function copySharePayload(kind: "link" | "message"): Promise<void> {
-  if (!sharePayload) return;
-  const text = kind === "link" ? sharePayload.url : sharePayload.message;
-  const ok = await copyShareText(text);
-  if (!ok) {
-    toast.error(m.store_share_failed({}, { locale }));
-    return;
-  }
-  markShareCopied(kind);
-  toast.success(
-    kind === "link"
-      ? m.store_share_link_copied({}, { locale })
-      : locale === "ar"
-        ? "تم نسخ تفاصيل الباقة والرابط"
-        : "Plan details and link copied",
-  );
-}
-
-async function triggerNativeDeviceShare(): Promise<void> {
-  if (
-    !sharePayload ||
-    typeof navigator === "undefined" ||
-    typeof navigator.share !== "function"
-  ) {
-    return;
-  }
-  try {
-    await navigator.share({
-      title: sharePayload.title,
-      text: sharePayload.caption,
-      url: sharePayload.url,
-    });
-    shareMenuOpen = false;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") return;
-    await copySharePayload("message");
-  }
 }
 
 function formatMoney(amount: number, currency: string): string {
@@ -653,71 +542,11 @@ function originLabelClasses(): string {
   }
   return "text-foreground/58";
 }
-function handleDrawerTouchStart(event: TouchEvent): void {
-  if (!isMobileViewport || event.touches.length !== 1) return;
-  const target = event.target as HTMLElement | null;
-  if (target?.closest("button, a, input, select, textarea")) return;
-  dragStartY = event.touches[0].clientY;
-  dragStartTime = performance.now();
-  isDraggingDrawer = true;
-}
-
-function handleDrawerTouchMove(event: TouchEvent): void {
-  if (!isDraggingDrawer || !isMobileViewport || event.touches.length !== 1)
-    return;
-  const deltaY = event.touches[0].clientY - dragStartY;
-  if (deltaY > 0) {
-    event.preventDefault();
-    dragOffsetY = deltaY;
-  } else {
-    dragOffsetY = 0;
-  }
-}
-
-function handleDrawerTouchEnd(): void {
-  if (!isDraggingDrawer) return;
-  isDraggingDrawer = false;
-  const elapsed = Math.max(1, performance.now() - dragStartTime);
-  const velocity = dragOffsetY / elapsed;
-  if (dragOffsetY > 96 || (dragOffsetY > 28 && velocity > 0.45)) {
-    dragOffsetY = 0;
-    open = false;
-  } else {
-    dragOffsetY = 0;
-  }
-}
 </script>
 
-<Dialog bind:open>
-	<DialogContent
-		dir={getStoreDirection(locale)}
-		showCloseButton={false}
-		onEscapeKeydown={(event) => {
-			if (shareMenuOpen) {
-				event.preventDefault();
-				shareMenuOpen = false;
-			}
-		}}
-		onCloseAutoFocus={(event) => {
-			event.preventDefault();
-		}}
-		class={isMobileViewport
-			? "pointer-events-none fixed inset-0 z-[var(--z-index-modal)] flex w-auto max-w-none translate-x-0 translate-y-0 rtl:translate-x-0 flex-col items-center justify-end gap-0 rounded-none border-0 bg-transparent p-0 text-foreground shadow-none ring-0 outline-none"
-			: "pointer-events-none fixed inset-0 z-[var(--z-index-modal)] flex w-auto max-w-none translate-x-0 translate-y-0 rtl:translate-x-0 items-center justify-center gap-0 rounded-none border-0 bg-transparent p-4 text-foreground shadow-none ring-0 outline-none sm:p-6"}
-	>
-			{#if app}
-				<div
-					bind:this={panelEl}
-					data-api={isApiCreditApp ? "true" : "false"}
-					style={isMobileViewport && (isDraggingDrawer || dragOffsetY > 0)
-						? `transform: translate3d(0, ${dragOffsetY}px, 0); transition: ${isDraggingDrawer ? "none" : "transform 240ms cubic-bezier(0.16, 1, 0.3, 1)"};`
-						: isMobileViewport
-							? "transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);"
-							: undefined}
-					class={isMobileViewport
-						? "pointer-events-auto relative flex max-h-[94dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-xl border-t border-border bg-popover pb-[env(safe-area-inset-bottom)] text-foreground shadow-lg"
-						: "pointer-events-auto relative grid h-[min(86dvh,42rem)] max-h-[86dvh] w-[min(92vw,58rem)] grid-cols-12 overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-lg"}
-				>
+{#snippet detailsBody()}
+	{#if app}
+		<div class="contents">
 					<!-- Desktop Close Button -->
 					{#if !isMobileViewport}
 						<DialogClose>
@@ -737,18 +566,7 @@ function handleDrawerTouchEnd(): void {
 
 					<!-- MOBILE HEADER: Ultra-Compact Pinned Top Bar (maximizes scrollable offer viewport) -->
 					{#if isMobileViewport}
-						<header
-							role="presentation"
-							class="shrink-0 touch-none select-none border-b border-border/50 bg-card px-4 pb-2.5 pt-2 text-start"
-							ontouchstart={handleDrawerTouchStart}
-							ontouchmove={handleDrawerTouchMove}
-							ontouchend={handleDrawerTouchEnd}
-							ontouchcancel={handleDrawerTouchEnd}
-						>
-							<span
-								class="mx-auto mb-2 block h-1 w-11 rounded-full bg-foreground/26"
-								aria-hidden="true"
-							></span>
+						<header class="shrink-0 select-none border-b border-border/50 bg-card px-4 pb-2.5 pt-2 text-start">
 							<div class="flex items-center justify-between gap-2.5">
 								<div class="flex min-w-0 items-center gap-2.5">
 									<div
@@ -759,23 +577,15 @@ function handleDrawerTouchEnd(): void {
 									</div>
 									<div class="min-w-0">
 										<div class="flex flex-wrap items-center gap-1.5">
-											<DialogTitle class="text-[16.5px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
+											<DrawerTitle class="text-[16.5px] font-bold leading-tight tracking-[-0.02em] text-foreground rtl:tracking-normal">
 												<span dir="auto">{localized(app.name)}</span>
-											</DialogTitle>
+											</DrawerTitle>
 											{#if isApiCreditApp}
 												<span class="shrink-0 font-mono text-[10.5px] font-semibold text-foreground/65">
 													· {m.store_api_badge({}, { locale })}
 												</span>
 											{/if}
 										</div>
-										{#if category}
-											<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-foreground/65">
-												<span class="inline-flex shrink-0 text-foreground">
-													<AtlasGlyph categoryId={category.id} size={12} />
-												</span>
-												<span class="leading-snug">{localized(category.name)}</span>
-											</div>
-										{/if}
 									</div>
 								</div>
 								<div class="flex shrink-0 items-center gap-1">
@@ -793,7 +603,7 @@ function handleDrawerTouchEnd(): void {
 									>
 										<Share2 class="size-4" aria-hidden="true" />
 									</Button>
-									<DialogClose>
+									<DrawerClose>
 										{#snippet child({ props })}
 											<Button
 												{...props}
@@ -805,12 +615,12 @@ function handleDrawerTouchEnd(): void {
 												<X class="size-4" />
 											</Button>
 										{/snippet}
-									</DialogClose>
+									</DrawerClose>
 								</div>
 							</div>
-							<DialogDescription class="sr-only">
+							<DrawerDescription class="sr-only">
 								{localized(app.description)}
-							</DialogDescription>
+							</DrawerDescription>
 						</header>
 					{/if}
 
@@ -836,19 +646,6 @@ function handleDrawerTouchEnd(): void {
 										</div>
 
 										<div class="flex flex-col items-end gap-0.5 pt-0.5 text-end">
-											{#if isApiCreditApp}
-												<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-foreground/78">
-													<AtlasGlyph categoryId={app.categoryId} size={13} />
-													<span>{m.catalog_api_credits_tag({}, { locale })}</span>
-												</span>
-											{:else if category}
-												<span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-foreground/78">
-													<span class="inline-flex shrink-0 text-foreground">
-														<AtlasGlyph categoryId={category.id} size={13} />
-													</span>
-													<span>{localized(category.name)}</span>
-												</span>
-											{/if}
 											{#if !isPreviewMode && appDataOrigin !== "confirmed"}
 												<span class={`text-[10.5px] font-medium ${originLabelClasses()}`}>
 													{formatOriginBadge(appDataOrigin, locale)}
@@ -899,8 +696,13 @@ function handleDrawerTouchEnd(): void {
 														{m.store_selected_plan_label({}, { locale })}
 													</span>
 													<h3 class="mt-0.5 text-[13.5px] font-semibold leading-snug text-foreground" dir={getStoreDirection(locale)}>
-														{localized(selectedOffer.name)}
+														{selectedPlan?.title ?? localized(selectedOffer.name)}
 													</h3>
+													{#if selectedPlan?.isTrial}
+														<span class="mt-1 inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10.5px] font-semibold text-primary">
+															{m.store_trial_badge({}, { locale })}
+														</span>
+													{/if}
 												</div>
 												{#if selectedCreditText}
 													<span dir="ltr" class="tabular-nums lining-nums shrink-0 font-mono text-[13.5px] font-bold text-foreground">
@@ -909,15 +711,32 @@ function handleDrawerTouchEnd(): void {
 												{/if}
 											</div>
 
-											{#if selectedOffer.description}
+											{#if selectedPlan?.isTrial}
+												<div class="mt-1.5 flex items-start gap-1.5 rounded-md bg-primary/10 px-2.5 py-2 text-[11.5px] leading-snug text-foreground/78">
+													<Info class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
+													<span>{m.store_trial_notice({}, { locale })}</span>
+												</div>
+											{/if}
+											{#if selectedPlan?.description}
 												<p class="mt-1 text-[12px] leading-[1.5] text-foreground/70">
-													{localized(selectedOffer.description)}
+													{selectedPlan.description}
 												</p>
 											{/if}
 
-											<!-- Structured Commercial Spec Ledger -->
-											{#if selectedDurationText || selectedWarrantyText || selectedStockInfo || visibleAttributes.length > 0}
-												<dl class="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-control)] bg-muted/35 p-3">
+											<!-- Structured Commercial Spec Ledger (editorial hairline rows, no nested box) -->
+											{#if selectedDurationText || selectedWarrantyText || selectedStockInfo || selectedPlan?.providerName || (selectedPlan?.attributes.length ?? 0) > 0}
+												<dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border/45 pt-3.5">
+													{#if selectedPlan?.providerName}
+														<div class="col-span-2">
+															<dt class="text-[10.5px] font-medium text-foreground/55">
+																{m.store_provider_label({}, { locale })}
+															</dt>
+															<dd class="mt-0.5 text-[12px] font-semibold text-foreground">
+																{selectedPlan.providerName}
+															</dd>
+														</div>
+													{/if}
+
 													{#if selectedDurationText}
 														<div>
 															<dt class="text-[10.5px] font-medium text-foreground/55">
@@ -973,13 +792,13 @@ function handleDrawerTouchEnd(): void {
 														</div>
 													{/if}
 
-													{#each visibleAttributes as attr (attr.id)}
+													{#each selectedPlan?.attributes ?? [] as attr (attr.label)}
 														<div class="col-span-2">
 															<dt class="text-[10.5px] font-medium text-foreground/55">
-																{localized(attr.label)}
+																{attr.label}
 															</dt>
-															<dd class="mt-0.5 text-[12px] font-medium text-foreground" dir="auto">
-																{localized(attr.value)}
+															<dd class="mt-0.5 text-start text-[12px] font-medium text-foreground">
+																<bdi dir="auto">{attr.value}</bdi>
 															</dd>
 														</div>
 													{/each}
@@ -987,25 +806,25 @@ function handleDrawerTouchEnd(): void {
 											{/if}
 
 											<!-- Live Selected Plan Features Checklist -->
-											{#if selectedOffer.features?.length}
+											{#if selectedPlan?.features.length}
 												<ul class="mt-3 space-y-1.5">
-													{#each selectedOffer.features as feature}
+													{#each selectedPlan.features as feature (feature)}
 														<li class="flex items-start gap-2 text-[12px] leading-[1.45] text-foreground/86">
 															<span class="mt-0.5 inline-flex shrink-0 text-foreground">
 																<Check class="size-3.25 stroke-[2.4]" aria-hidden="true" />
 															</span>
-															<span>{localized(feature)}</span>
+															<span>{feature}</span>
 														</li>
 													{/each}
 												</ul>
 											{/if}
 
-											<!-- Collapsible "How to Use & Activate" Guide (monochrome Mulverse full-width row) -->
+											<!-- Collapsible "How to Use & Activate" Guide (clean editorial hairline row) -->
 											{#if hasTermsOrDetails}
-												<div class="mt-3 pt-1">
+												<div class="mt-4 border-t border-border/45 pt-1">
 													<Accordion type="single" value="" class="w-full">
 														<AccordionItem value="details" class="border-b-0">
-															<AccordionTrigger class="w-full rounded-[var(--radius-control)] bg-secondary/60 px-3.5 py-2.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-secondary hover:text-foreground hover:no-underline focus-visible:ring-inset">
+															<AccordionTrigger class="w-full px-0 py-2.5 text-[12px] font-semibold text-foreground/85 transition-colors hover:text-foreground hover:no-underline focus-visible:ring-inset">
 																<span>
 																	{m.checkout_how_to_activate({}, { locale })}
 																</span>
@@ -1043,10 +862,11 @@ function handleDrawerTouchEnd(): void {
 									{/key}
 								{/if}
 
-								<!-- Keep the offer's commercial status visible without duplicating policy links. -->
-								<div class="mx-5 mb-4 text-[11px] leading-[1.5] text-foreground/58">
-									<p>{originNoticeText()}</p>
-								</div>
+								{#if appDataOrigin !== "confirmed"}
+									<div class="mx-5 mb-4 text-[11px] leading-[1.5] text-foreground/58">
+										<p>{originNoticeText()}</p>
+									</div>
+								{/if}
 							</div>
 						</aside>
 					{/if}
@@ -1217,53 +1037,48 @@ function handleDrawerTouchEnd(): void {
 							{/if}
 
 							{#snippet mobileInlineSelectedDetails()}
-								{#if isMobileViewport && selectedOffer && (visibleAttributes.length > 0 || selectedOffer.features?.length || hasTermsOrDetails)}
+								{#if isMobileViewport && selectedOffer && (selectedPlan?.hasDetails || hasTermsOrDetails)}
 									{#key selectedOffer.id}
 										<div
 											data-mobile-inline-plan-details={selectedOffer.id}
-											class="border-b border-border/50 bg-card/45 px-4 py-2.5"
+											class="border-b border-border/45 bg-foreground/[0.02] px-4 py-2"
 										>
 											<Accordion type="single" value="" class="w-full">
 												<AccordionItem value="mobile-inline-details" class="border-b-0">
-													<AccordionTrigger class="w-full rounded-xl border border-border bg-popover px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-muted hover:text-foreground hover:no-underline">
+													<AccordionTrigger class="w-full px-0 py-2.5 text-[12.5px] font-semibold text-foreground/85 transition-colors hover:text-foreground hover:no-underline">
 														<span>
 															{m.store_full_specs_how_to_activate({}, { locale })}
 														</span>
 													</AccordionTrigger>
-													<AccordionContent class="space-y-2.5 px-1 pb-1.5 pt-3 text-[12.5px] leading-[1.6] text-foreground/78">
-														{#each visibleAttributes as attr (attr.id)}
+													<AccordionContent class="space-y-2.5 px-0 pb-2 pt-2 text-[12.5px] leading-[1.6] text-foreground/78">
+														{#if selectedPlan?.description}
+															<p class="[overflow-wrap:anywhere]">{selectedPlan.description}</p>
+														{/if}
+														{#each selectedPlan?.attributes ?? [] as attr (attr.label)}
 															<div>
-																<span class="text-[11.5px] font-medium text-foreground/55">{localized(attr.label)}:</span>
-																<span class="ms-1 font-semibold text-foreground" dir="auto">{localized(attr.value)}</span>
+																<span class="text-[11.5px] font-medium text-foreground/55">{attr.label}:</span>
+																<span class="ms-1 font-semibold text-foreground [overflow-wrap:anywhere]" dir="auto">{attr.value}</span>
 															</div>
 														{/each}
-														{#if selectedOffer.features?.length}
+														{#if selectedPlan?.features.length}
 															<ul class="space-y-1.5">
-																{#each selectedOffer.features as feature}
+																{#each selectedPlan.features as feature (feature)}
 																	<li class="flex items-start gap-1.5">
 																		<Check class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-																		<span dir="auto">{localized(feature)}</span>
+																		<span class="[overflow-wrap:anywhere]" dir="auto">{feature}</span>
 																	</li>
 																{/each}
 															</ul>
 														{/if}
-														{#if selectedOffer.details}
-															<MarkdownContent content={selectedOffer.details} {locale} hideFirstHeading />
-														{:else if selectedOffer.fulfillment}
+														{#each selectedPlan?.sections ?? [] as section}
+															<MarkdownContent content={section} {locale} hideFirstHeading />
+														{/each}
+														{#if selectedPlan?.instructions.length}
 															<ul class="space-y-1">
-																{#if selectedOffer.fulfillment.activation}
-																	<li>{localized(selectedOffer.fulfillment.activation)}</li>
-																{/if}
-																{#if selectedOffer.fulfillment.delivery}
-																	<li>{localized(selectedOffer.fulfillment.delivery)}</li>
-																{/if}
+																{#each selectedPlan.instructions as instruction (instruction)}
+																	<li class="[overflow-wrap:anywhere]">{instruction}</li>
+																{/each}
 															</ul>
-														{/if}
-														{#if selectedOffer.terms}
-															<MarkdownContent content={selectedOffer.terms} {locale} hideFirstHeading />
-														{/if}
-														{#if app?.details}
-															<MarkdownContent content={app.details} {locale} hideFirstHeading />
 														{/if}
 													</AccordionContent>
 												</AccordionItem>
@@ -1278,7 +1093,7 @@ function handleDrawerTouchEnd(): void {
 									<div
 										role="radiogroup"
 										aria-labelledby="store-offers-heading"
-										class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+										class="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2.5"
 									>
 										{#each visibleOffers as offer (offer.id)}
 											{@const isSelected = selectedOffer?.id === offer.id}
@@ -1291,8 +1106,6 @@ function handleDrawerTouchEnd(): void {
 											{@const compareAtText = isConfirmedOffer ? formatStorePrice(displayOffer.compareAtPrice, locale) : undefined}
 											{@const tileSavings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const stock = formatStoreStock(offer, locale)}
-											{@const tileSupplier = offer.attributes?.find((a) => a.id === "supplier-code")}
-											{@const tileSupplierCode = tileSupplier ? localized(tileSupplier.value) : undefined}
 											<button
 												type="button"
 												role="radio"
@@ -1308,8 +1121,8 @@ function handleDrawerTouchEnd(): void {
 
 												<div class="w-full space-y-1">
 													<div class="flex w-full items-center justify-between gap-1.5">
-														<span dir="ltr" class="tabular-nums lining-nums font-mono text-[1.15rem] font-bold tracking-[-0.02em] text-foreground">
-															{creditText}
+														<span dir="auto" class="tabular-nums lining-nums min-w-0 text-[1rem] font-bold leading-snug tracking-[-0.015em] text-foreground">
+															<bdi dir="auto">{creditText}</bdi>
 														</span>
 														<span
 															class={`grid size-4.5 shrink-0 place-items-center rounded-full transition-all duration-180 ${
@@ -1337,7 +1150,7 @@ function handleDrawerTouchEnd(): void {
 														<bdi>{priceText ?? m.store_price_pending({}, { locale })}</bdi>
 													</div>
 													{#if compareAtText && tileSavings > 0}
-														<div class="tabular-nums lining-nums flex items-center gap-1.5 whitespace-nowrap text-[11px]">
+														<div class="tabular-nums lining-nums flex flex-wrap items-center gap-1.5 text-[11px]">
 															<span dir="ltr" class="text-foreground/48 line-through">
 																<bdi>{compareAtText}</bdi>
 															</span>
@@ -1349,11 +1162,6 @@ function handleDrawerTouchEnd(): void {
 													{#if stock}
 														<div class="tabular-nums lining-nums text-[11.5px] leading-snug text-foreground/60">
 															{stock.label}
-														</div>
-													{/if}
-													{#if tileSupplierCode}
-														<div dir="ltr" class="font-mono text-[10px] font-medium text-foreground/52 break-all">
-															{tileSupplierCode}
 														</div>
 													{/if}
 												</div>
@@ -1389,21 +1197,6 @@ function handleDrawerTouchEnd(): void {
 														</span>
 													{/if}
 												</div>
-												{#if selectedOffer.description}
-													<p class="text-[13px] leading-[1.6] text-foreground/78">
-														{localized(selectedOffer.description)}
-													</p>
-												{/if}
-												{#if selectedOffer.features?.length}
-													<ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-														{#each selectedOffer.features as feature}
-															<li class="flex items-start gap-2 text-[12.5px] leading-[1.5] text-foreground/84">
-																<Check class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-																<span dir="auto">{localized(feature)}</span>
-															</li>
-														{/each}
-													</ul>
-												{/if}
 											</div>
 										{/key}
 										{@render mobileInlineSelectedDetails()}
@@ -1431,10 +1224,9 @@ function handleDrawerTouchEnd(): void {
 											{@const savings = isConfirmedOffer ? getCompareAtSavingsPercent(displayOffer) : 0}
 											{@const inStock = isOfferInStock(offer)}
 											{@const isAvailable = app.status === "active" && offer.status === "active" && formattedPrice !== undefined && inStock}
-											{@const colSupplier = offer.attributes?.find((a) => a.id === "supplier-code")}
-											{@const colSupplierCode = colSupplier ? localized(colSupplier.value) : undefined}
 											{@const colDealAttr = offer.attributes?.find((a) => a.id === "deal")}
 											{@const colDealBadge = colDealAttr ? localized(colDealAttr.value).trim() : undefined}
+											{@const colIsTrial = presentPlan(app, offer, locale).isTrial}
 											<button
 												type="button"
 												role="radio"
@@ -1453,8 +1245,8 @@ function handleDrawerTouchEnd(): void {
 												<div class="space-y-3">
 													<div class="flex items-start justify-between gap-2">
 														<div>
-															<div class="text-[16px] font-semibold tracking-[-0.015em] text-foreground rtl:tracking-normal" dir={getStoreDirection(locale)}>
-																<bdi dir={getStoreDirection(locale)}>{localized(offer.name)}</bdi>
+															<div class="text-[16px] font-semibold tracking-[-0.015em] text-foreground [overflow-wrap:anywhere] rtl:tracking-normal" dir="auto">
+																<bdi dir="auto">{localized(offer.name)}</bdi>
 															</div>
 															{#if formattedDuration}
 																<div class="mt-0.5 text-[12.5px] font-medium text-foreground/62">
@@ -1476,9 +1268,14 @@ function handleDrawerTouchEnd(): void {
 														</span>
 													</div>
 
-													{#if isAvailable && (colDealBadge || offer.badges?.length)}
+													{#if isAvailable && (colIsTrial || colDealBadge || offer.badges?.length)}
 														<div class="flex flex-wrap gap-1.5">
-															{#if colDealBadge}
+														{#if colIsTrial}
+															<Badge class="border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+																{m.store_trial_badge({}, { locale })}
+															</Badge>
+														{/if}
+														{#if colDealBadge}
 																<Badge variant="secondary" class="px-2 py-0.5 text-[11px] font-semibold">
 																	{colDealBadge}
 																</Badge>
@@ -1491,11 +1288,6 @@ function handleDrawerTouchEnd(): void {
 														</div>
 													{/if}
 
-													{#if offer.description}
-														<p class="text-[13px] leading-[1.55] text-foreground/68">
-															{localized(offer.description)}
-														</p>
-													{/if}
 												</div>
 
 												<div class="space-y-1.5 pt-2">
@@ -1536,11 +1328,6 @@ function handleDrawerTouchEnd(): void {
 															<span>{formattedWarranty}</span>
 														</div>
 													{/if}
-													{#if colSupplierCode}
-														<div dir="ltr" class="pt-0.5 font-mono text-[10.5px] font-medium text-foreground/52">
-															{colSupplierCode}
-														</div>
-													{/if}
 												</div>
 											</button>
 											{#if isSelected}
@@ -1553,12 +1340,13 @@ function handleDrawerTouchEnd(): void {
 								</div>
 							{:else if visibleOffers.length > 0}
 								<!-- MODE C: MULTI-TIER / BULK ARCHITECTURAL PLAN LEDGER -->
-								<div role="radiogroup" aria-labelledby="store-offers-heading">
+								<div role="radiogroup" aria-labelledby="store-offers-heading" class="divide-y divide-border/45 border-b border-border/45">
 									{#each visibleOffers as offer (offer.id)}
+										{@const displayOffer = displayOffersById.get(offer.id) ?? offer}
 										<OfferCard
-											appId={app.id}
-											{offer}
-											appStatus={app.status}
+											{app}
+											offer={displayOffer}
+											groupName={`offer-choice-${app.id}`}
 											{isPreviewMode}
 											{locale}
 											selected={selectedOffer?.id === offer.id}
@@ -1617,15 +1405,16 @@ function handleDrawerTouchEnd(): void {
 
 									{#if showOutOfStockSection}
 										<div
-											class="border-t border-border/40 bg-foreground/[0.015]"
+											class="divide-y divide-border/45 border-t border-border/45 bg-foreground/[0.015]"
 											role="group"
 											aria-label={m.store_oos_section_toggle({}, { locale })}
 										>
 											{#each outOfStockOrderedOffers as offer (offer.id)}
+												{@const displayOffer = displayOffersById.get(offer.id) ?? offer}
 												<OfferCard
-													appId={app.id}
-													{offer}
-													appStatus={app.status}
+													{app}
+													offer={displayOffer}
+													groupName={`offer-oos-${app.id}`}
 													{isPreviewMode}
 													{locale}
 													selected={selectedOffer?.id === offer.id}
@@ -1673,7 +1462,7 @@ function handleDrawerTouchEnd(): void {
 											<Button
 												variant="ghost"
 												size="icon"
-												disabled={!isSelectedInStock || (maxQty !== undefined && quantity >= maxQty)}
+												disabled={!isSelectedInStock || (maxQty !== undefined && clampOrderQuantity(selectedOffer, quantity + (selectedOffer.quantity?.step ?? 1)) === quantity)}
 												onclick={() => adjustQuantity(1)}
 												aria-label={m.store_quantity_increase({}, { locale })}
 												class="cursor-pointer text-foreground hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-35"
@@ -1685,14 +1474,15 @@ function handleDrawerTouchEnd(): void {
 										</div>
 
 										{#if isApiCreditApp && (maxQty === undefined || maxQty >= 10)}
-											<div class="flex items-center gap-1.5">
+											<div class="flex flex-wrap items-center gap-1.5">
 												{#each [1, 5, 10] as preset (preset)}
 													<Button
 														variant={(calculation?.quantity ?? quantity) === preset ? "default" : "secondary"}
-														size="xs"
+														size="sm"
 														disabled={!isSelectedInStock}
 														onclick={() => setPresetQuantity(preset)}
-														class="tabular-nums lining-nums cursor-pointer px-2.5 py-1 text-[11.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+														dir="ltr"
+														class="tabular-nums lining-nums min-h-9 cursor-pointer px-2.5 text-[11.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-40"
 													>
 														×{preset}
 													</Button>
@@ -1702,7 +1492,7 @@ function handleDrawerTouchEnd(): void {
 									</div>
 
 									<!-- Live Calculated Total or Transparent Pending Status -->
-									<div class="tabular-nums lining-nums flex shrink-0 flex-col items-end text-end">
+									<div class="tabular-nums lining-nums flex min-w-0 flex-col items-end text-end">
 										{#if calculation && canOrderSelected}
 											{@const selectedSavings = selectedCurrencyOffer ? getCompareAtSavingsPercent(selectedCurrencyOffer) : 0}
 											{@const selectedCompareTotal =
@@ -1712,8 +1502,8 @@ function handleDrawerTouchEnd(): void {
 															selectedCurrencyOffer.compareAtPrice.currency,
 														)
 													: undefined}
-											<div class="flex items-center justify-end gap-1.5">
-												<span class="whitespace-nowrap text-[11.5px] font-medium text-foreground/58">
+											<div class="flex flex-wrap items-center justify-end gap-1.5">
+												<span class="text-[11.5px] font-medium text-foreground/58">
 													{m.store_total_label({}, { locale })}
 												</span>
 												{#if selectedSavings > 0}
@@ -1726,20 +1516,20 @@ function handleDrawerTouchEnd(): void {
 													</Badge>
 												{/if}
 											</div>
-											<div class="flex items-baseline justify-end gap-2">
+											<div class="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-0.5">
 												{#if calculation.discountAmount > 0}
-													<span class="whitespace-nowrap text-[12px] font-semibold text-primary">
+													<span class="text-[12px] font-semibold text-primary">
 														<bdi>{formatStoreSavedBadge(
 															formatMoney(calculation.discountAmount, calculation.currency),
 															locale,
 														)}</bdi>
 													</span>
 												{:else if calculation.bonusUnits > 0}
-													<span class="whitespace-nowrap text-[12px] font-semibold text-foreground">
+													<span class="text-[12px] font-semibold text-foreground">
 														<bdi>{m.store_bonus_units_applied({ count: calculation.bonusUnits }, { locale })}</bdi>
 													</span>
 												{:else if selectedCompareTotal}
-													<span dir="ltr" class="whitespace-nowrap text-[12px] text-foreground/45 line-through">
+													<span dir="ltr" class="text-[12px] text-foreground/45 line-through">
 														<bdi>{selectedCompareTotal}</bdi>
 													</span>
 												{/if}
@@ -1783,7 +1573,9 @@ function handleDrawerTouchEnd(): void {
 									<span>
 										{selectedOffer
 											? isSelectedInStock && canOrderSelected
-												? m.store_request_offer({}, { locale })
+												? selectedPlan?.isTrial
+													? m.store_trial_cta({}, { locale })
+													: m.store_request_offer({}, { locale })
 												: !isSelectedInStock
 													? m.store_stock_out({}, { locale })
 													: m.store_offer_unavailable({}, { locale })
@@ -1800,238 +1592,59 @@ function handleDrawerTouchEnd(): void {
 						</footer>
 					</div>
 
-					{#if shareMenuOpen && sharePayload && socialShareLinks}
-						<!-- Interactive Social Share Drawer / Popover -->
-						<div
-							role="presentation"
-							transition:fade={{ duration: reducedMotion ? 0 : 150 }}
-							class="absolute inset-0 z-40 flex items-end justify-center bg-background/60 backdrop-blur-[2px] sm:items-center sm:p-5"
-							onclick={(event) => {
-								if (event.target === event.currentTarget) {
-									shareMenuOpen = false;
-								}
-							}}
-						>
-							<div
-								role="dialog"
-								aria-modal="true"
-								aria-label={m.store_share_product({}, { locale })}
-								transition:fly={{
-									y: reducedMotion ? 0 : 16,
-									duration: reducedMotion ? 0 : 210,
-									easing: cubicOut,
-								}}
-								class="w-full overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:max-w-[27.5rem] sm:rounded-xl"
-							>
-								<!-- Share Sheet Header -->
-								<div class="flex items-center justify-between border-b border-border/60 px-4 py-3 sm:px-5">
-									<div class="flex items-center gap-2">
-										<Share2 class="size-4 text-primary" aria-hidden="true" />
-										<h3 class="text-[14px] font-semibold text-foreground">
-											{m.store_share_product({}, { locale })}
-										</h3>
-									</div>
-									<button
-										type="button"
-										class="grid size-7 cursor-pointer place-items-center rounded-md text-foreground/60 transition-colors hover:bg-secondary hover:text-foreground"
-										aria-label={m.store_close_details({}, { locale })}
-										onclick={() => {
-											shareMenuOpen = false;
-										}}
-									>
-										<X class="size-4" />
-									</button>
-								</div>
-
-								<div class="space-y-4 p-4 sm:p-5">
-									<!-- Shared Item Preview Card -->
-									<div class="rounded-lg border border-border/60 bg-background/70 p-3">
-										<div class="flex items-start gap-3">
-											<div class="shrink-0 pt-0.5">
-												<AppLogo {app} {locale} size={34} framed={false} decorative />
-											</div>
-											<div class="min-w-0 flex-1 space-y-1">
-												<p class="text-[13.5px] font-semibold leading-snug text-foreground break-words" dir="auto">
-													{sharePayload.title}
-												</p>
-												{#if sharePayload.priceText || sharePayload.durationText}
-													<div class="flex flex-wrap items-center gap-1.5 text-[12px] text-foreground/72 tabular-nums">
-														{#if sharePayload.priceText}
-															<span class="font-semibold text-foreground" dir="ltr">
-																<bdi>{sharePayload.priceText}</bdi>
-															</span>
-														{/if}
-														{#if sharePayload.compareAtText}
-															<span class="text-[11px] text-foreground/45 line-through" dir="ltr">
-																<bdi>{sharePayload.compareAtText}</bdi>
-															</span>
-														{/if}
-														{#if sharePayload.savingsPercent > 0}
-															<Badge variant="success" dir="ltr" class="px-1.5 py-0 text-[10px]">
-																-{sharePayload.savingsPercent}%
-															</Badge>
-														{/if}
-														{#if sharePayload.durationText}
-															<span class="text-foreground/55">· {sharePayload.durationText}</span>
-														{/if}
-													</div>
-												{/if}
-											</div>
-										</div>
-
-										<!-- Toggle Exact Plan vs Whole Product -->
-										{#if selectedOffer}
-											<div class="mt-2.5 grid grid-cols-2 gap-1 rounded-md bg-muted/70 p-1">
-												<button
-													type="button"
-													class={`cursor-pointer rounded px-2 py-1 text-[11.5px] font-medium transition-colors ${
-														shareIncludeOffer
-															? "bg-card text-foreground shadow-xs"
-															: "text-foreground/62 hover:text-foreground"
-													}`}
-													onclick={() => {
-														shareIncludeOffer = true;
-													}}
-												>
-													{locale === "ar" ? "الباقة المحددة الآن" : "Selected plan"}
-												</button>
-												<button
-													type="button"
-													class={`cursor-pointer rounded px-2 py-1 text-[11.5px] font-medium transition-colors ${
-														!shareIncludeOffer
-															? "bg-card text-foreground shadow-xs"
-															: "text-foreground/62 hover:text-foreground"
-													}`}
-													onclick={() => {
-														shareIncludeOffer = false;
-													}}
-												>
-													{locale === "ar" ? "صفحة المنتج عامة" : "All product plans"}
-												</button>
-											</div>
-										{/if}
-
-										<!-- Clean Normalized URL + 1-Tap Copy Link -->
-										<div class="mt-2.5 flex items-center gap-2 rounded-md border border-border/60 bg-card px-2.5 py-1.5">
-											<span
-												dir="ltr"
-												class="min-w-0 flex-1 break-all font-mono text-[11.5px] leading-snug text-foreground/78 select-all"
-											>
-												{sharePayload.displayUrl}
-											</span>
-											<button
-												type="button"
-												class={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11.5px] font-semibold transition-colors ${
-													copiedShareKind === "link"
-														? "bg-primary/15 text-primary"
-														: "bg-muted text-foreground hover:bg-secondary"
-												}`}
-												onclick={() => void copySharePayload("link")}
-											>
-												{#if copiedShareKind === "link"}
-													<Check class="size-3.5" aria-hidden="true" />
-													<span>{locale === "ar" ? "تم" : "Copied"}</span>
-												{:else}
-													<span>{locale === "ar" ? "نسخ الرابط" : "Copy link"}</span>
-												{/if}
-											</button>
-										</div>
-									</div>
-
-									<!-- Social Platforms Row (Clean Links & Exact Shared Offer) -->
-									<div class="grid grid-cols-4 gap-2">
-										<a
-											href={socialShareLinks.whatsapp}
-											target="_blank"
-											rel="noopener noreferrer"
-											onclick={() => pulseMascot(240)}
-											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
-										>
-											<span class="grid size-8 place-items-center rounded-full bg-[#25D366]/14 text-[#128C7E] dark:text-[#25D366]">
-												<svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
-													<path d="M12.04 2a9.9 9.9 0 0 0-8.44 15.08L2 22l5.06-1.56A9.92 9.92 0 1 0 12.04 2m5.74 14.07c-.24.68-1.42 1.29-1.97 1.37-.52.08-1.17.11-1.89-.12a17.2 17.2 0 0 1-1.72-.63c-3.03-1.31-5.01-4.38-5.16-4.58-.15-.21-1.23-1.64-1.23-3.13 0-1.48.78-2.21 1.05-2.52.27-.3.6-.38.8-.38h.58c.19 0 .44-.07.69.52.25.6.86 2.1.94 2.25.07.15.12.33.02.54-.1.2-.15.33-.3.51-.15.18-.32.4-.46.53-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.06 2.18 1.39 2.48 1.54.3.15.48.13.66-.08.18-.2.75-.87.95-1.18.2-.3.4-.25.68-.15.27.1 1.75.83 2.05.98.3.15.5.22.58.35.07.13.07.75-.17 1.43" />
-												</svg>
-											</span>
-											<span>{locale === "ar" ? "واتساب" : "WhatsApp"}</span>
-										</a>
-
-										<a
-											href={socialShareLinks.telegram}
-											target="_blank"
-											rel="noopener noreferrer"
-											onclick={() => pulseMascot(240)}
-											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
-										>
-											<span class="grid size-8 place-items-center rounded-full bg-[#229ED9]/14 text-[#229ED9]">
-												<svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
-													<path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
-												</svg>
-											</span>
-											<span>{locale === "ar" ? "تيليجرام" : "Telegram"}</span>
-										</a>
-
-										<a
-											href={socialShareLinks.x}
-											target="_blank"
-											rel="noopener noreferrer"
-											onclick={() => pulseMascot(240)}
-											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
-										>
-											<span class="grid size-8 place-items-center rounded-full bg-foreground/10 text-foreground">
-												<svg viewBox="0 0 24 24" class="size-3.5" fill="currentColor" aria-hidden="true">
-													<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-												</svg>
-											</span>
-											<span>X</span>
-										</a>
-
-										<a
-											href={socialShareLinks.facebook}
-											target="_blank"
-											rel="noopener noreferrer"
-											onclick={() => pulseMascot(240)}
-											class="group flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2.5 text-center text-[11.5px] font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-primary/[0.06]"
-										>
-											<span class="grid size-8 place-items-center rounded-full bg-[#1877F2]/14 text-[#1877F2]">
-												<svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
-													<path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95" />
-												</svg>
-											</span>
-											<span>{locale === "ar" ? "فيسبوك" : "Facebook"}</span>
-										</a>
-									</div>
-
-									<!-- Structured Text Copy & Native System Share -->
-									<div class="flex flex-col gap-2 sm:flex-row">
-										<Button
-											variant="outline"
-											class="flex-1 cursor-pointer justify-center gap-2 text-[12.5px] font-semibold"
-											onclick={() => void copySharePayload("message")}
-										>
-											{#if copiedShareKind === "message"}
-												<Check class="size-4 text-primary" aria-hidden="true" />
-												<span>{locale === "ar" ? "تم نسخ التفاصيل والرابط" : "Copied invite & link"}</span>
-											{:else}
-												<span>{locale === "ar" ? "نسخ التفاصيل والرابط" : "Copy plan & link"}</span>
-											{/if}
-										</Button>
-
-										{#if supportsNativeShare}
-											<Button
-												variant="default"
-												class="flex-1 cursor-pointer justify-center gap-2 text-[12.5px] font-semibold"
-												onclick={() => void triggerNativeDeviceShare()}
-											>
-												<Share2 class="size-4" aria-hidden="true" />
-												<span>{locale === "ar" ? "تطبيقات أخرى" : "More apps"}</span>
-											</Button>
-										{/if}
-									</div>
-								</div>
-							</div>
-						</div>
-					{/if}
+					<ProductShareDialog
+						bind:open={shareMenuOpen}
+						{app}
+						selectedOffer={selectedCurrencyOffer ?? selectedOffer}
+						hasSelectedOffer={Boolean(selectedOffer)}
+						siteOrigin={page.data.siteOrigin as string | undefined}
+						{locale}
+						{isPreviewMode}
+						{reducedMotion}
+					/>
 				</div>
-			{/if}
-	</DialogContent>
-</Dialog>
+	{/if}
+{/snippet}
+
+{#if isMobileViewport}
+	<Drawer bind:open shouldScaleBackground={false} noBodyStyles={true}>
+		<DrawerContent
+			bind:ref={panelEl}
+			dir={getStoreDirection(locale)}
+			data-api={isApiCreditApp ? "true" : "false"}
+			onEscapeKeydown={(event) => {
+				if (shareMenuOpen) {
+					event.preventDefault();
+					shareMenuOpen = false;
+				}
+			}}
+			onCloseAutoFocus={(event) => {
+				event.preventDefault();
+			}}
+			class="flex h-[92dvh] flex-col gap-0 overflow-hidden overscroll-contain border-x-0 border-b-0 border-t border-border bg-popover p-0 pb-[env(safe-area-inset-bottom)] text-foreground shadow-lg data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[94dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[var(--radius-control)]"
+		>
+			{@render detailsBody()}
+		</DrawerContent>
+	</Drawer>
+{:else}
+	<Dialog bind:open>
+		<DialogContent
+			bind:ref={panelEl}
+			dir={getStoreDirection(locale)}
+			showCloseButton={false}
+			data-api={isApiCreditApp ? "true" : "false"}
+			onEscapeKeydown={(event) => {
+				if (shareMenuOpen) {
+					event.preventDefault();
+					shareMenuOpen = false;
+				}
+			}}
+			onCloseAutoFocus={(event) => {
+				event.preventDefault();
+			}}
+			class="grid h-[min(86dvh,42rem)] max-h-[86dvh] w-[min(92vw,58rem)] max-w-[min(92vw,58rem)] grid-cols-12 gap-0 overflow-hidden rounded-[var(--radius-control)] border border-border bg-popover p-0 text-foreground shadow-lg sm:p-0"
+		>
+			{@render detailsBody()}
+		</DialogContent>
+	</Dialog>
+{/if}

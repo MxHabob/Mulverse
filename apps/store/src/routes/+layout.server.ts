@@ -1,7 +1,9 @@
+import { getTopPopularAppSlugs } from "#lib/server/redis.js";
 import {
   getStoreSiteOrigin,
   resolveActiveStoreCatalog,
 } from "#lib/server/store-mode.js";
+import { resolveLivePricingConfig } from "#lib/server/suppliers/pricing.js";
 import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = async ({
@@ -35,6 +37,8 @@ export const load: LayoutServerLoad = async ({
   });
 
   const siteOrigin = getStoreSiteOrigin(url.origin);
+  const { launchDiscountPercent } = resolveLivePricingConfig();
+  const popularAppSlugs = await getTopPopularAppSlugs(11).catch(() => []);
 
   return {
     apps: catalog.apps.filter((app) => app.status !== "draft"),
@@ -47,5 +51,7 @@ export const load: LayoutServerLoad = async ({
     fxRates,
     currencyMatrix,
     siteOrigin,
+    launchDiscountPercent,
+    popularAppSlugs,
   };
 };
