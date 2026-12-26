@@ -18,6 +18,7 @@ import {
   getMascotMood,
   pulseMascot,
 } from "#lib/mascot.svelte.js";
+import { scrollToTop } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
@@ -56,10 +57,7 @@ function handleBrandClick(event: MouseEvent): void {
     !window.location.search
   ) {
     event.preventDefault();
-    window.scrollTo({
-      top: 0,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-    });
+    scrollToTop();
   }
 }
 

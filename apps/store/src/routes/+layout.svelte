@@ -5,11 +5,17 @@ import { getText } from "@mulverse/catalog";
 import type { App, Category, Subscription } from "@mulverse/catalog";
 import {
   InteractionProvider,
-  prefersReducedMotion,
   ScrollProgress,
   Toaster,
 } from "@mulverse/ui";
 import { onMount } from "svelte";
+import {
+  destroyStoreScrollManager,
+  initStoreScrollManager,
+  pauseStoreScroll,
+  refreshStoreScrollTriggers,
+  resumeStoreScroll,
+} from "#lib/motion/scroll-manager.js";
 import FluidField from "#lib/components/graphics/fluid-field.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
 import StoreFooter from "#lib/components/store-footer.svelte";
@@ -68,14 +74,9 @@ function openFooterApp(app: App): void {
   );
 }
 
-let scrollTriggerApi: typeof import("gsap/ScrollTrigger").ScrollTrigger | null =
-  null;
-
 onMount(() => {
   const stopTheme = initStoreTheme();
-  let disposed = false;
   let scrollbarTimeout = 0;
-  let scrollFrame = 0;
 
   const updateScrollbar = (scroll: number, limit: number): void => {
     if (limit <= 1 || modalOpen || tabHidden) {
@@ -91,32 +92,8 @@ onMount(() => {
       scrollbarVisible = false;
     }, 1500);
   };
-  const onNativeScroll = (): void => {
-    scrollTriggerApi?.update();
-    if (scrollFrame) return;
-    scrollFrame = window.requestAnimationFrame(() => {
-      scrollFrame = 0;
-      const scrollLimit =
-        document.documentElement.scrollHeight - window.innerHeight;
-      updateScrollbar(window.scrollY, scrollLimit);
-    });
-  };
 
-  window.addEventListener("scroll", onNativeScroll, { passive: true });
-  onNativeScroll();
-
-  void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
-    ([{ gsap }, { ScrollTrigger }]) => {
-      if (disposed) return;
-      scrollTriggerApi = ScrollTrigger;
-      gsap.registerPlugin(ScrollTrigger);
-      ScrollTrigger.config({
-        ignoreMobileResize: true,
-        limitCallbacks: true,
-      });
-      ScrollTrigger.refresh();
-    },
-  );
+  void initStoreScrollManager(updateScrollbar);
 
   const syncDocumentLocale = () => {
     locale = getStoreLocale();
@@ -152,6 +129,7 @@ onMount(() => {
     if (bodyStyle.length === 0) {
       document.body.removeAttribute("style");
     }
+    resumeStoreScroll();
   };
 
   const onModalChange = (event: Event) => {
@@ -162,7 +140,10 @@ onMount(() => {
       window.cancelAnimationFrame(modalUnlockFrame);
       modalUnlockFrame = 0;
     }
-    if (!modalOpen) {
+    if (modalOpen) {
+      pauseStoreScroll();
+    } else {
+      resumeStoreScroll();
       modalUnlockFrame = window.requestAnimationFrame(() => {
         modalUnlockFrame = 0;
         releaseBodyLocksIfIdle();
@@ -182,19 +163,14 @@ onMount(() => {
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   return () => {
-    disposed = true;
     stopTheme();
     window.clearTimeout(scrollbarTimeout);
     window.clearTimeout(modalUnlockTimer);
-    if (scrollFrame) {
-      window.cancelAnimationFrame(scrollFrame);
-      scrollFrame = 0;
-    }
     if (modalUnlockFrame) {
       window.cancelAnimationFrame(modalUnlockFrame);
       modalUnlockFrame = 0;
     }
-    window.removeEventListener("scroll", onNativeScroll);
+    destroyStoreScrollManager();
     window.removeEventListener(STORE_LOCALE_CHANGE_EVENT, syncDocumentLocale);
     window.removeEventListener("mulverse:store-modal", onModalChange);
     document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -203,7 +179,7 @@ onMount(() => {
 
 afterNavigate(() => {
   window.requestAnimationFrame(() => {
-    scrollTriggerApi?.refresh();
+    refreshStoreScrollTriggers();
   });
 });
 </script>

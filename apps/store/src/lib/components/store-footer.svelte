@@ -10,6 +10,11 @@ import BouncingLogos from "#lib/features/catalog/bouncing-logos.svelte";
 import { getStorePolicyLinks } from "#lib/content/store-policies.js";
 import { getLocalizedStoreHref, type StoreLocale } from "#lib/i18n.js";
 import { pulseMascot } from "#lib/mascot.svelte.js";
+import {
+  refreshStoreScrollTriggers,
+  scrollToElement,
+  scrollToTop as scrollPageToTop,
+} from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
@@ -79,19 +84,13 @@ function clearNewsletterStatus(): void {
 
 function scrollToTop(): void {
   pulseMascot(520);
-  window.scrollTo({
-    top: 0,
-    behavior: prefersReducedMotion() ? "auto" : "smooth",
-  });
+  scrollPageToTop();
 }
 
 function scrollToContact(event: MouseEvent): void {
   event.preventDefault();
   pulseMascot(360);
-  siteFooterEl?.scrollIntoView({
-    behavior: prefersReducedMotion() ? "auto" : "smooth",
-    block: "start",
-  });
+  scrollToElement(siteFooterEl);
 }
 
 onMount(() => {
@@ -131,7 +130,7 @@ onMount(() => {
     refreshFrame = window.requestAnimationFrame(() => {
       refreshFrame = 0;
       if (!disposed) {
-        ScrollTriggerApi?.refresh();
+        refreshStoreScrollTriggers();
       }
     });
   };
@@ -172,6 +171,7 @@ onMount(() => {
       endTrigger: footerRevealEl,
       end: "top top",
       pin: true,
+      pinType: "transform",
       pinSpacing: false,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -217,7 +217,7 @@ onMount(() => {
       animation: revealTimeline,
     });
 
-    ScrollTriggerApi?.refresh();
+    refreshStoreScrollTriggers();
   };
 
   const handleResize = (): void => {
