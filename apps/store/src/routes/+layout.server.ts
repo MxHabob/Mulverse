@@ -10,7 +10,7 @@ export const load: LayoutServerLoad = async ({
   url,
   request,
   cookies,
-  setHeaders,
+  locals,
 }) => {
   const {
     catalog,
@@ -29,12 +29,10 @@ export const load: LayoutServerLoad = async ({
   });
 
   // Never let browsers hold a degraded partial-sync page in cache.
-  setHeaders({
-    "cache-control":
-      isCatalogUnavailable || isCompleteSync === false
-        ? "private, no-cache"
-        : "private, max-age=30, stale-while-revalidate=60",
-  });
+  (locals as { cacheControl?: string }).cacheControl =
+    isCatalogUnavailable || isCompleteSync === false
+      ? "private, no-cache"
+      : "private, max-age=30, stale-while-revalidate=60";
 
   const siteOrigin = getStoreSiteOrigin(url.origin);
   const { launchDiscountPercent } = resolveLivePricingConfig();
