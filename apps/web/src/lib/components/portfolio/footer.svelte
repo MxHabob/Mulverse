@@ -367,9 +367,15 @@ onMount(() => {
 			>
 				{m.footer_lab_link()}
 			</Link>
-			<p class="footer-meta footer-credit">
-				{m.footer_built_by()} <span class="footer-heart" aria-hidden="true">♥</span>
-			</p>
+			<Link
+				class="footer-meta footer-credit"
+				variant="muted"
+				href="https://www.mulverse.com/"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{m.footer_built_by()}
+			</Link>
 			<Button
 				class="back-to-top"
 				variant="default"
@@ -769,12 +775,22 @@ onMount(() => {
 		text-underline-offset: 0.2em;
 	}
 
-	.footer-credit {
+	:global(.footer-credit) {
+		min-width: 0;
 		grid-column: 11 / 15;
+		gap: 0;
+		border-radius: 0;
+		color: var(--foreground);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
+		text-decoration: none;
+		margin: 0;
 	}
 
-	.footer-heart {
-		color: var(--destructive);
+	:global(.footer-credit:hover) {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
 	:global(.back-to-top) {
@@ -922,7 +938,7 @@ onMount(() => {
 			grid-column: 1 / 4;
 		}
 
-		.footer-credit {
+		:global(.footer-credit) {
 			grid-column: 4 / 6;
 		}
 

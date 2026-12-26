@@ -10,6 +10,11 @@ import BouncingLogos from "#lib/features/catalog/bouncing-logos.svelte";
 import { getStorePolicyLinks } from "#lib/content/store-policies.js";
 import { getLocalizedStoreHref, type StoreLocale } from "#lib/i18n.js";
 import { pulseMascot } from "#lib/mascot.svelte.js";
+import {
+  refreshStoreScrollTriggers,
+  scrollToElement,
+  scrollToTop as scrollPageToTop,
+} from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 
 type Props = {
@@ -79,19 +84,13 @@ function clearNewsletterStatus(): void {
 
 function scrollToTop(): void {
   pulseMascot(520);
-  window.scrollTo({
-    top: 0,
-    behavior: prefersReducedMotion() ? "auto" : "smooth",
-  });
+  scrollPageToTop();
 }
 
 function scrollToContact(event: MouseEvent): void {
   event.preventDefault();
   pulseMascot(360);
-  siteFooterEl?.scrollIntoView({
-    behavior: prefersReducedMotion() ? "auto" : "smooth",
-    block: "start",
-  });
+  scrollToElement(siteFooterEl);
 }
 
 onMount(() => {
@@ -131,7 +130,7 @@ onMount(() => {
     refreshFrame = window.requestAnimationFrame(() => {
       refreshFrame = 0;
       if (!disposed) {
-        ScrollTriggerApi?.refresh();
+        refreshStoreScrollTriggers();
       }
     });
   };
@@ -160,12 +159,10 @@ onMount(() => {
     gsap.set(footerRevealEl, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
 
-    if (window.innerWidth < 768) {
-      return;
-    }
-
     // Dwell on full-screen preFooter before #contact enters from the bottom
-    gsap.set(footerRevealEl, { marginTop: "45svh" });
+    gsap.set(footerRevealEl, {
+      marginTop: window.innerWidth < 768 ? "28svh" : "45svh",
+    });
 
     ScrollTrigger.create({
       id: "store-footer-pin",
@@ -174,6 +171,7 @@ onMount(() => {
       endTrigger: footerRevealEl,
       end: "top top",
       pin: true,
+      pinType: "transform",
       pinSpacing: false,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -219,7 +217,7 @@ onMount(() => {
       animation: revealTimeline,
     });
 
-    ScrollTriggerApi?.refresh();
+    refreshStoreScrollTriggers();
   };
 
   const handleResize = (): void => {
@@ -471,10 +469,15 @@ afterNavigate(() => {
 			>
 				{m.footer_lab_link({}, { locale })}
 			</Link>
-			<p class="footer-meta footer-credit">
+			<Link
+				class="footer-meta footer-credit"
+				variant="muted"
+				href="https://www.mulverse.com/"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
 				{m.footer_built_by({}, { locale })}
-				<span class="footer-heart" aria-hidden="true">♥</span>
-			</p>
+			</Link>
 			<Button
 				class="back-to-top"
 				variant="default"
@@ -885,12 +888,22 @@ afterNavigate(() => {
 		text-underline-offset: 0.2em;
 	}
 
-	.footer-credit {
+	:global(.footer-credit) {
+		min-width: 0;
 		grid-column: 11 / 15;
+		gap: 0;
+		border-radius: 0;
+		color: var(--foreground);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-medium);
+		line-height: var(--leading-copy);
+		text-decoration: none;
+		margin: 0;
 	}
 
-	.footer-heart {
-		color: var(--destructive);
+	:global(.footer-credit:hover) {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
 	:global(.back-to-top) {
@@ -965,12 +978,12 @@ afterNavigate(() => {
 
 	@media (max-width: 811px) {
 		.store-prefooter {
-			height: auto;
-			min-height: 75svh;
+			height: 100svh;
+			min-height: 100svh;
 		}
 
 		.pre-footer-copy {
-			min-height: 75svh;
+			min-height: 100svh;
 			padding-block: 5rem 2.25rem;
 		}
 
@@ -1057,7 +1070,7 @@ afterNavigate(() => {
 			grid-column: 1 / 4;
 		}
 
-		.footer-credit {
+		:global(.footer-credit) {
 			grid-column: 4 / 6;
 		}
 
