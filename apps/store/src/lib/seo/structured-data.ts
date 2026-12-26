@@ -77,6 +77,7 @@ export function buildStoreHomeJsonLd(
         description,
         url: homeUrl,
         logo: logoUrl,
+        image: logoUrl,
         currenciesAccepted: "YER, SAR, USD",
         ...(paymentAccepted ? { paymentAccepted } : {}),
         parentOrganization: {
@@ -135,6 +136,7 @@ export function buildCatalogJsonLd(params: {
     const highPrice = Math.max(...prices);
     const currency = orderablePriced[0].price!.currency.toUpperCase();
 
+    const ogImageUrl = buildCanonicalUrl(cleanOrigin, "/brand/store-og.jpg");
     itemListElements.push({
       "@type": "ListItem",
       position: itemListElements.length + 1,
@@ -142,6 +144,7 @@ export function buildCatalogJsonLd(params: {
         "@type": "Product",
         name: getText(app.name, locale),
         description: getText(app.description, locale),
+        image: ogImageUrl,
         url: `${catalogUrl}?app=${encodeURIComponent(app.slug)}`,
         brand: {
           "@type": "Brand",
@@ -218,6 +221,7 @@ export function buildProductJsonLd(params: {
   const productId = `${productUrl}#product`;
   const catalogUrl = buildCanonicalUrl(cleanOrigin, "/catalog");
   const homeUrl = buildCanonicalUrl(cleanOrigin, "/");
+  const ogImageUrl = buildCanonicalUrl(cleanOrigin, "/brand/store-og.jpg");
   const name = getText(app.name, locale);
   const description = getText(app.description, locale);
   const pricesByCurrency = new Map<string, number[]>();
@@ -267,6 +271,7 @@ export function buildProductJsonLd(params: {
         "@id": productId,
         name,
         description,
+        image: ogImageUrl,
         sku: app.slug,
         brand: {
           "@type": "Brand",

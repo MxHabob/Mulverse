@@ -54,9 +54,14 @@ const ogImageType = $derived(
 		{/if}
 	{/if}
 	<meta property="og:locale" content={localeCode} />
+	<meta
+		property="og:locale:alternate"
+		content={localeCode === "ar_YE" ? "en_US" : "ar_YE"}
+	/>
 
 	<!-- Twitter / X -->
 	<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+	<meta name="twitter:url" content={ogUrl} />
 	<meta name="twitter:title" content={title} />
 	<meta name="twitter:description" content={description} />
 	{#if image}
