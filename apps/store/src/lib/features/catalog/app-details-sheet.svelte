@@ -959,7 +959,9 @@ function originLabelClasses(): string {
 						<!-- Scrollable Adaptive Configurator Region -->
 						<div
 							data-lenis-prevent
-							class="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+							class={`scrollbar-none min-h-0 flex-1 overflow-y-auto ${
+								isMobileViewport ? "overscroll-y-auto" : "overscroll-y-contain"
+							}`}
 						>
 							{#if isMobileViewport}
 								<div class="space-y-3 border-b border-border/50 px-4 pb-3 pt-3">
@@ -1613,10 +1615,18 @@ function originLabelClasses(): string {
 {/snippet}
 
 {#if isMobileViewport}
-	<Drawer bind:open onOpenChange={handleSheetOpenChange} shouldScaleBackground={false} noBodyStyles={true}>
+	<Drawer
+		bind:open
+		onOpenChange={handleSheetOpenChange}
+		shouldScaleBackground={false}
+		noBodyStyles={true}
+		closeThreshold={0.12}
+		scrollLockTimeout={100}
+	>
 		<DrawerContent
 			bind:ref={panelEl}
 			dir={getStoreDirection(locale)}
+			preventBodyPointerEvents={false}
 			data-api={isApiCreditApp ? "true" : "false"}
 			onEscapeKeydown={(event) => {
 				if (shareMenuOpen) {
@@ -1627,7 +1637,7 @@ function originLabelClasses(): string {
 			onCloseAutoFocus={(event) => {
 				event.preventDefault();
 			}}
-			class="flex h-[92dvh] flex-col gap-0 overflow-hidden overscroll-contain border-x-0 border-b-0 border-t border-border bg-popover p-0 pb-[env(safe-area-inset-bottom)] text-foreground shadow-lg data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[94dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[var(--radius-control)]"
+			class="flex h-[92dvh] flex-col gap-0 overflow-hidden border-x-0 border-b-0 border-t border-border bg-popover p-0 pb-[env(safe-area-inset-bottom)] text-foreground shadow-lg data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[94dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[var(--radius-control)]"
 		>
 			{@render detailsBody()}
 		</DrawerContent>
@@ -1638,6 +1648,7 @@ function originLabelClasses(): string {
 			bind:ref={panelEl}
 			dir={getStoreDirection(locale)}
 			showCloseButton={false}
+			preventBodyPointerEvents={false}
 			data-api={isApiCreditApp ? "true" : "false"}
 			onEscapeKeydown={(event) => {
 				if (shareMenuOpen) {
