@@ -86,6 +86,7 @@ let nextPage = $derived.by(() => {
     href: "/",
   };
 });
+const isErrorRoute = $derived(page.error != null);
 let introComplete = $state(false);
 let menuOpen = $state(false);
 let routeLoading = $state(false);
@@ -399,7 +400,9 @@ function toggleSiteAudio(enabled: boolean): void {
 		onContact={scrollToContact}
 	/>
 	<div id="layout" class="page-stage" bind:this={pageStage}>
-		<FluidField />
+		{#if !isErrorRoute}
+			<FluidField />
+		{/if}
 		<main
 			id="main-content"
 			class="main-content"
@@ -409,8 +412,10 @@ function toggleSiteAudio(enabled: boolean): void {
 		>
 			<div id="mainContainer" class="main-container" bind:this={mainContainer}>
 				{@render children?.()}
-				<ApplicationFooter {lenis} />
-				<NextPageTransition {lenis} {nextPage} />
+				{#if !isErrorRoute}
+					<ApplicationFooter {lenis} />
+					<NextPageTransition {lenis} {nextPage} />
+				{/if}
 			</div>
 		</main>
 	</div>

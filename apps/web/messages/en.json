@@ -1138,5 +1138,14 @@
   "legal_footer_heading": "Legal & Privacy Inquiries",
   "legal_footer_body": "For questions regarding this document or {product}, contact {email}.",
   "legal_switch_to_privacy": "Read Privacy Policy",
-  "legal_switch_to_terms": "Read Terms of Service"
+  "legal_switch_to_terms": "Read Terms of Service",
+  "error_404_eyebrow": "ERROR 404 · DIMENSION NOT FOUND",
+  "error_404_title": "This page drifted outside the universe.",
+  "error_404_description": "The link may have moved, been removed, or does not exist in this dimension.",
+  "error_500_eyebrow": "SYSTEM ERROR · {status}",
+  "error_500_title": "Something interrupted this experience.",
+  "error_500_description": "An unexpected error occurred while loading this route. Try again or return to the main universe.",
+  "error_back_home": "Back to Home",
+  "error_explore_products": "Explore Projects",
+  "error_try_again": "Try Again"
 }
