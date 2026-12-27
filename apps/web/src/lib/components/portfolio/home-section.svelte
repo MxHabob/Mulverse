@@ -360,7 +360,7 @@ onMount(() => {
 	.mask-wrapper {
 		position: absolute;
 		z-index: 2;
-		inset: 0;
+		inset: -1px;
 		overflow: hidden;
 		border-radius: inherit;
 		transition: opacity 0.6s ease;

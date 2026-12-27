@@ -76,6 +76,7 @@ let section: HTMLElement;
 let spacerEl: HTMLDivElement;
 let stageEl: HTMLDivElement;
 let cardEls: Array<HTMLElement | null> = [];
+let videosActive = $state(false);
 
 function clamp01(val: number): number {
   return Math.min(1, Math.max(0, val));
@@ -87,6 +88,17 @@ function easeOutCubic(t: number): number {
 
 onMount(() => {
   if (!section || !spacerEl || !stageEl) return;
+
+  const mediaObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries[0]?.isIntersecting) {
+        videosActive = true;
+        mediaObserver.disconnect();
+      }
+    },
+    { rootMargin: "600px 0px" },
+  );
+  mediaObserver.observe(section);
 
   const scroller = document.getElementById("main-content");
 
@@ -182,6 +194,7 @@ onMount(() => {
 
   return () => {
     if (rafPending) window.cancelAnimationFrame(rafPending);
+    mediaObserver.disconnect();
     observer.disconnect();
     (scroller ?? window).removeEventListener("scroll", scheduleUpdate);
     window.removeEventListener("resize", updateDeck);
@@ -216,14 +229,16 @@ onMount(() => {
 						</div>
 						<div class="dealer-card-media">
 							<video
-								autoplay
+								autoplay={videosActive}
 								loop
 								muted
 								playsinline
-								preload="metadata"
+								preload={videosActive ? "metadata" : "none"}
 								aria-label={card.title}
 							>
-								<source src={card.video} type="video/mp4" />
+								{#if videosActive}
+									<source src={card.video} type="video/mp4" />
+								{/if}
 							</video>
 						</div>
 					</article>

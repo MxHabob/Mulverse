@@ -289,10 +289,12 @@ onMount(() => {
   };
 });
 
-function handleIntroProgressComplete(): void {
+async function handleIntroProgressComplete(): Promise<void> {
   const stage = pageStage;
   const overlay = loaderOverlay;
   if (!stage || !overlay) return;
+
+  await waitForRouteAssets(mainContainer);
 
   if (prefersReducedMotion()) {
     introComplete = true;
