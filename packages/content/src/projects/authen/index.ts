@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { authenLegal } from "./legal";
 
 const authen: ProjectContent = {
   id: "authen",
@@ -18,6 +19,7 @@ const authen: ProjectContent = {
   primary: "#171717",
   secondary: "#f3f3f3",
   platforms: ["Web", "Desktop", "Mobile"],
+  legal: authenLegal,
   links: [
     { href: "https://authen.io", label: "AUTHEN WEBSITE" },
     { href: "https://app.authen.io", label: "OPEN AUTHEN APP" },

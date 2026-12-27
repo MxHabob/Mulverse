@@ -2,11 +2,17 @@ import { projects } from "@mulverse/content/projects";
 import { siteConfig } from "#lib/app/config/site.js";
 import type { RequestHandler } from "./$types";
 
+export const prerender = true;
+
 const paths = [
   "/",
   "/about",
   "/p",
-  ...projects.map((product) => `/p/${product.id}`),
+  ...projects.flatMap((product) => [
+    `/p/${product.id}`,
+    `/p/${product.id}/terms`,
+    `/p/${product.id}/privacy`,
+  ]),
 ];
 
 export const GET: RequestHandler = () => {

@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { mliventLegal } from "./legal";
 
 const mlivent: ProjectContent = {
   id: "mlivent",
@@ -18,6 +19,7 @@ const mlivent: ProjectContent = {
   primary: "#121214",
   secondary: "#eceef2",
   platforms: ["Web", "Desktop"],
+  legal: mliventLegal,
   links: [],
   description: [
     "Mlivent unites financial analytics, profit-and-loss tracking, transaction intelligence, and AI-assisted project collaboration inside one cohesive workspace.",

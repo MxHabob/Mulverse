@@ -1,182 +1,42 @@
-import type { WebGLRenderTarget } from "three";
 import {
-  AdditiveBlending,
-  AmbientLight,
+  ACESFilmicToneMapping,
+  type BufferAttribute,
+  type BufferGeometry,
   Color,
-  DirectionalLight,
-  DoubleSide,
-  EquirectangularReflectionMapping,
   Group,
+  MathUtils,
   Mesh,
-  MeshPhysicalMaterial,
   PerspectiveCamera,
-  PlaneGeometry,
-  PMREMGenerator,
-  PointLight,
+  Points,
   Scene,
-  ShaderMaterial,
-  SphereGeometry,
-  SRGBColorSpace,
   WebGLRenderer,
 } from "three";
-import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import referenceEnvironmentUrl from "#lib/assets/studio_small_09_1k.hdr?url";
-import { readCssColor } from "../read-css-color.js";
+import { createSpaceBackdrop } from "../yggdrasil/space-backdrop.js";
+import { buildYggdrasilTreeData } from "../yggdrasil/yggdrasil-geometry.js";
+import {
+  createNexusNodeMaterial,
+  createTemporalMotesMaterial,
+  createTimelineStrandMaterial,
+  setMaterialLightMode,
+} from "../yggdrasil/yggdrasil-shaders.js";
 
-function readMeshTokenColor(token: string, fallbackHex: string): Color {
-  try {
-    const vec = readCssColor(token);
-    return new Color().setRGB(vec.x, vec.y, vec.z, SRGBColorSpace);
-  } catch {
-    return new Color(fallbackHex);
+function shiftGeometryColors(
+  geometry: BufferGeometry,
+  attributeNames: readonly string[],
+  hueOffset: number,
+): void {
+  const color = new Color();
+  for (const name of attributeNames) {
+    const attr = geometry.getAttribute(name) as BufferAttribute | undefined;
+    if (!attr) continue;
+    for (let i = 0; i < attr.count; i++) {
+      color.setRGB(attr.getX(i), attr.getY(i), attr.getZ(i));
+      color.offsetHSL(hueOffset, 0.04, 0);
+      attr.setXYZ(i, color.r, color.g, color.b);
+    }
+    attr.needsUpdate = true;
   }
 }
-
-type WorldKind = "prime" | "accent" | "obsidian" | "pearl";
-
-type WorldSpec = {
-  kind: WorldKind;
-  radius: number;
-  position: [number, number, number];
-  parallax: number;
-  floatSpeed: number;
-  floatAmp: number;
-  phase: number;
-  scrollSpread: [number, number];
-};
-
-const DESKTOP_WORLDS: WorldSpec[] = [
-  // Central Prime Universe — refractive iridescent glass lens
-  {
-    kind: "prime",
-    radius: 1.42,
-    position: [0.15, 0.14, 0],
-    parallax: 0.45,
-    floatSpeed: 0.7,
-    floatAmp: 0.1,
-    phase: 0,
-    scrollSpread: [0, 0.35],
-  },
-  // Lower-left Brand Primary World — pulls eye diagonally downward
-  {
-    kind: "accent",
-    radius: 0.62,
-    position: [-2.05, -0.78, 1.35],
-    parallax: 0.95,
-    floatSpeed: 0.95,
-    floatAmp: 0.13,
-    phase: 1.2,
-    scrollSpread: [-0.9, -0.4],
-  },
-  // Upper-right Obsidian Mirror World
-  {
-    kind: "obsidian",
-    radius: 0.78,
-    position: [2.15, 0.72, -0.8],
-    parallax: 0.6,
-    floatSpeed: 0.65,
-    floatAmp: 0.11,
-    phase: 2.5,
-    scrollSpread: [0.85, 0.4],
-  },
-  // Lower-right Pearl Glass World — foreground depth accent
-  {
-    kind: "pearl",
-    radius: 0.36,
-    position: [1.65, -0.95, 1.8],
-    parallax: 1.15,
-    floatSpeed: 1.1,
-    floatAmp: 0.09,
-    phase: 3.8,
-    scrollSpread: [0.7, -0.55],
-  },
-  // Upper-left Distant Obsidian World
-  {
-    kind: "obsidian",
-    radius: 0.44,
-    position: [-2.55, 0.92, -2.1],
-    parallax: 0.3,
-    floatSpeed: 0.55,
-    floatAmp: 0.08,
-    phase: 4.4,
-    scrollSpread: [-0.55, 0.3],
-  },
-  // Deep Background Accent World
-  {
-    kind: "accent",
-    radius: 0.28,
-    position: [-0.95, 1.28, -2.9],
-    parallax: 0.22,
-    floatSpeed: 0.8,
-    floatAmp: 0.07,
-    phase: 5.1,
-    scrollSpread: [-0.3, 0.45],
-  },
-  // Deep Lower-Center Distant Pearl World (subtle downward anchor)
-  {
-    kind: "pearl",
-    radius: 0.22,
-    position: [0.42, -1.35, -1.6],
-    parallax: 0.4,
-    floatSpeed: 0.9,
-    floatAmp: 0.06,
-    phase: 2.0,
-    scrollSpread: [0.2, -0.5],
-  },
-];
-
-const MOBILE_WORLDS: WorldSpec[] = [
-  {
-    kind: "prime",
-    radius: 1.18,
-    position: [0.05, 0.12, 0],
-    parallax: 0.35,
-    floatSpeed: 0.7,
-    floatAmp: 0.09,
-    phase: 0,
-    scrollSpread: [0, 0.3],
-  },
-  {
-    kind: "accent",
-    radius: 0.48,
-    position: [-1.22, -0.82, 1.1],
-    parallax: 0.75,
-    floatSpeed: 0.95,
-    floatAmp: 0.11,
-    phase: 1.2,
-    scrollSpread: [-0.6, -0.35],
-  },
-  {
-    kind: "obsidian",
-    radius: 0.58,
-    position: [1.28, 0.68, -0.7],
-    parallax: 0.5,
-    floatSpeed: 0.65,
-    floatAmp: 0.09,
-    phase: 2.5,
-    scrollSpread: [0.6, 0.3],
-  },
-  {
-    kind: "pearl",
-    radius: 0.28,
-    position: [0.98, -0.95, 1.45],
-    parallax: 0.9,
-    floatSpeed: 1.1,
-    floatAmp: 0.07,
-    phase: 3.8,
-    scrollSpread: [0.45, -0.45],
-  },
-  {
-    kind: "obsidian",
-    radius: 0.34,
-    position: [-1.35, 0.85, -1.8],
-    parallax: 0.25,
-    floatSpeed: 0.55,
-    floatAmp: 0.07,
-    phase: 4.4,
-    scrollSpread: [-0.4, 0.25],
-  },
-];
 
 export function createFloatingMeshScene(
   host: HTMLElement,
@@ -188,238 +48,99 @@ export function createFloatingMeshScene(
     powerPreference: "high-performance",
   });
   renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.75),
+    Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.5),
   );
-  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.setClearColor(0x000000, 1);
   renderer.domElement.setAttribute("aria-hidden", "true");
   renderer.domElement.style.cssText =
     "position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none";
   host.append(renderer.domElement);
 
   const scene = new Scene();
-  const baseCameraZ = mobile ? 10.6 : 8.6;
-  const camera = new PerspectiveCamera(28, 1, 0.1, 100);
-  camera.position.set(0, 0, baseCameraZ);
+  const baseCameraZ = mobile ? 14.5 : 12.5;
+  const camera = new PerspectiveCamera(42, 1, 0.1, 300);
+  camera.position.set(0, 6.4, baseCameraZ);
 
-  const readPalette = () => ({
-    primary: readMeshTokenColor("--brand-primary", "#2f5bea"),
-    dark: readMeshTokenColor("--effect-mesh-dark", "#10131e"),
+  const treeData = buildYggdrasilTreeData();
+  const hueOffset = Math.random();
+  shiftGeometryColors(
+    treeData.canopyGeometry,
+    ["aColorA", "aColorB"],
+    hueOffset,
+  );
+  shiftGeometryColors(
+    treeData.tendrilGeometry,
+    ["aColorA", "aColorB"],
+    hueOffset,
+  );
+  shiftGeometryColors(treeData.nexusGeometry, ["color"], hueOffset);
+  shiftGeometryColors(treeData.motesGeometry, ["color"], hueOffset);
+
+  const backdrop = createSpaceBackdrop(mobile ? 600 : 1000);
+  backdrop.setTheme(false);
+  scene.add(backdrop.points);
+
+  const canopyMaterial = createTimelineStrandMaterial({
+    opacity: 0.9,
+    pulseIntensity: 1.2,
   });
-  let { primary, dark } = readPalette();
-
-  // Studio-grade minimal lighting
-  scene.add(new AmbientLight(0xffffff, 0.65));
-
-  const keyLight = new DirectionalLight(0xffffff, 2.4);
-  keyLight.position.set(-3.5, 5.5, 6);
-  scene.add(keyLight);
-
-  const rimLight = new DirectionalLight(0xdbe7ff, 1.4);
-  rimLight.position.set(4.5, -3, -4);
-  scene.add(rimLight);
-
-  const brandLight = new PointLight(primary, 22, 16, 1.4);
-  brandLight.position.set(-1.8, -1.2, 3.2);
-  scene.add(brandLight);
-
-  const root = new Group();
-  scene.add(root);
-
-  // Soft cosmic halo behind the Prime Universe (no hard rings or wireframes)
-  const haloGeo = new PlaneGeometry(mobile ? 5.8 : 7.4, mobile ? 5.8 : 7.4);
-  const haloMat = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-    blending: AdditiveBlending,
-    uniforms: {
-      uColor: { value: primary.clone() },
-      uTime: { value: 0 },
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uColor;
-      uniform float uTime;
-      varying vec2 vUv;
-
-      void main() {
-        vec2 centered = vUv - 0.5;
-        float dist = length(centered) * 2.0;
-        float pulse = 0.92 + 0.08 * sin(uTime * 1.1);
-        float coreGlow = exp(-dist * dist * 4.2) * 0.42;
-        float ring = smoothstep(0.32, 0.54, dist) * (1.0 - smoothstep(0.54, 0.88, dist)) * 0.22;
-        float alpha = (coreGlow + ring) * pulse * (1.0 - smoothstep(0.75, 1.0, dist));
-        gl_FragColor = vec4(uColor, alpha);
-      }
-    `,
+  const tendrilMaterial = createTimelineStrandMaterial({
+    opacity: 0.74,
+    pulseIntensity: 0.95,
   });
-  const haloMesh = new Mesh(haloGeo, haloMat);
-  haloMesh.position.set(0.15, 0.14, -1.4);
-  root.add(haloMesh);
+  const nexusMaterial = createNexusNodeMaterial();
+  const motesMaterial = createTemporalMotesMaterial();
 
-  // Shared high-resolution sphere geometry for crisp silhouettes
-  const sphereGeo = new SphereGeometry(1, mobile ? 40 : 64, mobile ? 40 : 64);
+  const strandMaterials = [canopyMaterial, tendrilMaterial];
 
-  const primeMat = new MeshPhysicalMaterial({
-    color: new Color(0xf4f7ff),
-    metalness: 0.04,
-    roughness: 0.05,
-    transmission: 0.94,
-    thickness: 2.6,
-    ior: 1.45,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
-    iridescence: 0.88,
-    iridescenceIOR: 1.32,
-    envMapIntensity: 1.8,
-  });
+  // Keep dark-cosmos shader contrast inside the pitch-black hero-art stage
+  for (const mat of strandMaterials) {
+    setMaterialLightMode(mat, false);
+  }
+  setMaterialLightMode(nexusMaterial, false);
+  setMaterialLightMode(motesMaterial, false);
 
-  const accentMat = new MeshPhysicalMaterial({
-    color: primary.clone(),
-    emissive: primary.clone(),
-    emissiveIntensity: 0.28,
-    metalness: 0.15,
-    roughness: 0.12,
-    clearcoat: 1,
-    clearcoatRoughness: 0.06,
-    iridescence: 0.35,
-    envMapIntensity: 1.5,
-  });
+  const treeGroup = new Group();
+  treeGroup.position.set(mobile ? 0 : 0.4, -0.8, 0);
 
-  const obsidianMat = new MeshPhysicalMaterial({
-    color: dark.clone(),
-    metalness: 0.9,
-    roughness: 0.09,
-    clearcoat: 1,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.65,
-  });
+  const canopyMesh = new Mesh(treeData.canopyGeometry, canopyMaterial);
+  const tendrilMesh = new Mesh(treeData.tendrilGeometry, tendrilMaterial);
+  const nexusPoints = new Points(treeData.nexusGeometry, nexusMaterial);
+  const motesPoints = new Points(treeData.motesGeometry, motesMaterial);
 
-  const pearlMat = new MeshPhysicalMaterial({
-    color: new Color(0xeef2ff),
-    metalness: 0.05,
-    roughness: 0.16,
-    transmission: 0.68,
-    thickness: 1.2,
-    ior: 1.38,
-    clearcoat: 0.9,
-    iridescence: 0.75,
-    envMapIntensity: 1.55,
-  });
+  canopyMesh.frustumCulled = false;
+  tendrilMesh.frustumCulled = false;
+  nexusPoints.frustumCulled = false;
+  motesPoints.frustumCulled = false;
 
-  const materialByKind: Record<WorldKind, MeshPhysicalMaterial> = {
-    prime: primeMat,
-    accent: accentMat,
-    obsidian: obsidianMat,
-    pearl: pearlMat,
-  };
-
-  const specs = mobile ? MOBILE_WORLDS : DESKTOP_WORLDS;
-  const worlds = specs.map((spec) => {
-    const mesh = new Mesh(sphereGeo, materialByKind[spec.kind]);
-    mesh.scale.setScalar(spec.radius);
-    mesh.position.set(spec.position[0], spec.position[1], spec.position[2]);
-    root.add(mesh);
-    return { spec, mesh };
-  });
+  treeGroup.add(canopyMesh, tendrilMesh, nexusPoints, motesPoints);
+  scene.add(treeGroup);
 
   let targetPointerX = 0;
   let targetPointerY = 0;
   let smoothPointerX = 0;
   let smoothPointerY = 0;
-  let targetScroll = 0;
+  let scrollProgress = 0;
   let smoothScroll = 0;
-
+  let elapsedTime = 0;
   let frame = 0;
-  const startTime = performance.now();
-  let visible = true;
+  let lastTime = performance.now();
   let disposed = false;
-  let environment: WebGLRenderTarget | undefined;
 
   const scroller = document.getElementById("main-content");
 
   const updateScroll = (): void => {
     const scrollTop = scroller ? scroller.scrollTop : window.scrollY;
-    const viewportHeight = Math.max(window.innerHeight, 1);
-    targetScroll = Math.min(
-      1,
-      Math.max(0, scrollTop / (viewportHeight * 0.85)),
-    );
-  };
-
-  const resize = (): void => {
-    const { width, height } = host.getBoundingClientRect();
-    if (!width || !height || disposed) return;
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height, false);
-  };
-
-  const render = (now: number): void => {
-    frame = 0;
-    if (disposed || document.hidden || !visible) return;
-    const elapsed = Math.max(0, (now - startTime) * 0.001);
-
-    smoothPointerX += (targetPointerX - smoothPointerX) * 0.065;
-    smoothPointerY += (targetPointerY - smoothPointerY) * 0.065;
-    smoothScroll += (targetScroll - smoothScroll) * 0.08;
-
-    haloMat.uniforms.uTime.value = elapsed;
-
-    // Gentle camera glide forward & downward on scroll — draws user into the page
-    camera.position.z = baseCameraZ - smoothScroll * 1.8;
-    camera.position.y = -smoothScroll * 0.45;
-    camera.rotation.x = -smoothScroll * 0.05;
-
-    root.rotation.y = smoothPointerX * 0.14;
-    root.rotation.x = -smoothPointerY * 0.09;
-
-    for (const { spec, mesh } of worlds) {
-      const floatY =
-        Math.sin(elapsed * spec.floatSpeed + spec.phase) * spec.floatAmp;
-      const driftX =
-        Math.cos(elapsed * spec.floatSpeed * 0.6 + spec.phase) *
-        spec.floatAmp *
-        0.45;
-
-      mesh.position.x =
-        spec.position[0] +
-        driftX +
-        smoothPointerX * spec.parallax * 0.28 +
-        spec.scrollSpread[0] * smoothScroll;
-      mesh.position.y =
-        spec.position[1] +
-        floatY -
-        smoothPointerY * spec.parallax * 0.2 +
-        spec.scrollSpread[1] * smoothScroll;
-      mesh.position.z = spec.position[2] + smoothScroll * spec.parallax * 0.65;
-    }
-
-    haloMesh.position.x = 0.15 + smoothPointerX * 0.12;
-    haloMesh.position.y = 0.14 - smoothPointerY * 0.08 + smoothScroll * 0.25;
-
-    renderer.render(scene, camera);
-    frame = requestAnimationFrame(render);
-  };
-
-  const start = (): void => {
-    if (!frame && visible && !document.hidden && !disposed) {
-      frame = requestAnimationFrame(render);
-    }
+    const vh = Math.max(1, window.innerHeight);
+    scrollProgress = Math.min(1, Math.max(0, scrollTop / vh));
   };
 
   const onPointerMove = (event: PointerEvent): void => {
     if (event.pointerType === "touch") return;
-    const rect = host.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    targetPointerX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    targetPointerY = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    targetPointerX = (event.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+    targetPointerY =
+      (event.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
   };
 
   const onPointerLeave = (): void => {
@@ -427,98 +148,128 @@ export function createFloatingMeshScene(
     targetPointerY = 0;
   };
 
-  const onVisibility = (): void => {
-    if (document.hidden) {
-      if (frame) cancelAnimationFrame(frame);
+  const resize = (): void => {
+    if (disposed) return;
+    const { width, height } = host.getBoundingClientRect();
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  };
+
+  const render = (now: number): void => {
+    if (disposed) return;
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    elapsedTime += dt;
+
+    for (const mat of strandMaterials) {
+      mat.uniforms.uTime.value = elapsedTime;
+      mat.uniforms.uReducedMotion.value = 0;
+    }
+    nexusMaterial.uniforms.uTime.value = elapsedTime;
+    nexusMaterial.uniforms.uReducedMotion.value = 0;
+    motesMaterial.uniforms.uTime.value = elapsedTime;
+    motesMaterial.uniforms.uReducedMotion.value = 0;
+
+    backdrop.update(elapsedTime, false);
+
+    const lerpFactor = 1 - Math.exp(-dt * 4.5);
+    smoothPointerX = MathUtils.lerp(smoothPointerX, targetPointerX, lerpFactor);
+    smoothPointerY = MathUtils.lerp(smoothPointerY, targetPointerY, lerpFactor);
+    smoothScroll = MathUtils.lerp(smoothScroll, scrollProgress, lerpFactor);
+
+    const autoSpin = elapsedTime * 0.042;
+    treeGroup.rotation.y = autoSpin + smoothPointerX * 0.16;
+    treeGroup.rotation.x = smoothPointerY * 0.07;
+
+    const targetCamX = smoothPointerX * 1.1;
+    const targetCamY = 6.4 - smoothPointerY * 0.7 + smoothScroll * 2.2;
+    const targetCamZ = baseCameraZ - smoothScroll * 2.4;
+
+    camera.position.set(targetCamX, targetCamY, targetCamZ);
+    backdrop.points.position.copy(camera.position);
+    camera.lookAt(mobile ? 0 : 0.2, 6.6 + smoothScroll * 1.4, 0);
+
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(render);
+  };
+
+  let isHostVisible = true;
+  const startLoop = (): void => {
+    if (!frame && !document.hidden && isHostVisible && !disposed) {
+      lastTime = performance.now();
+      frame = requestAnimationFrame(render);
+    }
+  };
+  const stopLoop = (): void => {
+    if (frame) {
+      cancelAnimationFrame(frame);
       frame = 0;
-    } else {
-      start();
     }
   };
 
-  const initializeEnvironment = async (): Promise<void> => {
-    const texture = await new HDRLoader().loadAsync(referenceEnvironmentUrl);
-    if (disposed) {
-      texture.dispose();
-      return;
-    }
+  const visibilityObserver = new IntersectionObserver(
+    (entries) => {
+      isHostVisible = entries[0]?.isIntersecting ?? true;
+      if (isHostVisible) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    },
+    { threshold: 0 },
+  );
+  visibilityObserver.observe(host);
 
-    texture.mapping = EquirectangularReflectionMapping;
-    const pmrem = new PMREMGenerator(renderer);
-    try {
-      environment = pmrem.fromEquirectangular(texture);
-      scene.environment = environment.texture;
-    } finally {
-      texture.dispose();
-      pmrem.dispose();
+  const onVisibilityChange = (): void => {
+    if (document.hidden) {
+      stopLoop();
+    } else {
+      startLoop();
     }
   };
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(host);
-
-  const themeObserver = new MutationObserver(() => {
-    const palette = readPalette();
-    primary = palette.primary;
-    dark = palette.dark;
-    brandLight.color.copy(primary);
-    accentMat.color.copy(primary);
-    accentMat.emissive.copy(primary);
-    obsidianMat.color.copy(dark);
-    haloMat.uniforms.uColor.value.copy(primary);
-  });
-  themeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
-
-  const intersection = new IntersectionObserver(([entry]) => {
-    visible = Boolean(entry?.isIntersecting);
-    if (visible) start();
-    else if (frame) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
-  });
-  intersection.observe(host);
-
   window.addEventListener("pointermove", onPointerMove, { passive: true });
-  window.addEventListener("pointerleave", onPointerLeave, { passive: true });
+  document.documentElement.addEventListener("mouseleave", onPointerLeave, {
+    passive: true,
+  });
   (scroller ?? window).addEventListener("scroll", updateScroll, {
     passive: true,
   });
-  document.addEventListener("visibilitychange", onVisibility);
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
-  updateScroll();
   resize();
-  start();
-  void initializeEnvironment().catch((error: unknown) => {
-    if (!disposed) {
-      console.error(
-        "[FloatingMeshes] Unable to load the reference environment.",
-        error,
-      );
-    }
-  });
+  updateScroll();
+  renderer.compile(scene, camera);
+  renderer.render(scene, camera);
+  startLoop();
 
   return () => {
     disposed = true;
-    if (frame) cancelAnimationFrame(frame);
+    stopLoop();
+    visibilityObserver.disconnect();
     resizeObserver.disconnect();
-    themeObserver.disconnect();
-    intersection.disconnect();
     window.removeEventListener("pointermove", onPointerMove);
-    window.removeEventListener("pointerleave", onPointerLeave);
+    document.documentElement.removeEventListener("mouseleave", onPointerLeave);
     (scroller ?? window).removeEventListener("scroll", updateScroll);
-    document.removeEventListener("visibilitychange", onVisibility);
-    environment?.dispose();
-    haloGeo.dispose();
-    haloMat.dispose();
-    sphereGeo.dispose();
-    primeMat.dispose();
-    accentMat.dispose();
-    obsidianMat.dispose();
-    pearlMat.dispose();
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    scene.remove(backdrop.points);
+    scene.remove(treeGroup);
+    backdrop.dispose();
+    treeData.trunkGeometry.dispose();
+    treeData.canopyGeometry.dispose();
+    treeData.tendrilGeometry.dispose();
+    treeData.rootsGeometry.dispose();
+    treeData.nexusGeometry.dispose();
+    treeData.motesGeometry.dispose();
+    for (const mat of strandMaterials) {
+      mat.dispose();
+    }
+    nexusMaterial.dispose();
+    motesMaterial.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   };

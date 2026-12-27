@@ -55,6 +55,21 @@ let nextPage = $derived.by(() => {
     };
   }
 
+  if (page.route.id === "/p/[slug]/terms" && page.params.slug) {
+    return {
+      title: m.product_privacy(),
+      href: `/p/${page.params.slug}/privacy`,
+    };
+  }
+
+  if (page.route.id === "/p/[slug]/privacy" && page.params.slug) {
+    const product = projects.find((entry) => entry.id === page.params.slug);
+    return {
+      title: product?.title ?? m.nav_projects(),
+      href: `/p/${page.params.slug}`,
+    };
+  }
+
   if (page.route.id === "/p/[slug]" && page.params.slug) {
     const currentIndex = projects.findIndex(
       (product) => product.id === page.params.slug,
@@ -71,6 +86,7 @@ let nextPage = $derived.by(() => {
     href: "/",
   };
 });
+const isErrorRoute = $derived(page.error != null);
 let introComplete = $state(false);
 let menuOpen = $state(false);
 let routeLoading = $state(false);
@@ -274,10 +290,12 @@ onMount(() => {
   };
 });
 
-function handleIntroProgressComplete(): void {
+async function handleIntroProgressComplete(): Promise<void> {
   const stage = pageStage;
   const overlay = loaderOverlay;
   if (!stage || !overlay) return;
+
+  await waitForRouteAssets(mainContainer);
 
   if (prefersReducedMotion()) {
     introComplete = true;
@@ -382,7 +400,9 @@ function toggleSiteAudio(enabled: boolean): void {
 		onContact={scrollToContact}
 	/>
 	<div id="layout" class="page-stage" bind:this={pageStage}>
-		<FluidField />
+		{#if !isErrorRoute}
+			<FluidField />
+		{/if}
 		<main
 			id="main-content"
 			class="main-content"
@@ -392,8 +412,10 @@ function toggleSiteAudio(enabled: boolean): void {
 		>
 			<div id="mainContainer" class="main-container" bind:this={mainContainer}>
 				{@render children?.()}
-				<ApplicationFooter {lenis} />
-				<NextPageTransition {lenis} {nextPage} />
+				{#if !isErrorRoute}
+					<ApplicationFooter {lenis} />
+					<NextPageTransition {lenis} {nextPage} />
+				{/if}
 			</div>
 		</main>
 	</div>

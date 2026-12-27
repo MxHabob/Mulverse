@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { orbisLegal } from "./legal";
 
 const orbis: ProjectContent = {
   id: "orbis",
@@ -19,6 +20,7 @@ const orbis: ProjectContent = {
   primary: "#2a0a5e",
   secondary: "#f3e8f8",
   platforms: ["Web", "Desktop", "Mobile"],
+  legal: orbisLegal,
   description: [
     "Orbis brings together interactive learning (Orbis Learning), live voice and video classrooms, and AI curriculum linking with Ask Orbis.",
     "Extends across double-entry finance, payment gateways, smart attendance and camera monitoring, and DocForge—Mulverse's proprietary document engine built specifically for its systems.",

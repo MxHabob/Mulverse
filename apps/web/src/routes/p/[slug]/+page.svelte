@@ -20,19 +20,16 @@ import type { PageProps } from "./$types";
 let { data }: PageProps = $props();
 let { project } = $derived(data);
 
-let productLegalLinks = $derived.by(() => {
-  const links: { href: string; label: string }[] = [];
-  if (project.legalLinks?.terms) {
-    links.push({ href: project.legalLinks.terms, label: m.product_terms() });
-  }
-  if (project.legalLinks?.privacy) {
-    links.push({
-      href: project.legalLinks.privacy,
-      label: m.product_privacy(),
-    });
-  }
-  return links;
-});
+let productLegalLinks = $derived.by(() => [
+  {
+    href: project.legalLinks?.terms ?? `/p/${project.id}/terms`,
+    label: m.product_terms(),
+  },
+  {
+    href: project.legalLinks?.privacy ?? `/p/${project.id}/privacy`,
+    label: m.product_privacy(),
+  },
+]);
 
 let localizedProject = $derived.by(() => {
   const copy = PROJECT_COPY[project.id];

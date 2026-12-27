@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { malakBoxLegal } from "./legal";
 
 const malakBox: ProjectContent = {
   id: "malak-box",
@@ -18,6 +19,7 @@ const malakBox: ProjectContent = {
   primary: "#9b5663",
   secondary: "#f9ecef",
   platforms: ["Web", "Mobile"],
+  legal: malakBoxLegal,
   liveLink: "https://malak-box.vercel.app",
   description: [
     "Malak Box delivers an editorial e-commerce storefront designed around curated gift collections, featured boxes, and smooth mobile browsing.",

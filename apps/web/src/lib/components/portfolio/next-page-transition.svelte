@@ -123,25 +123,49 @@ onMount(() => {
     touchY = null;
   };
 
-  window.addEventListener("wheel", onWheel, { capture: true, passive: false });
-  window.addEventListener("touchstart", onTouchStart, {
-    capture: true,
-    passive: true,
-  });
-  window.addEventListener("touchmove", onTouchMove, {
-    capture: true,
-    passive: false,
-  });
-  window.addEventListener("touchend", clearTouch, true);
-  window.addEventListener("touchcancel", clearTouch, true);
-
-  return () => {
-    clearProgressDecay();
+  let listenersAttached = false;
+  const attachListeners = (): void => {
+    if (listenersAttached) return;
+    listenersAttached = true;
+    window.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    window.addEventListener("touchstart", onTouchStart, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("touchmove", onTouchMove, {
+      capture: true,
+      passive: false,
+    });
+    window.addEventListener("touchend", clearTouch, true);
+    window.addEventListener("touchcancel", clearTouch, true);
+  };
+  const detachListeners = (): void => {
+    if (!listenersAttached) return;
+    listenersAttached = false;
     window.removeEventListener("wheel", onWheel, true);
     window.removeEventListener("touchstart", onTouchStart, true);
     window.removeEventListener("touchmove", onTouchMove, true);
     window.removeEventListener("touchend", clearTouch, true);
     window.removeEventListener("touchcancel", clearTouch, true);
+    releaseScroll();
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries[0]?.isIntersecting) {
+        attachListeners();
+      } else {
+        detachListeners();
+      }
+    },
+    { rootMargin: "120px 0px" },
+  );
+  observer.observe(section);
+
+  return () => {
+    clearProgressDecay();
+    observer.disconnect();
+    detachListeners();
     if (scrollLocked) lenis?.start();
   };
 });

@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { safarLegal } from "./legal";
 
 const safar: ProjectContent = {
   id: "safar",
@@ -18,6 +19,7 @@ const safar: ProjectContent = {
   primary: "#263745",
   secondary: "#e0dffc",
   platforms: ["Web", "Desktop", "Mobile"],
+  legal: safarLegal,
   liveLink: "https://safar-sable.vercel.app",
   description: [
     "Safar blends a verified digital traveler passport with AI itinerary design, curated city guides, and interactive geographic discovery.",

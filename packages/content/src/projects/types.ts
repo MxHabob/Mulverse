@@ -33,6 +33,22 @@ export type ProjectLegalLinks = {
   privacy?: string;
 };
 
+export type ProjectLegalLocale = "en" | "ar";
+
+export type ProjectLegalDocumentCopy = {
+  eyebrow: string;
+  title: string;
+  lead: string;
+  markdown: string;
+};
+
+export type ProjectLegalDocumentSet = {
+  effectiveDate: string;
+  version: string;
+  terms: Record<ProjectLegalLocale, ProjectLegalDocumentCopy>;
+  privacy: Record<ProjectLegalLocale, ProjectLegalDocumentCopy>;
+};
+
 export type ProjectFeature = {
   title: string;
   description: string;
@@ -57,6 +73,7 @@ export type ProjectContent = {
   xPostUrl?: string;
   links?: ProjectLink[];
   legalLinks?: ProjectLegalLinks;
+  legal: ProjectLegalDocumentSet;
   description: string[];
   features: ProjectFeature[];
   media: ProjectMedia[];

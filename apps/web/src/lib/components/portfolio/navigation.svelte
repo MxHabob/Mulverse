@@ -96,6 +96,15 @@ function switchLanguage(): void {
   currentLocale = targetLocale;
 }
 
+function updateLabHoverOrigin(event: PointerEvent): void {
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLElement)) return;
+
+  const bounds = button.getBoundingClientRect();
+  button.style.setProperty("--hover-x", `${event.clientX - bounds.left}px`);
+  button.style.setProperty("--hover-y", `${event.clientY - bounds.top}px`);
+}
+
 function toggleTheme(): void {
   const root = document.documentElement;
   isDark = root.classList.toggle("dark");
@@ -216,7 +225,7 @@ $effect(() => {
       autoAlpha: open ? 1 : 0,
       pointerEvents: open ? "auto" : "none",
     });
-    gsap.set(menuItems, { xPercent: 0, clearProps: "willChange" });
+    gsap.set(menuItems, { x: 0, clearProps: "willChange" });
     gsap.set(header, {
       autoAlpha: open ? 0 : 1,
       pointerEvents: open ? "none" : "auto",
@@ -239,7 +248,7 @@ $effect(() => {
   if (open) {
     gsap.set(menu, { autoAlpha: 0, pointerEvents: "auto" });
     gsap.set(menuItems, {
-      xPercent: -inlineDirection * 32,
+      x: -inlineDirection * 24,
       opacity: 0,
       force3D: true,
     });
@@ -247,20 +256,21 @@ $effect(() => {
 
     timeline = gsap
       .timeline({
-        defaults: { duration: 0.52, ease: "power3.out" },
+        defaults: { duration: 0.42, ease: "power3.out" },
       })
-      .to(menu, { autoAlpha: 1, duration: 0.28 }, 0)
+      .to(menu, { autoAlpha: 1, duration: 0.24 }, 0)
       .to(fluidCanvas, { opacity: 0, duration: 0.2 }, 0)
       .to(
         menuItems,
         {
-          xPercent: 0,
+          x: 0,
           opacity: 1,
-          stagger: 0.025,
+          stagger: 0.015,
+          duration: 0.36,
           force3D: true,
           clearProps: "willChange",
         },
-        0.04,
+        0.02,
       )
       .to(
         mainEl,
@@ -308,10 +318,10 @@ $effect(() => {
       .to(
         menuItems,
         {
-          xPercent: -inlineDirection * 24,
+          x: -inlineDirection * 20,
           opacity: 0,
-          stagger: 0.015,
-          duration: 0.24,
+          stagger: 0.012,
+          duration: 0.22,
           force3D: true,
         },
         0,
@@ -412,7 +422,9 @@ onDestroy(() => timeline?.kill());
 				aria-label={m.nav_open_lab()}
 				target="_blank"
 				rel="noopener noreferrer"
+				onpointerenter={updateLabHoverOrigin}
 			>
+				<span class="lab-menu-cta-fill" aria-hidden="true"></span>
 				<span class="lab-menu-cta-label">{m.nav_lab()}</span>
 				<span class="lab-menu-cta-icon" aria-hidden="true">
 					<svg viewBox="0 0 24 24">
@@ -625,52 +637,39 @@ onDestroy(() => timeline?.kill());
 
 	.menu-list-item::after {
 		position: absolute;
-		top: 89%;
+		top: 94%;
 		inset-inline-start: 0;
 		z-index: -1;
 		width: 100%;
-		height: 0.375vw;
+		height: 2px;
 		background: var(--white);
 		content: '';
 		transform: scale3d(0.001, 1, 1);
 		transform-origin: var(--inline-start) 50%;
 		opacity: 0;
 		transition:
-			transform 0.3s cubic-bezier(0.2, 1, 0.3, 1),
-			opacity 0.1s 0.2s linear;
+			transform 0.35s cubic-bezier(0.2, 1, 0.3, 1),
+			opacity 0.2s ease;
 	}
 
 	.menu-list-item:hover::after {
-		transform: scale3d(0.15, 1, 1);
-		transform-origin: var(--inline-start) 50%;
-		opacity: 1;
-		transition:
-			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
-			opacity 0.1s linear;
-	}
-
-	.menu-list-item.menu-list-item-active::after {
 		transform: scale3d(1, 1, 1);
 		transform-origin: var(--inline-start) 50%;
-		opacity: 1;
-		transition:
-			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
-			opacity 0.1s linear;
+		opacity: 0.45;
 	}
 
+	.menu-list-item.menu-list-item-active::after,
 	.menu-list-item.menu-list-item-active:hover::after {
 		transform: scale3d(1, 1, 1);
 		transform-origin: var(--inline-start) 50%;
 		opacity: 1;
-		transition:
-			transform 0.7s cubic-bezier(0.2, 1, 0.3, 1),
-			opacity 0.1s linear;
 	}
 
 	.menu-list-item :global(.menu-nav-link),
 	.menu-list-item > span {
 		color: var(--white);
 		text-decoration: none;
+		transition: opacity 0.25s ease;
 	}
 
 	.menu-list-item :global(.menu-nav-link) {
@@ -682,6 +681,7 @@ onDestroy(() => timeline?.kill());
 	.menu-list-item :global(.menu-nav-link:hover) {
 		color: var(--white);
 		text-decoration: none;
+		opacity: 0.78;
 	}
 
 	.menu-list-item span {
@@ -851,7 +851,7 @@ onDestroy(() => timeline?.kill());
 	}
 
 	.app-header.has-product-theme .contact-cta :global(.btn-posnawr) {
-		--fillColor: var(--header-brand-accent);
+		--fillColor: color-mix(in srgb, var(--header-brand-accent) 70%, #000000);
 		border-color: var(--header-brand-accent);
 		background-color: var(--header-brand-accent);
 		color: #ffffff;
@@ -932,33 +932,56 @@ onDestroy(() => timeline?.kill());
 	}
 
 	:global(.lab-menu-cta) {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 4.6vw;
+		min-height: 4.4vw;
 		gap: var(--layout-columns-gap);
 		margin-block-start: calc(var(--layout-columns-gap) * 1.5);
-		padding: 0.7vw 1vw;
-		border: 1px solid color-mix(in srgb, var(--fillColor) 32%, transparent);
-		border-inline-start: 3px solid var(--fillColor);
-		border-radius: calc(var(--layout-columns-gap) * 0.35);
-		background: color-mix(in srgb, var(--fillColor) 8%, transparent);
+		padding: 0.75vw 1.1vw;
+		overflow: hidden;
+		isolation: isolate;
+		border: 0;
+		border-radius: var(--radius-control);
+		background: color-mix(in srgb, var(--fillColor) 10%, transparent);
 		color: var(--white);
 		font-size: var(--text-menu);
 		font-weight: var(--font-weight-semibold);
 		text-decoration: none;
-		transition:
-			background-color 0.25s ease,
-			border-color 0.25s ease,
-			transform 0.25s ease;
+		transition: color 0.3s ease;
 	}
 
-	:global(.lab-menu-cta:hover) {
-		transform: translateY(-2px);
-		border-color: var(--fillColor);
-		background: color-mix(in srgb, var(--fillColor) 14%, transparent);
+	:global(.lab-menu-cta-fill) {
+		position: absolute;
+		top: var(--hover-y, 50%);
+		left: var(--hover-x, 50%);
+		z-index: 0;
+		width: 260%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--fillColor);
+		pointer-events: none;
+		transform: translate(-50%, -50%) scale(0);
+		transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	:global(.lab-menu-cta-label) {
+		position: relative;
+		z-index: 1;
+	}
+
+	:global(.lab-menu-cta:hover),
+	:global(.lab-menu-cta:focus-visible) {
+		color: var(--primary-foreground);
+		text-decoration: none;
+	}
+
+	:global(.lab-menu-cta:hover .lab-menu-cta-fill),
+	:global(.lab-menu-cta:focus-visible .lab-menu-cta-fill) {
+		transform: translate(-50%, -50%) scale(1);
 	}
 
 	:global(.lab-menu-cta:focus-visible) {
@@ -967,35 +990,41 @@ onDestroy(() => timeline?.kill());
 	}
 
 	:global(.lab-menu-cta-icon) {
+		position: relative;
+		z-index: 1;
 		display: grid;
-		width: 2.7vw;
-		height: 2.7vw;
+		width: 2.5vw;
+		height: 2.5vw;
 		flex: 0 0 auto;
 		place-items: center;
 		border-radius: 50%;
 		background: var(--fillColor);
 		color: var(--primary-foreground);
-		transition: transform 0.25s ease;
+		transition:
+			background-color 0.3s ease,
+			color 0.3s ease;
+	}
+
+	:global(.lab-menu-cta:hover .lab-menu-cta-icon),
+	:global(.lab-menu-cta:focus-visible .lab-menu-cta-icon) {
+		background: color-mix(in srgb, var(--primary-foreground) 18%, transparent);
+		color: var(--primary-foreground);
 	}
 
 	:global(.lab-menu-cta-icon svg) {
-		width: 1.1vw;
-		height: 1.1vw;
+		width: 1.05vw;
+		height: 1.05vw;
 		fill: none;
 		stroke: currentColor;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		stroke-width: 1.8;
 		transform: scaleX(var(--inline-direction));
-		transition: transform 0.25s ease;
-	}
-
-	:global(.lab-menu-cta:hover .lab-menu-cta-icon) {
-		transform: scale(1.08);
+		transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
 	:global(.lab-menu-cta:hover svg) {
-		transform: translateX(calc(var(--inline-direction) * 0.12em))
+		transform: translate(calc(var(--inline-direction) * 0.1em), -0.1em)
 			scaleX(var(--inline-direction));
 	}
 

@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { aqarDeskLegal } from "./legal";
 
 const aqarDesk: ProjectContent = {
   id: "aqar-desk",
@@ -18,6 +19,7 @@ const aqarDesk: ProjectContent = {
   primary: "#171717",
   secondary: "#f4c400",
   platforms: ["Web", "Desktop", "Mobile"],
+  legal: aqarDeskLegal,
   liveLink: "https://aqar-desk.vercel.app/",
   description: [
     "AqarDesk pairs a clean property discovery storefront with an internal command center for agencies, brokers, and property owners.",

@@ -59,7 +59,7 @@ onMount(() => {
     value: 100,
     roundProps: "value",
     snap: { value: 1 },
-    duration: 1.15,
+    duration: 0.95,
     ease: "power2.inOut",
     onUpdate: () => {
       setProgress(progress.value);
@@ -73,18 +73,18 @@ onMount(() => {
 
       gsap.to(nameLine, {
         top: "-12vw",
-        duration: 0.55,
+        duration: 0.5,
         ease: "power3.inOut",
       });
       gsap.to(shortNameElement, { opacity: 1, duration: 0.3 });
       gsap.to(shortNameText, {
         top: "0px",
-        duration: 0.55,
+        duration: 0.5,
         ease: "power3.inOut",
       });
       gsap.to(counterLine, {
         top: "-12vw",
-        duration: 0.55,
+        duration: 0.5,
         ease: "power3.inOut",
       });
     },

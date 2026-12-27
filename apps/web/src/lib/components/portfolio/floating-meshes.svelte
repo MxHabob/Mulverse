@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { prefersReducedMotion } from "@mulverse/ui";
+import { registerRouteAsset } from "#lib/motion/route-assets.js";
 
 let host: HTMLDivElement;
 
@@ -35,7 +36,7 @@ onMount(() => {
   }
 
   const onMediaChange = (): void => void mountScene();
-  void mountScene();
+  void registerRouteAsset(mountScene());
   mobileMedia.addEventListener("change", onMediaChange);
   reducedMotionMedia.addEventListener("change", onMediaChange);
 
@@ -55,21 +56,10 @@ onMount(() => {
 	.floating-meshes {
 		position: absolute;
 		z-index: 1;
-		inset: 0;
+		inset: 1px;
 		overflow: hidden;
 		border-radius: inherit;
-		background:
-			radial-gradient(
-				ellipse 65% 58% at 52% 48%,
-				color-mix(in srgb, var(--brand-primary) 26%, transparent),
-				transparent 64%
-			),
-			radial-gradient(
-				ellipse 50% 45% at 28% 76%,
-				color-mix(in srgb, var(--brand-primary) 16%, transparent),
-				transparent 68%
-			),
-			linear-gradient(170deg, #05070f 0%, #03040a 58%, #070b18 100%);
+		background: #000000;
 		pointer-events: none;
 	}
 </style>
