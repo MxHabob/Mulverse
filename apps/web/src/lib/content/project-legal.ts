@@ -59,7 +59,17 @@ function getOrbisLegalDocument(kind: ProjectLegalKind): ProjectLegalDocument {
         },
         {
           heading: m.orbis_legal_terms_s4_heading(),
-          paragraphs: [m.orbis_legal_terms_s4_p1()],
+          paragraphs: [
+            m.orbis_legal_terms_s4_p1(),
+            m.orbis_legal_terms_s4_p2(),
+          ],
+        },
+        {
+          heading: m.orbis_legal_terms_s5_heading(),
+          paragraphs: [
+            m.orbis_legal_terms_s5_p1(),
+            m.orbis_legal_terms_s5_p2(),
+          ],
         },
       ],
     };
