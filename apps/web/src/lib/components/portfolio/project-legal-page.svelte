@@ -49,32 +49,32 @@ const counterpartLabel = $derived(
 />
 
 <article class="legal-shell layout-block layout-block-inner">
-	<div class="legal-topbar">
-		<a href={`/p/${project.id}`} class="legal-back-link">
-			<span aria-hidden="true">{isRtl ? "→" : "←"}</span>
-			<span>{backLabel}</span>
-		</a>
-
-		<nav class="legal-tabs" aria-label={project.title}>
-			<a
-				href={`/p/${project.id}/terms`}
-				class="legal-tab"
-				data-active={kind === "terms" ? "true" : undefined}
-			>
-				{m.product_terms()}
+	<div class="legal-document">
+		<div class="legal-topbar">
+			<a href={`/p/${project.id}`} class="legal-back-link">
+				<span aria-hidden="true">{isRtl ? "→" : "←"}</span>
+				<span>{backLabel}</span>
 			</a>
-			<a
-				href={`/p/${project.id}/privacy`}
-				class="legal-tab"
-				data-active={kind === "privacy" ? "true" : undefined}
-			>
-				{m.product_privacy()}
-			</a>
-		</nav>
-	</div>
 
-	<div class="legal-grid page-grid">
-		<header class="legal-aside">
+			<nav class="legal-tabs" aria-label={project.title}>
+				<a
+					href={`/p/${project.id}/terms`}
+					class="legal-tab"
+					data-active={kind === "terms" ? "true" : undefined}
+				>
+					{m.product_terms()}
+				</a>
+				<a
+					href={`/p/${project.id}/privacy`}
+					class="legal-tab"
+					data-active={kind === "privacy" ? "true" : undefined}
+				>
+					{m.product_privacy()}
+				</a>
+			</nav>
+		</div>
+
+		<header class="legal-header">
 			<div class="legal-brand-row">
 				<div class="legal-brand-mark">
 					<img
@@ -92,7 +92,7 @@ const counterpartLabel = $derived(
 			<h1 class="legal-title">{doc.title}</h1>
 			<p class="legal-lead">{doc.lead}</p>
 
-			<dl class="legal-meta-grid">
+			<dl class="legal-meta-bar">
 				<div class="legal-meta-item">
 					<dt>{m.legal_meta_provider()}</dt>
 					<dd>{doc.provider}</dd>
@@ -107,36 +107,39 @@ const counterpartLabel = $derived(
 				</div>
 			</dl>
 
-			<nav class="legal-toc" aria-label={m.legal_toc_title()}>
-				<span class="legal-toc-title">{m.legal_toc_title()}</span>
-				<ol class="legal-toc-list">
-					{#each doc.sections as section, index (section.heading)}
-						<li>
-							<a href={`#section-${index + 1}`} class="legal-toc-link">
-								{section.heading}
-							</a>
-						</li>
-					{/each}
-				</ol>
-			</nav>
+			{#if doc.sections.length > 1}
+				<nav class="legal-toc" aria-label={m.legal_toc_title()}>
+					<span class="legal-toc-title">{m.legal_toc_title()}</span>
+					<ol class="legal-toc-list">
+						{#each doc.sections as section (section.id)}
+							<li>
+								<a href={`#${section.id}`} class="legal-toc-link">
+									{section.heading}
+								</a>
+							</li>
+						{/each}
+					</ol>
+				</nav>
+			{/if}
 		</header>
 
 		<div class="legal-body">
-			{#each doc.sections as section, index (section.heading)}
-				<div class="legal-section" id={`section-${index + 1}`}>
-					<h2 class="legal-section-heading">{section.heading}</h2>
-					{#if section.paragraphs}
-						{#each section.paragraphs as paragraph}
-							<p class="legal-paragraph">{paragraph}</p>
-						{/each}
+			{#each doc.sections as section (section.id)}
+				<div class="legal-section" id={section.id}>
+					{#if section.heading}
+						<h2 class="legal-section-heading">{section.heading}</h2>
 					{/if}
-					{#if section.bullets}
-						<ul class="legal-list">
-							{#each section.bullets as bullet}
-								<li>{bullet}</li>
-							{/each}
-						</ul>
-					{/if}
+					{#each section.blocks as block}
+						{#if block.type === "paragraph"}
+							<p class="legal-paragraph">{@html block.html}</p>
+						{:else}
+							<ul class="legal-list">
+								{#each block.items as item}
+									<li>{@html item}</li>
+								{/each}
+							</ul>
+						{/if}
+					{/each}
 				</div>
 			{/each}
 
@@ -169,13 +172,18 @@ const counterpartLabel = $derived(
 		color: var(--foreground);
 	}
 
+	.legal-document {
+		max-width: 48rem;
+		margin-inline: auto;
+	}
+
 	.legal-topbar {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-bottom: calc(var(--layout-column-gap) * 0.9);
+		padding-bottom: 1.25rem;
 		border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
 	}
 
@@ -225,15 +233,10 @@ const counterpartLabel = $derived(
 		color: #ffffff;
 	}
 
-	.legal-grid {
-		padding-top: calc(var(--layout-column-gap) * 1.4);
-		align-items: start;
-	}
-
-	.legal-aside {
-		grid-column: 1 / 6;
-		position: sticky;
-		top: 6rem;
+	.legal-header {
+		padding-top: 2rem;
+		padding-bottom: 1.75rem;
+		border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
@@ -248,9 +251,9 @@ const counterpartLabel = $derived(
 	.legal-brand-mark {
 		display: grid;
 		place-items: center;
-		width: 3rem;
-		height: 3rem;
-		padding: 0.55rem;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0.5rem;
 		border-radius: var(--radius);
 		border: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
 		background: color-mix(in oklch, var(--project-brand-surface) 38%, var(--card));
@@ -293,7 +296,7 @@ const counterpartLabel = $derived(
 	}
 
 	.legal-title {
-		margin: 0.5rem 0 0;
+		margin: 0.25rem 0 0;
 		font-size: var(--text-heading);
 		font-weight: var(--font-weight-semibold);
 		letter-spacing: var(--tracking-display);
@@ -308,19 +311,20 @@ const counterpartLabel = $derived(
 
 	.legal-lead {
 		margin: 0;
-		font-size: var(--text-body);
-		line-height: var(--leading-copy);
-		color: color-mix(in oklch, var(--foreground) 72%, transparent);
+		font-size: var(--text-lead);
+		line-height: 1.6;
+		color: color-mix(in oklch, var(--foreground) 75%, transparent);
 	}
 
-	.legal-meta-grid {
-		margin: 0.35rem 0 0;
-		padding: 0.85rem 0;
-		border-top: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
-		border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+	.legal-meta-bar {
+		margin: 0.25rem 0 0;
+		padding: 0.85rem 1rem;
+		border-radius: var(--radius);
+		border: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+		background: color-mix(in oklch, var(--card) 60%, transparent);
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0.75rem;
+		gap: 1rem;
 	}
 
 	.legal-meta-item {
@@ -331,22 +335,25 @@ const counterpartLabel = $derived(
 
 	.legal-meta-item dt {
 		font-size: 0.72rem;
-		color: color-mix(in oklch, var(--foreground) 52%, transparent);
+		color: color-mix(in oklch, var(--foreground) 55%, transparent);
 	}
 
 	.legal-meta-item dd {
 		margin: 0;
 		font-family: var(--font-mono);
-		font-size: 0.78rem;
+		font-size: 0.8rem;
 		font-weight: var(--font-weight-medium);
 		color: var(--foreground);
 	}
 
 	.legal-toc {
-		margin-top: 0.35rem;
+		margin-top: 0.25rem;
+		padding: 1rem 1.15rem;
+		border-radius: var(--radius);
+		border: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: 0.65rem;
 	}
 
 	.legal-toc-title {
@@ -355,23 +362,23 @@ const counterpartLabel = $derived(
 		font-weight: var(--font-weight-medium);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: color-mix(in oklch, var(--foreground) 52%, transparent);
+		color: color-mix(in oklch, var(--foreground) 55%, transparent);
 	}
 
 	.legal-toc-list {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.45rem 1.25rem;
 	}
 
 	.legal-toc-link {
 		display: inline-block;
 		font-size: var(--text-caption);
 		line-height: 1.45;
-		color: color-mix(in oklch, var(--foreground) 68%, transparent);
+		color: color-mix(in oklch, var(--foreground) 72%, transparent);
 		transition: color var(--duration-fast) var(--ease-standard);
 	}
 
@@ -380,23 +387,70 @@ const counterpartLabel = $derived(
 	}
 
 	.legal-body {
-		grid-column: 7 / 17;
+		padding-top: 2rem;
 		display: flex;
 		flex-direction: column;
-		gap: calc(var(--layout-column-gap) * 1.35);
+		gap: 2rem;
 	}
 
 	.legal-section {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 220px;
 		scroll-margin-top: 6rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.75rem;
-		padding-bottom: calc(var(--layout-column-gap) * 1.1);
+		gap: 0.8rem;
+		padding-bottom: 1.75rem;
 		border-bottom: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
 	}
 
+	.legal-section:last-of-type {
+		border-bottom: 0;
+		padding-bottom: 0.5rem;
+	}
+
+	.legal-section-heading {
+		margin: 0;
+		font-size: var(--text-lead);
+		font-weight: var(--font-weight-semibold);
+		line-height: 1.35;
+		color: var(--foreground);
+	}
+
+	.legal-paragraph {
+		margin: 0;
+		font-size: var(--text-body);
+		line-height: 1.8;
+		color: color-mix(in oklch, var(--foreground) 84%, transparent);
+	}
+
+	.legal-paragraph :global(strong),
+	.legal-list :global(strong) {
+		font-weight: var(--font-weight-semibold);
+		color: var(--foreground);
+	}
+
+	.legal-paragraph :global(.legal-inline-link),
+	.legal-list :global(.legal-inline-link) {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		color: var(--foreground);
+	}
+
+	.legal-list {
+		margin: 0;
+		padding-inline-start: 1.35rem;
+		list-style: disc;
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+		font-size: var(--text-body);
+		line-height: 1.8;
+		color: color-mix(in oklch, var(--foreground) 84%, transparent);
+	}
+
 	.legal-footer-card {
-		margin-top: calc(var(--layout-column-gap) * 0.5);
+		margin-top: 0.5rem;
 		padding: 1.25rem 1.4rem;
 		border-radius: var(--radius);
 		border: 1px solid color-mix(in oklch, var(--border) 65%, transparent);
@@ -412,7 +466,7 @@ const counterpartLabel = $derived(
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
-		max-width: 34rem;
+		max-width: 30rem;
 	}
 
 	.legal-footer-heading {
@@ -449,52 +503,19 @@ const counterpartLabel = $derived(
 		border-color: var(--project-color);
 	}
 
-	.legal-section:last-child {
-		border-bottom: 0;
-		padding-bottom: 0;
-	}
-
-	.legal-section-heading {
-		margin: 0;
-		font-size: var(--text-lead);
-		font-weight: var(--font-weight-semibold);
-		line-height: 1.35;
-		color: var(--foreground);
-	}
-
-	.legal-paragraph {
-		margin: 0;
-		font-size: var(--text-body);
-		line-height: 1.75;
-		color: color-mix(in oklch, var(--foreground) 80%, transparent);
-	}
-
-	.legal-list {
-		margin: 0;
-		padding-inline-start: 1.25rem;
-		list-style: disc;
-		display: flex;
-		flex-direction: column;
-		gap: 0.55rem;
-		font-size: var(--text-body);
-		line-height: 1.75;
-		color: color-mix(in oklch, var(--foreground) 80%, transparent);
-	}
-
-	@media (max-width: 811px) {
+	@media (max-width: 640px) {
 		.legal-shell {
 			padding-top: calc(var(--layout-column-gap) * 2 + 4.5rem);
 			padding-bottom: calc(var(--layout-column-gap) * 2.5);
 		}
 
-		.legal-aside {
-			grid-column: 1 / -1;
-			position: static;
+		.legal-meta-bar {
+			grid-template-columns: 1fr;
+			gap: 0.65rem;
 		}
 
-		.legal-body {
-			grid-column: 1 / -1;
-			padding-top: var(--layout-column-gap);
+		.legal-toc-list {
+			grid-template-columns: 1fr;
 		}
 	}
 </style>

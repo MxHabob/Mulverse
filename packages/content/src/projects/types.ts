@@ -35,17 +35,11 @@ export type ProjectLegalLinks = {
 
 export type ProjectLegalLocale = "en" | "ar";
 
-export type ProjectLegalSection = {
-  heading: string;
-  paragraphs?: readonly string[];
-  bullets?: readonly string[];
-};
-
 export type ProjectLegalDocumentCopy = {
   eyebrow: string;
   title: string;
   lead: string;
-  sections: readonly ProjectLegalSection[];
+  markdown: string;
 };
 
 export type ProjectLegalDocumentSet = {

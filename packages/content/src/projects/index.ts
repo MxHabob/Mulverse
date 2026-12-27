@@ -32,7 +32,6 @@ export type {
   ProjectLegalDocumentSet,
   ProjectLegalLinks,
   ProjectLegalLocale,
-  ProjectLegalSection,
   ProjectLink,
   ProjectMedia,
   ProjectMediaFrame,
