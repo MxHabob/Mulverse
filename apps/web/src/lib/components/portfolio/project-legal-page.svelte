@@ -33,7 +33,10 @@ const pagePath = $derived(`/p/${project.id}/${kind}`);
 const backLabel = $derived(
   m.legal_back_to_product({ product: project.title }),
 );
-const effectiveLabel = $derived(m.legal_effective_date());
+const counterpartKind = $derived(kind === "terms" ? "privacy" : "terms");
+const counterpartLabel = $derived(
+  kind === "terms" ? m.legal_switch_to_privacy() : m.legal_switch_to_terms(),
+);
 </script>
 
 <SeoHead
@@ -91,15 +94,39 @@ const effectiveLabel = $derived(m.legal_effective_date());
 
 			<h1 class="legal-title">{doc.title}</h1>
 			<p class="legal-lead">{doc.lead}</p>
-			<p class="legal-date">
-				<span>{effectiveLabel}</span>
-				<span>{doc.effectiveDate}</span>
-			</p>
+
+			<dl class="legal-meta-grid">
+				<div class="legal-meta-item">
+					<dt>{m.legal_meta_provider()}</dt>
+					<dd>{doc.provider}</dd>
+				</div>
+				<div class="legal-meta-item">
+					<dt>{m.legal_effective_date()}</dt>
+					<dd>{doc.effectiveDate}</dd>
+				</div>
+				<div class="legal-meta-item">
+					<dt>{m.legal_meta_version()}</dt>
+					<dd>{doc.version}</dd>
+				</div>
+			</dl>
+
+			<nav class="legal-toc" aria-label={m.legal_toc_title()}>
+				<span class="legal-toc-title">{m.legal_toc_title()}</span>
+				<ol class="legal-toc-list">
+					{#each doc.sections as section, index (section.heading)}
+						<li>
+							<a href={`#section-${index + 1}`} class="legal-toc-link">
+								{section.heading}
+							</a>
+						</li>
+					{/each}
+				</ol>
+			</nav>
 		</header>
 
 		<div class="legal-body">
-			{#each doc.sections as section (section.heading)}
-				<div class="legal-section">
+			{#each doc.sections as section, index (section.heading)}
+				<div class="legal-section" id={`section-${index + 1}`}>
 					<h2 class="legal-section-heading">{section.heading}</h2>
 					{#if section.paragraphs}
 						{#each section.paragraphs as paragraph}
@@ -115,6 +142,25 @@ const effectiveLabel = $derived(m.legal_effective_date());
 					{/if}
 				</div>
 			{/each}
+
+			<footer class="legal-footer-card">
+				<div class="legal-footer-copy">
+					<h2 class="legal-footer-heading">{m.legal_footer_heading()}</h2>
+					<p class="legal-footer-body">
+						{m.legal_footer_body({
+							product: project.title,
+							email: "hello@mulverse.com",
+						})}
+					</p>
+				</div>
+				<a
+					href={`/p/${project.id}/${counterpartKind}`}
+					class="legal-footer-cta"
+				>
+					<span>{counterpartLabel}</span>
+					<span aria-hidden="true">{isRtl ? "←" : "→"}</span>
+				</a>
+			</footer>
 		</div>
 	</div>
 </article>
@@ -270,14 +316,70 @@ const effectiveLabel = $derived(m.legal_effective_date());
 		color: color-mix(in oklch, var(--foreground) 72%, transparent);
 	}
 
-	.legal-date {
-		margin: 0.25rem 0 0;
+	.legal-meta-grid {
+		margin: 0.35rem 0 0;
+		padding: 0.85rem 0;
+		border-top: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+		border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.75rem;
+	}
+
+	.legal-meta-item {
 		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		flex-direction: column;
+		gap: 0.2rem;
+	}
+
+	.legal-meta-item dt {
+		font-size: 0.72rem;
 		color: color-mix(in oklch, var(--foreground) 52%, transparent);
+	}
+
+	.legal-meta-item dd {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		font-weight: var(--font-weight-medium);
+		color: var(--foreground);
+	}
+
+	.legal-toc {
+		margin-top: 0.35rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.legal-toc-title {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		font-weight: var(--font-weight-medium);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: color-mix(in oklch, var(--foreground) 52%, transparent);
+	}
+
+	.legal-toc-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+
+	.legal-toc-link {
+		display: inline-block;
+		font-size: var(--text-caption);
+		line-height: 1.45;
+		color: color-mix(in oklch, var(--foreground) 68%, transparent);
+		transition: color var(--duration-fast) var(--ease-standard);
+	}
+
+	.legal-toc-link:hover {
+		color: var(--foreground);
 	}
 
 	.legal-body {
@@ -288,11 +390,66 @@ const effectiveLabel = $derived(m.legal_effective_date());
 	}
 
 	.legal-section {
+		scroll-margin-top: 6rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
 		padding-bottom: calc(var(--layout-column-gap) * 1.1);
 		border-bottom: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
+	}
+
+	.legal-footer-card {
+		margin-top: calc(var(--layout-column-gap) * 0.5);
+		padding: 1.25rem 1.4rem;
+		border-radius: var(--radius);
+		border: 1px solid color-mix(in oklch, var(--border) 65%, transparent);
+		background: color-mix(in oklch, var(--project-brand-surface) 22%, var(--card));
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.legal-footer-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		max-width: 34rem;
+	}
+
+	.legal-footer-heading {
+		margin: 0;
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-semibold);
+		color: var(--foreground);
+	}
+
+	.legal-footer-body {
+		margin: 0;
+		font-size: var(--text-caption);
+		line-height: 1.6;
+		color: color-mix(in oklch, var(--foreground) 72%, transparent);
+	}
+
+	.legal-footer-cta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.55rem 1.05rem;
+		border-radius: 9999px;
+		border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+		background: var(--background);
+		font-size: var(--text-caption);
+		font-weight: var(--font-weight-medium);
+		color: var(--foreground);
+		transition:
+			border-color var(--duration-fast) var(--ease-standard),
+			background-color var(--duration-fast) var(--ease-standard);
+	}
+
+	.legal-footer-cta:hover {
+		border-color: var(--project-color);
 	}
 
 	.legal-section:last-child {
