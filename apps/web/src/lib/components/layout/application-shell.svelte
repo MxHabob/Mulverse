@@ -86,10 +86,6 @@ let nextPage = $derived.by(() => {
     href: "/",
   };
 });
-const isLegalRoute = $derived(
-  page.route.id === "/p/[slug]/terms" ||
-    page.route.id === "/p/[slug]/privacy",
-);
 let introComplete = $state(false);
 let menuOpen = $state(false);
 let routeLoading = $state(false);
@@ -400,10 +396,8 @@ function toggleSiteAudio(enabled: boolean): void {
 		onToggleAudio={toggleSiteAudio}
 		onContact={scrollToContact}
 	/>
-	<div id="layout" class="page-stage" data-legal={isLegalRoute ? "true" : undefined} bind:this={pageStage}>
-		{#if !isLegalRoute}
-			<FluidField />
-		{/if}
+	<div id="layout" class="page-stage" bind:this={pageStage}>
+		<FluidField />
 		<main
 			id="main-content"
 			class="main-content"
@@ -449,10 +443,6 @@ function toggleSiteAudio(enabled: boolean): void {
 		opacity: 0.65;
 		pointer-events: none;
 		animation: noise 1s steps(2) infinite;
-	}
-
-	.page-stage[data-legal="true"]::before {
-		display: none;
 	}
 
 	.main-content {

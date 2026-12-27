@@ -169,7 +169,6 @@ const counterpartLabel = $derived(
 
 <style>
 	.legal-shell {
-		background: var(--background);
 		color: var(--foreground);
 		padding-top: calc(var(--layout-column-gap) * 2 + 4rem);
 		padding-bottom: calc(var(--layout-column-gap) * 2.5);
