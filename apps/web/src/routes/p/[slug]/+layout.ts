@@ -1,8 +1,8 @@
 import { error } from "@sveltejs/kit";
 import { getProject } from "@mulverse/content/projects";
-import type { PageLoad } from "./$types";
+import type { LayoutLoad } from "./$types";
 
-export const load: PageLoad = ({ params }) => {
+export const load: LayoutLoad = ({ params }) => {
   const project = getProject(params.slug);
 
   if (!project) {

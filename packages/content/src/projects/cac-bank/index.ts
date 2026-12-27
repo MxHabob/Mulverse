@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { cacBankLegal } from "./legal";
 
 const cacBank: ProjectContent = {
   id: "cac-bank",
@@ -18,6 +19,7 @@ const cacBank: ProjectContent = {
   primary: "#0f4c81",
   secondary: "#e8f1fa",
   platforms: ["Web", "Mobile"],
+  legal: cacBankLegal,
   liveLink: "https://cac-bank.vercel.app",
   links: [{ href: "https://cac-bank.vercel.app", label: "LIVE REPORT" }],
   description: [

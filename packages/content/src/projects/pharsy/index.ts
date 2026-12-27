@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { pharsyLegal } from "./legal";
 
 const pharsy: ProjectContent = {
   id: "pharsy",
@@ -18,6 +19,7 @@ const pharsy: ProjectContent = {
   primary: "#0e0063",
   secondary: "#e1e1f9",
   platforms: ["Web", "Desktop", "Mobile"],
+  legal: pharsyLegal,
   description: [
     "Operations should move as one. Pharsy connects inventory tracking, batch expiry, purchasing, sales, and financial reporting inside a high-speed enterprise workspace.",
     "Multi-branch workflows, barcode operations, and strict role-based permissions keep every department aligned in both light and dark modes.",

@@ -48,10 +48,7 @@ const counterpartLabel = $derived(
 	themeColor={project.primary}
 />
 
-<article
-	class="legal-shell layout-block layout-block-inner"
-	style={`--project-color: ${project.primary}; --project-brand-surface: ${project.secondary};`}
->
+<article class="legal-shell layout-block layout-block-inner">
 	<div class="legal-topbar">
 		<a href={`/p/${project.id}`} class="legal-back-link">
 			<span aria-hidden="true">{isRtl ? "→" : "←"}</span>

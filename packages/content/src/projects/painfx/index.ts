@@ -1,4 +1,5 @@
 import type { ProjectContent } from "../types";
+import { painfxLegal } from "./legal";
 
 const painfx: ProjectContent = {
   id: "painfx",
@@ -18,6 +19,7 @@ const painfx: ProjectContent = {
   primary: "#171717",
   secondary: "#ffd54f",
   platforms: ["Web", "Desktop", "Mobile"],
+  legal: painfxLegal,
   description: [
     "PainFX brings structured clinical messaging, instant voice calls, and low-latency video consultations together in one focused healthcare platform.",
     "Designed for care teams on the move, it keeps conversations synchronized across web, desktop, and mobile.",
