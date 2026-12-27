@@ -15,15 +15,13 @@ type Props = {
 
 let { project, kind }: Props = $props();
 
-const locale = $derived(getLocale() === "ar" ? "ar" : "en");
-const doc = $derived(getProjectLegalDocument(project, kind, locale));
+const isRtl = $derived(getLocale() === "ar");
+const doc = $derived(getProjectLegalDocument(project, kind));
 const pagePath = $derived(`/p/${project.id}/${kind}`);
 const backLabel = $derived(
-  locale === "ar" ? `العودة إلى ${project.title}` : `Back to ${project.title}`,
+  m.legal_back_to_product({ product: project.title }),
 );
-const effectiveLabel = $derived(
-  locale === "ar" ? "تاريخ السريان" : "Effective Date",
-);
+const effectiveLabel = $derived(m.legal_effective_date());
 </script>
 
 <SeoHead
@@ -44,7 +42,7 @@ const effectiveLabel = $derived(
 				href={`/p/${project.id}`}
 				class="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-foreground/65 transition-colors hover:text-foreground"
 			>
-				<span aria-hidden="true">{locale === "ar" ? "→" : "←"}</span>
+				<span aria-hidden="true">{isRtl ? "→" : "←"}</span>
 				<span>{backLabel}</span>
 			</a>
 
