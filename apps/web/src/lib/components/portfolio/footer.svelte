@@ -122,11 +122,7 @@ onMount(() => {
     ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
     gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
-    gsap.set(footerReveal, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
-
-    // Dwell on full-screen preFooter before #contact enters from the bottom
-    gsap.set(footerReveal, { marginTop: "45svh" });
 
     ScrollTrigger.create({
       id: "footer-pin",
@@ -207,7 +203,6 @@ onMount(() => {
     ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
     gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
-    gsap.set(footerReveal, { clearProps: "marginTop" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
   };
 });

@@ -52,6 +52,7 @@ function updateHoverOrigin(event: PointerEvent): void {
 		align-items: center;
 		justify-content: center;
 		overflow: hidden;
+		isolation: isolate;
 		gap: calc(var(--layout-columns-gap) / 2);
 		padding: 0 clamp(1.1rem, 1.4vw, 1.65rem);
 		border-radius: var(--radius-control);
@@ -92,8 +93,7 @@ function updateHoverOrigin(event: PointerEvent): void {
 	:global(.btn-posnawr.btn-posnawr:hover .ball),
 	:global(.btn-posnawr.btn-posnawr:focus-visible .ball) {
 		z-index: 1;
-		width: 26rem;
-		height: 26rem;
+		transform: translate(-50%, -50%) scale(1);
 	}
 
 	:global(.btn-posnawr.btn-posnawr:hover .label-classic) {
@@ -141,26 +141,19 @@ function updateHoverOrigin(event: PointerEvent): void {
 		display: block;
 		top: var(--hover-y, 50%);
 		left: var(--hover-x, 50%);
-		width: 0;
-		height: 0;
-		border-radius: 9999px;
+		width: 260%;
+		aspect-ratio: 1;
+		border-radius: 50%;
 		background-color: var(--fillColor);
-		transform: translate(-50%, -50%);
-		transition:
-			width 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-			height 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+		pointer-events: none;
+		transform: translate(-50%, -50%) scale(0);
+		transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
 	@media (max-width: 811px) {
 		:global(.btn-posnawr) {
 			height: 2.5rem;
 			padding: 0 1.15rem;
-		}
-
-		:global(.btn-posnawr.btn-posnawr:hover .ball),
-		:global(.btn-posnawr.btn-posnawr:focus-visible .ball) {
-			width: 24rem;
-			height: 24rem;
 		}
 
 		:global(.btn-posnawr.btn-posnawr:hover .label-classic) {
