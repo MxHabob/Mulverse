@@ -55,6 +55,21 @@ let nextPage = $derived.by(() => {
     };
   }
 
+  if (page.route.id === "/p/[slug]/terms" && page.params.slug) {
+    return {
+      title: m.product_privacy(),
+      href: `/p/${page.params.slug}/privacy`,
+    };
+  }
+
+  if (page.route.id === "/p/[slug]/privacy" && page.params.slug) {
+    const product = projects.find((entry) => entry.id === page.params.slug);
+    return {
+      title: product?.title ?? m.nav_projects(),
+      href: `/p/${page.params.slug}`,
+    };
+  }
+
   if (page.route.id === "/p/[slug]" && page.params.slug) {
     const currentIndex = projects.findIndex(
       (product) => product.id === page.params.slug,
