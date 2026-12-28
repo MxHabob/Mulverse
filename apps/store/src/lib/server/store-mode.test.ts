@@ -371,7 +371,14 @@ describe("store environment & direct live supplier sync", () => {
       calls++;
       if (status !== 200) return new Response(null, { status });
       return Response.json({
-        products: [{ id: "c", name: "ChatGPT Plus 1 Month", price, stock: 10 }],
+        products: [
+          {
+            id: "c",
+            name: "ChatGPT Plus 1 Month",
+            price: { amount: price, currency: "USD" },
+            stock: 10,
+          },
+        ],
       });
     }) as typeof fetch;
     const read = (key: string, bypassCatalogCache = false) =>
@@ -448,13 +455,12 @@ describe("store environment & direct live supplier sync", () => {
     assert.equal(calls, 3);
   });
 
-  it("reports degraded health when one of four login slots fails", async () => {
+  it("reports degraded health when one of three login slots fails", async () => {
     const result = await resolveActiveStoreCatalog({
       env: {
         VERCEL_ENV: "production",
         CANBOSO_ACCOUNT_1_KEY: "one",
         CANBOSO_ACCOUNT_2_KEY: "two",
-        CANBOSO_ACCOUNT_4_KEY: "four",
         STOREBAT_KEY: "store",
       },
       fetchImpl: (async (url: RequestInfo | URL) =>
@@ -466,8 +472,8 @@ describe("store environment & direct live supplier sync", () => {
               ],
             })) as typeof fetch,
     });
-    assert.equal(result.suppliersConfigured, 4);
-    assert.equal(result.suppliersSynced, 3);
+    assert.equal(result.suppliersConfigured, 3);
+    assert.equal(result.suppliersSynced, 2);
     assert.equal(result.isCompleteSync, false);
     assert.equal(
       result.supplierHealth?.find((entry) => !entry.ok)?.status,
@@ -546,7 +552,7 @@ describe("store environment & direct live supplier sync", () => {
     let badAccountCalls = 0;
     const mockFetch = (async (input: string | URL | Request) => {
       const url = String(input);
-      if (url.includes("prodseller.com")) {
+      if (url.includes("storebat.sarl")) {
         badAccountCalls += 1;
         return new Response("Unauthorized", { status: 401 });
       }
@@ -571,7 +577,7 @@ describe("store environment & direct live supplier sync", () => {
       VERCEL_ENV: "production",
       NODE_ENV: "production",
       CANBOSO_ACCOUNT_1_KEY: "cb_ok_key",
-      PRODSELLER_KEY: "ps_bad_key",
+      STOREBAT_KEY: "st_bad_key",
     };
 
     const first = await resolveActiveStoreCatalog({
@@ -583,9 +589,9 @@ describe("store environment & direct live supplier sync", () => {
     });
     assert.equal(first.source, "live-suppliers");
     assert.equal(badAccountCalls, 1);
-    assert.equal(isSupplierCircuitOpen("acc-prodseller"), true);
+    assert.equal(isSupplierCircuitOpen("acc-storebat"), true);
 
-    // Second forced sync skips acc-prodseller completely without hitting network
+    // Second forced sync skips acc-storebat completely without hitting network
     await resolveActiveStoreCatalog({
       hostname: "store.mulverse.com",
       env,
@@ -705,7 +711,7 @@ describe("store environment & direct live supplier sync", () => {
     // Verify obfuscated supplier codes (mulverse-XX) are attached while real supplier names, domains, keys, and Telegram links are never leaked
     const serialized = JSON.stringify(first.catalog);
     const serializedLower = serialized.toLowerCase();
-    assert.equal(serialized.includes("mulverse-RE"), true);
+    assert.equal(serialized.includes("mulverse-DL"), true);
     assert.equal(serialized.includes("mulverse-ST"), true);
     assert.equal(serializedLower.includes("canboso"), false);
     assert.equal(serializedLower.includes("storebat"), false);
@@ -825,7 +831,7 @@ describe("store environment & direct live supplier sync", () => {
       "unavailable",
     );
     const canbosoHealth = second.supplierHealth?.find(
-      (s) => s.code === "mulverse-RE",
+      (s) => s.code === "mulverse-DL",
     );
     assert.equal(canbosoHealth?.ok, false);
     assert.equal(canbosoHealth?.fromCache, true);
@@ -859,23 +865,23 @@ describe("store environment & direct live supplier sync", () => {
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-      if (url.includes("aitoolifystudio.io")) {
+      if (url.includes("storebat.sarl")) {
         return new Response(
           JSON.stringify({
             products: [
               {
-                id: "at-gpt-plus-dup-oos",
+                id: "st-gpt-plus-dup-oos",
                 name: "ChatGPT Plus 1 Month Private Account",
-                your_cost: "11",
-                price_usdt: "12",
-                stock_quantity: 0,
+                price: 12,
+                currency: "USD",
+                stock: 0,
               },
               {
-                id: "at-coursera-1y",
+                id: "st-coursera-1y",
                 name: "Coursera Premium 12 Months",
-                your_cost: "2.99",
-                price_usdt: "3.50",
-                stock_quantity: 10,
+                price: 3.5,
+                currency: "USD",
+                stock: 10,
               },
             ],
           }),
@@ -891,8 +897,8 @@ describe("store environment & direct live supplier sync", () => {
         VERCEL: "1",
         VERCEL_ENV: "production",
         NODE_ENV: "production",
-        CANBOSO_ACCOUNT_4_KEY: "cb_novasub_secret",
-        AITOOLIFY_KEY: "at_live_secret",
+        CANBOSO_ACCOUNT_2_KEY: "cb_hp_secret",
+        STOREBAT_KEY: "st_live_secret",
       },
       isDev: false,
       fetchImpl: oosMockFetch,
@@ -901,8 +907,8 @@ describe("store environment & direct live supplier sync", () => {
 
     assert.equal(res.suppliersSynced, 2);
     const serialized = JSON.stringify(res.catalog);
-    assert.equal(serialized.includes("mulverse-NL"), true);
-    assert.equal(serialized.includes("mulverse-AS"), true);
+    assert.equal(serialized.includes("mulverse-HP"), true);
+    assert.equal(serialized.includes("mulverse-ST"), true);
 
     const chatgpt = res.catalog.apps.find((a) => a.slug === "chatgpt");
     assert.ok(chatgpt);

@@ -242,7 +242,7 @@ function buildCacheKey(
 }
 
 const SUPPLIER_OBFUSCATED_CODES: Record<string, string> = {
-  "acc-canboso-1": "RE",
+  "acc-canboso-1": "DL",
   "acc-canboso-2": "HP",
   "acc-canboso-3": "CO3",
   "acc-canboso-4": "NL",
