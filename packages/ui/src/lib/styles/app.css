@@ -95,8 +95,6 @@
 }
 
 @theme inline {
-  --font-sans: "Mulverse Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -122,6 +120,8 @@
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-hover: var(--surface-hover);
   --color-brand-accent: var(--brand-accent);
+  --color-status-verified-fill: var(--status-verified-fill);
+  --color-status-signal-fill: var(--status-signal-fill);
   --color-status-verified: var(--status-verified);
   --color-status-signal: var(--status-signal);
   --spacing: 0.25rem;

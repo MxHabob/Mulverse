@@ -334,6 +334,7 @@ onMount(() => {
 	}
 
 	.title-bold {
+		color: var(--focus-ink);
 		font-weight: var(--font-weight-bold);
 	}
 
@@ -352,9 +353,33 @@ onMount(() => {
 		flex: 1 1 auto;
 		width: 100%;
 		height: 1px;
-		border-radius: var(--layout-column-gap);
+		border-radius: var(--radius-none);
 		background: transparent;
 		box-shadow: 0 0 0 1vw var(--canvas);
+	}
+
+	/* Keep the light on the moving artwork, behind the architectural mask. */
+	.hero-art::after {
+		--art-base: transparent;
+		--glow-width: 54%;
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		background:
+			radial-gradient(
+				ellipse var(--glow-width) 82% at 55% 78%,
+				color-mix(in srgb, var(--primary) 68%, transparent),
+				color-mix(in srgb, var(--primary) 32%, transparent) 36%,
+				transparent 64%
+			),
+			var(--art-base);
+	}
+
+	:global(.dark) .hero-art::after {
+		--glow-width: 45%;
+		--art-base: color-mix(in srgb, var(--structure) 58%, transparent);
 	}
 
 	.mask-wrapper {
@@ -472,7 +497,7 @@ onMount(() => {
 			flex: 1 1 auto;
 			min-height: 0;
 			height: auto;
-			border-radius: calc(var(--layout-column-gap) * 0.5);
+			border-radius: var(--radius-none);
 			box-shadow: 0 0 0 2vw var(--canvas);
 		}
 

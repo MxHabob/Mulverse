@@ -245,11 +245,11 @@ function submitHeroSearch(): void {
 >
 	<main id="main-content" class="flex-1">
 		<!-- Minimalist Centered Editorial Hero -->
-		<section class="relative overflow-clip pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
+		<section class="catalog-intro relative overflow-clip pb-8 pt-[calc(var(--store-header-height)+3.25rem)] sm:pb-11 sm:pt-[calc(var(--store-header-height)+4.5rem)] lg:pb-14 lg:pt-[calc(var(--store-header-height)+5.5rem)]">
 			<div class="mx-auto flex w-full flex-col items-center text-center [max-width:min(92rem,calc(100%_-_2_*_var(--layout-margin)))]">
 				<h1 class="text-[clamp(2rem,8.5vw,5.4rem)] font-medium leading-[1.08] tracking-[var(--tracking-display)] text-foreground rtl:tracking-normal">
 					<span class="block">{m.store_heading_line_one({}, { locale })}</span>
-					<span class="block font-bold">
+					<span class="block font-bold text-[color:var(--focus-ink)]">
 						{m.store_heading_line_two({}, { locale })}
 					</span>
 				</h1>
@@ -278,7 +278,7 @@ function submitHeroSearch(): void {
 						class="group mt-5 inline-flex flex-wrap items-center justify-center gap-2 text-[13px] font-medium text-foreground/65 no-underline transition-colors hover:text-foreground"
 					>
 						<span class="size-1.5 rounded-full bg-primary" aria-hidden="true"></span>
-						<span class="font-mono text-[12.5px] font-semibold text-primary" dir="ltr">
+						<span class="font-mono text-[12.5px] font-semibold text-[color:var(--focus-ink)]" dir="ltr">
 							-{displayDiscountPercent}%
 						</span>
 						<span>{m.store_deals_section_heading({}, { locale })}</span>
@@ -299,15 +299,17 @@ function submitHeroSearch(): void {
 			<CatalogUnavailableNotice {locale} />
 		{:else}
 			<!-- Interactive Dual Opposing Transparent Logo Orbits -->
-			<LogoOrbits
-				primaryRow={orbitRows.primary}
-				secondaryRow={orbitRows.secondary}
-				{categories}
-				{isPreviewMode}
-				{locale}
-				paused={sheetOpen}
-				onSelect={openApp}
-			/>
+			<div class="catalog-orbits">
+				<LogoOrbits
+					primaryRow={orbitRows.primary}
+					secondaryRow={orbitRows.secondary}
+					{categories}
+					{isPreviewMode}
+					{locale}
+					paused={sheetOpen}
+					onSelect={openApp}
+				/>
+			</div>
 
 			<!-- Editorial Discovery Folio + Special Offers Showcase + Architectural Portal to /catalog -->
 			<EditorialShowcase
@@ -346,3 +348,24 @@ function submitHeroSearch(): void {
 		/>
 	{/if}
 </div>
+
+<style>
+	.catalog-intro {
+		background: linear-gradient(
+			to top,
+			var(--structure) 0 min(7svh, 3.5rem),
+			transparent min(7svh, 3.5rem)
+		);
+	}
+
+	.catalog-orbits {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: center;
+		min-height: 29svh;
+		background:
+			radial-gradient(ellipse 32% 108% at 0% 100%, var(--primary), transparent 88%),
+			radial-gradient(ellipse 32% 108% at 100% 100%, var(--primary), transparent 88%),
+			var(--structure);
+	}
+</style>

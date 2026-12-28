@@ -7,21 +7,6 @@
 
 @layer tokens {
   :root {
-    /* Radii (Architectural Default: Sharp 0px) */
-    --radius: 0px;
-    --radius-none: 0px;
-    --radius-xs: 0px;
-    --radius-sm: 0px;
-    --radius-md: 0px;
-    --radius-lg: 0px;
-    --radius-xl: 0px;
-    --radius-2xl: 0px;
-    --radius-3xl: 0px;
-    --radius-4xl: 0px;
-    --radius-5xl: 0px;
-    --radius-control: 0px;
-    --radius-full: 9999px;
-
     /* Shadows & Overlays */
     --overlay: oklch(0 0 0 / 54%);
     --shadow-sm: 0 8px 24px -14px oklch(0.25 0 0 / 18%);
@@ -54,9 +39,6 @@
     --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
 
     /* Typography Primitives */
-    --font-sans: "Mulverse Sans", system-ui, -apple-system, sans-serif;
-    --font-mono:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --font-weight-regular: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
@@ -152,4 +134,26 @@
       --tracking-heading: -0.025em;
     }
   }
+}
+
+/* These names are also defined by Tailwind and component themes.
+   Keep structural geometry and font families independent of import order. */
+:root {
+  /* Radii (Architectural Default: Sharp 0px) */
+  --radius: 0px;
+  --radius-none: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --radius-5xl: 0px;
+  --radius-control: 0px;
+  --radius-full: 9999px;
+
+  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }

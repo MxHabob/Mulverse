@@ -730,7 +730,7 @@ async function submitRotateKey(e: SubmitEvent): Promise<void> {
     <div
       class={`grid gap-2 rounded-xl border p-3.5 text-xs ${
         res.ok
-          ? 'border-emerald-500/40 bg-emerald-500/8'
+          ? 'border-status-verified-fill/40 bg-status-verified-fill/8'
           : 'border-destructive/40 bg-destructive/8'
       }`}
     >
@@ -789,7 +789,7 @@ async function submitRotateKey(e: SubmitEvent): Promise<void> {
         <p class="m-0 text-[11px] text-destructive break-words">{res.error}</p>
       {/if}
       {#if res.rate_limit_until}
-        <p class="m-0 text-[11px] text-amber-600 dark:text-amber-400">
+        <p class="m-0 text-[11px] text-status-signal">
           {locale === 'ar'
             ? `حد المعدل حتى ${formatShortDate(res.rate_limit_until, locale)}`
             : `Rate-limited until ${formatShortDate(res.rate_limit_until, locale)}`}

@@ -308,7 +308,7 @@ onMount(() => {
 		place-items: center;
 		width: 2rem;
 		height: 2.3rem;
-		border-radius: 5px;
+		border-radius: var(--radius-none);
 		border: 1px solid color-mix(in srgb, var(--brand-foreground) 42%, transparent);
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
@@ -357,7 +357,7 @@ onMount(() => {
 	.card-face {
 		position: absolute;
 		inset: 0;
-		border-radius: clamp(14px, 5.5cqi, 24px);
+		border-radius: var(--radius-none);
 		backface-visibility: hidden;
 		-webkit-backface-visibility: hidden;
 	}

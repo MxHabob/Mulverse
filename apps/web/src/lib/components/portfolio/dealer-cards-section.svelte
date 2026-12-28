@@ -10,7 +10,7 @@ type DealerCard = {
   title: string;
   desc: string;
   video: string;
-  variant: "light" | "primary" | "tinted" | "ink";
+  variant: "paper" | "mist" | "ink" | "cobalt" | "ember" | "violet";
 };
 
 function parseTag(
@@ -33,14 +33,14 @@ const cards = $derived<DealerCard[]>([
     title: m.dealer_card1_title(),
     desc: m.dealer_card1_desc(),
     video: "/dealer/card-1.mp4",
-    variant: "light",
+    variant: "paper",
   },
   {
     ...parseTag(m.dealer_card2_tag(), 2),
     title: m.dealer_card2_title(),
     desc: m.dealer_card2_desc(),
     video: "/dealer/card-2.mp4",
-    variant: "tinted",
+    variant: "mist",
   },
   {
     ...parseTag(m.dealer_card3_tag(), 3),
@@ -54,28 +54,28 @@ const cards = $derived<DealerCard[]>([
     title: m.dealer_card4_title(),
     desc: m.dealer_card4_desc(),
     video: "/dealer/card-4.mp4",
-    variant: "primary",
+    variant: "cobalt",
   },
   {
     ...parseTag(m.dealer_card5_tag(), 5),
     title: m.dealer_card5_title(),
     desc: m.dealer_card5_desc(),
     video: "/dealer/card-5.mp4",
-    variant: "light",
+    variant: "ember",
   },
   {
     ...parseTag(m.dealer_card6_tag(), 6),
     title: m.dealer_card6_title(),
     desc: m.dealer_card6_desc(),
     video: "/dealer/card-6.mp4",
-    variant: "primary",
+    variant: "violet",
   },
 ]);
 
 let section: HTMLElement;
 let spacerEl: HTMLDivElement;
 let stageEl: HTMLDivElement;
-let cardEls: Array<HTMLElement | null> = [];
+const cardEls = $state<Array<HTMLElement | null>>([]);
 let videosActive = $state(false);
 
 function clamp01(val: number): number {
@@ -303,11 +303,10 @@ onMount(() => {
 	}
 
 	.dealer-card {
-		--card-bg: var(--canvas);
-		--card-fg: var(--foreground);
-		--card-muted: var(--muted-foreground);
-		--card-accent: var(--brand-primary);
-		--card-border: var(--border);
+		--card-bg: var(--brand-paper);
+		--card-fg: var(--brand-text);
+		--card-muted: color-mix(in srgb, var(--card-fg) 90%, var(--card-bg));
+		--card-border: color-mix(in srgb, var(--card-fg) 24%, transparent);
 		position: absolute;
 		inset: 0;
 		display: grid;
@@ -315,7 +314,7 @@ onMount(() => {
 		align-items: stretch;
 		gap: clamp(1.5rem, 3vw, 3rem);
 		padding: clamp(1.35rem, 2.4vw, 2rem);
-		border-radius: calc(var(--layout-column-gap) * 0.28);
+		border-radius: var(--radius-none);
 		background: var(--card-bg);
 		color: var(--card-fg);
 		border: 1px solid var(--card-border);
@@ -327,28 +326,29 @@ onMount(() => {
 		will-change: transform, opacity, filter;
 	}
 
-	.dealer-card.is-primary {
-		--card-bg: var(--brand-primary);
-		--card-fg: var(--brand-foreground);
-		--card-muted: color-mix(in srgb, var(--brand-foreground) 88%, transparent);
-		--card-accent: var(--brand-foreground);
-		--card-border: color-mix(in srgb, var(--brand-foreground) 20%, transparent);
-	}
-
-	.dealer-card.is-tinted {
-		--card-bg: color-mix(in oklch, var(--brand-primary) 12%, var(--canvas));
-		--card-fg: var(--foreground);
-		--card-muted: color-mix(in srgb, var(--foreground) 78%, transparent);
-		--card-accent: var(--brand-primary);
-		--card-border: color-mix(in oklch, var(--brand-primary) 24%, var(--border));
+	/* Keep the same six materials as the deck moves between light and dark pages. */
+	.dealer-card.is-mist {
+		--card-bg: color-mix(in srgb, var(--brand-primary) 16%, var(--brand-paper));
 	}
 
 	.dealer-card.is-ink {
-		--card-bg: var(--foreground);
-		--card-fg: var(--canvas);
-		--card-muted: color-mix(in srgb, var(--canvas) 82%, transparent);
-		--card-accent: color-mix(in oklch, var(--brand-primary) 60%, var(--canvas));
-		--card-border: color-mix(in srgb, var(--canvas) 16%, transparent);
+		--card-bg: var(--brand-background);
+		--card-fg: var(--brand-foreground);
+	}
+
+	.dealer-card.is-cobalt {
+		--card-bg: var(--brand-primary);
+		--card-fg: var(--brand-foreground);
+		--card-muted: var(--brand-foreground);
+	}
+
+	.dealer-card.is-ember {
+		--card-bg: color-mix(in srgb, var(--brand-accent-ember) 52%, var(--brand-paper));
+	}
+
+	.dealer-card.is-violet {
+		--card-bg: color-mix(in srgb, var(--brand-accent-violet) 56%, var(--brand-background));
+		--card-fg: var(--brand-foreground);
 	}
 
 	:global(html.dark) .dealer-card {
@@ -378,7 +378,7 @@ onMount(() => {
 		font-weight: var(--font-weight-medium);
 		letter-spacing: var(--tracking-label);
 		text-transform: uppercase;
-		color: var(--card-accent);
+		color: var(--card-fg);
 	}
 
 	.dealer-card-bottom {
@@ -417,7 +417,7 @@ onMount(() => {
 		position: relative;
 		width: 100%;
 		height: 100%;
-		border-radius: calc(var(--layout-column-gap) * 0.2);
+		border-radius: var(--radius-none);
 		overflow: hidden;
 		background: var(--canvas);
 	}

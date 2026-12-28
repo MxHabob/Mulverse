@@ -15,10 +15,13 @@
         const isDark =
           stored === "dark" ||
           (stored !== "light" &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
+            (location.pathname === "/" ||
+              window.matchMedia("(prefers-color-scheme: dark)").matches));
         document.documentElement.classList.toggle("dark", isDark);
         document.documentElement.classList.toggle("light", !isDark);
-      } catch {}
+      } catch {
+        document.documentElement.classList.add("dark");
+      }
     </script>
     %sveltekit.head%
   </head>

@@ -5,11 +5,11 @@
 
 @layer tokens {
   :root {
-    --background: var(--brand-foreground);
+    --background: var(--brand-paper);
     --foreground: var(--brand-text);
-    --card: oklch(1 0 0);
+    --card: var(--brand-foreground);
     --card-foreground: var(--brand-text);
-    --popover: oklch(1 0 0);
+    --popover: var(--brand-foreground);
     --popover-foreground: var(--brand-text);
     --primary: var(--brand-primary);
     --primary-foreground: var(--brand-foreground);
@@ -25,7 +25,10 @@
     --input: oklch(0.62 0 0);
     --ring: var(--brand-primary);
 
-    --canvas: var(--brand-foreground);
+    --canvas: var(--background);
+    --structure: var(--brand-neutral);
+    --focus-ink: var(--brand-primary);
+    --focus-halo: color-mix(in srgb, var(--primary) 44%, var(--structure));
     --foreground-inverse: var(--brand-foreground);
     --neutral-silver: var(--brand-neutral);
     --selection: color-mix(in oklch, var(--brand-primary) 28%, transparent);
@@ -38,8 +41,10 @@
     --surface-hover: oklch(0.92 0 0);
     --hairline: oklch(0.08 0 0 / 8.5%);
     --hairline-strong: oklch(0.08 0 0 / 16%);
+    --status-verified-fill: var(--brand-success);
+    --status-signal-fill: var(--brand-warning);
     --status-verified: oklch(0.45 0.11 156);
-    --status-signal: oklch(0.55 0.1 72);
+    --status-signal: oklch(0.45 0.09 72);
 
     /* Effect Tokens */
     --effect-fluid-color: var(--brand-text);
@@ -88,13 +93,16 @@
     --shadow-lg:
       0 18px 48px -16px oklch(0.04 0.01 270 / 68%), 0 4px 12px -4px
       oklch(0.04 0.01 270 / 32%);
-    --canvas: var(--brand-background);
+    --canvas: var(--background);
+    --structure: var(--brand-grid);
+    --focus-ink: color-mix(in srgb, var(--primary) 62%, white);
+    --focus-halo: color-mix(in srgb, var(--primary) 54%, var(--structure));
     --foreground-inverse: var(--brand-foreground);
     --neutral-silver: oklch(0.34 0.008 280);
     --selection: color-mix(in oklch, var(--brand-primary) 38%, transparent);
     --brand-accent: var(--brand-primary);
     --surface: var(--background);
-    --surface-elevated: oklch(0.11 0.004 264);
+    --surface-elevated: var(--brand-secondary);
     --surface-subtle: oklch(0.14 0.005 264);
     --surface-hover: oklch(0.18 0.006 264);
     --hairline: oklch(1 0 0 / 8.5%);

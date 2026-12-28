@@ -469,7 +469,7 @@ onMount(() => {
 		position: relative;
 		aspect-ratio: 1.5;
 		overflow: hidden;
-		border-radius: clamp(0.75rem, 1.05vw, 1.05rem);
+		border-radius: var(--radius-none);
 		background: transparent;
 	}
 
@@ -556,7 +556,7 @@ onMount(() => {
 	}
 
 	:global(.all-project-card .featured-image) {
-		border-radius: clamp(0.75rem, 1.05vw, 1.05rem);
+		border-radius: var(--radius-none);
 	}
 
 	.buttonContainer {
@@ -606,7 +606,7 @@ onMount(() => {
 
 		.featured-image {
 			aspect-ratio: 1.35;
-			border-radius: calc(var(--layout-column-gap) * 0.5);
+			border-radius: var(--radius-none);
 		}
 
 		.featured-arrow {
@@ -645,7 +645,7 @@ onMount(() => {
 
 		:global(.all-project-card .featured-image) {
 			aspect-ratio: 1.35;
-			border-radius: calc(var(--layout-column-gap) * 0.5);
+			border-radius: var(--radius-none);
 		}
 	}
 </style>

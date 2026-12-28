@@ -1109,7 +1109,7 @@ function refreshAll(): void {
             </div>
             <div class="flex flex-wrap items-baseline justify-between gap-2 text-[11px]">
               <span class="text-muted-foreground">{locale === 'ar' ? 'صافي الربح / النسبة' : 'Net Profit & Margin'}</span>
-              <span class="dash-nums font-mono font-semibold text-emerald-600 dark:text-emerald-400" dir="ltr">
+              <span class="dash-nums font-mono font-semibold text-status-verified" dir="ltr">
                 {simResult.net_profit} {simResult.display_currency} · {locale === 'ar' ? `${simResult.actual_markup_percent}% ربح تكلفة · ${simResult.actual_margin_percent}% هامش` : `${simResult.actual_markup_percent}% markup · ${simResult.actual_margin_percent}% margin`}
               </span>
             </div>

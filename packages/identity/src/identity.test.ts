@@ -20,16 +20,14 @@ describe("@mulverse/identity", () => {
   it("exposes layered primitive, brand, and semantic token definitions", () => {
     expect(brandTokens.identity.name).toBe("MULVERSE");
     expect(brandTokens.identity.nameAr).toBe("مالفيرس");
-    expect(primitiveTokens.colors.cobalt500.oklch).toBe(
-      "oklch(0.55 0.235 264)",
-    );
+    expect(primitiveTokens.colors.cobalt500.hex).toBe("#3857FF");
     expect(semanticTokenKeys).toContain("--background");
     expect(semanticTokenKeys).toContain("--primary");
   });
 
   it("defines optically calibrated bilingual humanist typography", () => {
-    expect(MULVERSE_TYPOGRAPHY.families.sansEn).toContain("Mulverse Sans");
-    expect(MULVERSE_TYPOGRAPHY.families.sansAr).toContain("Mulverse Sans");
+    expect(MULVERSE_TYPOGRAPHY.families.sansEn).toContain("Inter Variable");
+    expect(MULVERSE_TYPOGRAPHY.families.sansAr).toContain("IBM Plex Sans Arabic");
     expect(MULVERSE_TYPOGRAPHY.roles.display.letterSpacingRtl).toBe("0em");
     expect(MULVERSE_TYPOGRAPHY.roles.body.lineHeightRtl).toBeGreaterThan(
       MULVERSE_TYPOGRAPHY.roles.body.lineHeightLtr,

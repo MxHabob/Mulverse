@@ -8,6 +8,6 @@ export function syncFaviconTheme(dark: boolean): void {
     'meta[name="theme-color"]',
   ) as HTMLMetaElement | null;
   if (themeMeta) {
-    themeMeta.content = dark ? "#040405" : "#ffffff";
+    themeMeta.content = dark ? "#050507" : "#fafafa";
   }
 }

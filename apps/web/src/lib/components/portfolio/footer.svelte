@@ -907,7 +907,7 @@ onMount(() => {
 		.newsletter-form {
 			min-height: 3.75rem;
 			padding-inline: 1rem;
-			border-radius: var(--radius);
+			border-radius: var(--radius-none);
 		}
 
 		.newsletter-form :global(.newsletter-input) {

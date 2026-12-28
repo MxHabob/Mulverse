@@ -65,9 +65,10 @@ setContext(LABS_CONTEXT, labsContext);
 
 function applyTheme(): void {
   if (typeof document === "undefined") return;
+  // Default to space black on the archive, but honor explicit choices everywhere.
   const isDark =
     theme === "system"
-      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? !showBack || window.matchMedia("(prefers-color-scheme: dark)").matches
       : theme === "dark";
   const resolved: LabsTheme = isDark ? "dark" : "light";
   labsContext.theme.resolved = resolved;
@@ -86,8 +87,12 @@ function toggleLocale(): void {
 
 function toggleTheme(): void {
   theme = labsContext.theme.resolved === "dark" ? "light" : "dark";
-  localStorage.setItem("vite-ui-theme", theme);
   applyTheme();
+  try {
+    localStorage.setItem("vite-ui-theme", theme);
+  } catch {
+    // Switching still works for this session if the browser blocks storage.
+  }
 }
 
 $effect(() => {
@@ -115,15 +120,6 @@ afterNavigate(() => {
 });
 
 onMount(() => {
-  const storedTheme = localStorage.getItem("vite-ui-theme");
-  if (
-    storedTheme === "light" ||
-    storedTheme === "dark" ||
-    storedTheme === "system"
-  ) {
-    theme = storedTheme;
-  }
-
   const locale = getLocale() as LabsLocale;
   labsContext.locale.current = locale;
   document.documentElement.lang = locale;
