@@ -37,9 +37,9 @@ function copyHex(hex: string): void {
 </script>
 
 <SeoHead
-  title={isAr ? "المكتبة الصحفية | مولفيرس" : "Press Kit & Media Resources | MULVERSE"}
+  title={isAr ? "المكتبة الصحفية | مالفيرس" : "Press Kit & Media Resources | MULVERSE"}
   description={isAr
-    ? "الشعارات الرسمية لمولفيرس، لوحة الألوان، والمواد الإعلامية المعتمدة للصحافة."
+    ? "الشعارات الرسمية لمالفيرس، لوحة الألوان، والمواد الإعلامية المعتمدة للصحافة."
     : "Official MULVERSE logos, brand palette, typography specs, and approved press assets."}
   path="/m/press"
 />

@@ -7,6 +7,7 @@ import {
   getPublicPostsPaginated,
 } from "#lib/api/platform.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
+import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 
 const locale = $derived(getLocale());
@@ -79,7 +80,28 @@ function handleSearchInput(): void {
   searchTimer = setTimeout(() => {
     page = 1;
     void fetchPage(1);
-  }, 280);
+  }, 240);
+}
+
+function submitSearchNow(): void {
+  if (searchTimer) clearTimeout(searchTimer);
+  page = 1;
+  void fetchPage(1);
+}
+
+function clearSearch(): void {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchQuery = "";
+  page = 1;
+  void fetchPage(1);
+}
+
+function clearAllFilters(): void {
+  if (searchTimer) clearTimeout(searchTimer);
+  activeCategory = "";
+  searchQuery = "";
+  page = 1;
+  void fetchPage(1);
 }
 
 function goToPage(target: number): void {
@@ -140,18 +162,16 @@ function formatDate(iso: string | null | undefined): string {
 </script>
 
 <SeoHead
-  title={isAr ? "المركز الإعلامي | مولفيرس" : "Recent news | MULVERSE"}
-  description={isAr
-    ? "أخبار مولفيرس، إعلانات المنتجات، الأبحاث، الهندسة التقنية."
-    : "MULVERSE newsroom, product announcements, research, and engineering."}
+  title={m.newsroom_seo_title()}
+  description={m.newsroom_seo_description()}
   path="/m"
 />
 
-<div class="mx-auto flex min-h-[100svh] max-w-6xl flex-col px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32 lg:px-8" dir={isAr ? "rtl" : "ltr"}>
+<div class="mx-auto flex min-h-[100svh] w-full max-w-[90rem] flex-col px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32 lg:px-10 xl:px-14" dir={isAr ? "rtl" : "ltr"}>
   {#if hasAnyContent}
     <header>
       <h1 class="text-3xl font-medium tracking-tight sm:text-4xl md:text-5xl">
-        {isAr ? "المركز الإعلامي" : "Recent news"}
+        {m.newsroom_title()}
       </h1>
     </header>
   {/if}
@@ -180,10 +200,10 @@ function formatDate(iso: string | null | undefined): string {
     </div>
   {:else if !hasAnyContent}
     <div class="flex flex-1 items-center justify-center py-12 text-center text-sm opacity-55">
-      {isAr ? "لا توجد منشورات حالياً." : "No publications yet."}
+      {m.newsroom_empty()}
     </div>
   {:else}
-    <!-- OpenAI-style Horizontal Tabs & Controls -->
+    <!-- Filter & Controls Bar -->
     <div class="mt-6 flex flex-col gap-3 border-b border-current/10 pb-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-center gap-4 overflow-x-auto whitespace-nowrap pb-1 text-sm sm:gap-6 sm:pb-0">
         <button
@@ -193,7 +213,7 @@ function formatDate(iso: string | null | undefined): string {
             ? 'font-medium opacity-100'
             : 'opacity-50 hover:opacity-100'}"
         >
-          {isAr ? "الكل" : "All"}
+          {m.newsroom_all()}
         </button>
         {#each visibleCategories as cat (cat.id)}
           <button
@@ -209,36 +229,61 @@ function formatDate(iso: string | null | undefined): string {
       </div>
 
       <div class="flex w-full items-center justify-between gap-3 text-xs sm:w-auto sm:justify-end sm:gap-4">
-        {#if searchOpen}
-          <input
-            type="search"
-            bind:value={searchQuery}
-            oninput={handleSearchInput}
-            placeholder={isAr ? "بحث..." : "Search..."}
-            class="min-w-0 flex-1 border-b border-current/25 bg-transparent py-1 text-xs outline-none focus:border-current sm:w-44 sm:flex-none"
-          />
+        {#if searchOpen || searchQuery.trim()}
+          <form
+            class="flex min-w-0 flex-1 items-center gap-1.5 border-b border-current/25 py-1 focus-within:border-current sm:w-56 sm:flex-none"
+            onsubmit={(e) => {
+              e.preventDefault();
+              submitSearchNow();
+            }}
+          >
+            <input
+              type="search"
+              bind:value={searchQuery}
+              oninput={handleSearchInput}
+              onkeydown={(e) => {
+                if (e.key === "Escape") {
+                  clearSearch();
+                  searchOpen = false;
+                }
+              }}
+              placeholder={m.newsroom_search_placeholder()}
+              class="min-w-0 flex-1 bg-transparent text-xs outline-none"
+              aria-label={m.newsroom_search_aria()}
+            />
+            {#if searchQuery}
+              <button
+                type="button"
+                onclick={clearSearch}
+                class="opacity-55 transition hover:opacity-100"
+                aria-label={m.newsroom_search_clear()}
+              >
+                ×
+              </button>
+            {/if}
+          </form>
         {/if}
         <button
           type="button"
           onclick={() => (searchOpen = !searchOpen)}
-          class="opacity-60 transition hover:opacity-100"
-          aria-label={isAr ? "بحث" : "Search"}
+          class="transition {searchOpen || searchQuery.trim() ? 'font-medium opacity-100' : 'opacity-60 hover:opacity-100'}"
+          aria-label={m.newsroom_search_aria()}
         >
-          {isAr ? "بحث" : "Filter"}
+          {m.newsroom_search_button()}
         </button>
         <button
           type="button"
           onclick={toggleSort}
           class="opacity-60 transition hover:opacity-100"
         >
-          {sortOrder === "newest" ? (isAr ? "الأحدث ⌄" : "Sort ⌄") : (isAr ? "الأقدم ⌃" : "Oldest ⌃")}
+          {sortOrder === "newest" ? `${m.newsroom_sort_newest()} ⌄` : `${m.newsroom_sort_oldest()} ⌃`}
         </button>
         <div class="flex items-center gap-1.5 opacity-65">
           <button
             type="button"
             onclick={() => (viewMode = "grid")}
             class="p-1 transition {viewMode === 'grid' ? 'opacity-100' : 'opacity-45 hover:opacity-100'}"
-            aria-label="Grid view"
+            aria-label={m.newsroom_view_grid()}
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
               <rect x="1" y="1" width="5" height="5" rx="1" />
@@ -251,7 +296,7 @@ function formatDate(iso: string | null | undefined): string {
             type="button"
             onclick={() => (viewMode = "list")}
             class="p-1 transition {viewMode === 'list' ? 'opacity-100' : 'opacity-45 hover:opacity-100'}"
-            aria-label="List view"
+            aria-label={m.newsroom_view_list()}
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
               <rect x="1" y="2" width="12" height="2" rx="0.5" />
@@ -262,6 +307,28 @@ function formatDate(iso: string | null | undefined): string {
         </div>
       </div>
     </div>
+
+    {#if searchQuery.trim() || activeCategory}
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs opacity-65">
+        <span>
+          {total === 0
+            ? m.newsroom_no_matches()
+            : total === 1
+              ? m.newsroom_results_single()
+              : m.newsroom_results_count({ count: String(total) })}
+          {#if searchQuery.trim()}
+            · “{searchQuery.trim()}”
+          {/if}
+        </span>
+        <button
+          type="button"
+          onclick={clearAllFilters}
+          class="underline underline-offset-4 transition hover:opacity-100"
+        >
+          {m.newsroom_reset_filters()}
+        </button>
+      </div>
+    {/if}
 
     {#if loading}
       <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -275,7 +342,7 @@ function formatDate(iso: string | null | undefined): string {
       </div>
     {:else if posts.length === 0}
       <div class="py-20 text-center text-sm opacity-55">
-        {isAr ? "لا توجد منشورات مطابقة." : "No matching publications."}
+        {m.newsroom_no_matches()}
       </div>
     {:else if viewMode === "list"}
       <div class="mt-8 divide-y divide-current/10 border-t border-current/10">
@@ -300,7 +367,7 @@ function formatDate(iso: string | null | undefined): string {
     {:else}
       {#if featuredPost}
         {@const featCat = categoryMap.get(featuredPost.category_id)}
-        <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           <a
             href="/m/{featuredPost.slug}"
             class="group block {secondaryPost ? 'lg:col-span-2' : 'lg:col-span-3'}"
@@ -314,10 +381,15 @@ function formatDate(iso: string | null | undefined): string {
                   loading="lazy"
                 />
               {:else}
-                <div class="flex h-full w-full flex-col justify-end p-8 md:p-10">
-                  <p class="max-w-xl text-2xl font-medium tracking-tight md:text-4xl">
-                    {isAr ? featuredPost.title_ar : featuredPost.title_en}
-                  </p>
+                <div class="flex h-full w-full flex-col justify-between p-6 md:p-8">
+                  <span class="font-mono text-xs uppercase tracking-wider opacity-45">
+                    {featCat ? (isAr ? featCat.name_ar : featCat.name_en) : featuredPost.post_type}
+                  </span>
+                  {#if isAr ? featuredPost.excerpt_ar : featuredPost.excerpt_en}
+                    <p class="max-w-xl text-sm leading-relaxed opacity-65 md:text-base">
+                      {isAr ? featuredPost.excerpt_ar : featuredPost.excerpt_en}
+                    </p>
+                  {/if}
                 </div>
               {/if}
             </div>
@@ -346,12 +418,14 @@ function formatDate(iso: string | null | undefined): string {
                   />
                 {:else}
                   <div class="flex h-full w-full flex-col justify-between p-6">
-                    <span class="font-mono text-xs uppercase opacity-45">
+                    <span class="font-mono text-xs uppercase tracking-wider opacity-45">
                       {secCat ? (isAr ? secCat.name_ar : secCat.name_en) : secondaryPost.post_type}
                     </span>
-                    <p class="text-xl font-medium tracking-tight">
-                      {isAr ? secondaryPost.title_ar : secondaryPost.title_en}
-                    </p>
+                    {#if isAr ? secondaryPost.excerpt_ar : secondaryPost.excerpt_en}
+                      <p class="line-clamp-3 text-sm leading-relaxed opacity-65">
+                        {isAr ? secondaryPost.excerpt_ar : secondaryPost.excerpt_en}
+                      </p>
+                    {/if}
                   </div>
                 {/if}
               </div>
@@ -371,7 +445,7 @@ function formatDate(iso: string | null | undefined): string {
       {/if}
 
       {#if restPosts.length > 0}
-        <div class="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {#each restPosts as post (post.id)}
             {@const cat = categoryMap.get(post.category_id)}
             <a href="/m/{post.slug}" class="group block">
@@ -385,12 +459,14 @@ function formatDate(iso: string | null | undefined): string {
                   />
                 {:else}
                   <div class="flex h-full w-full flex-col justify-between p-6">
-                    <span class="font-mono text-xs uppercase opacity-45">
+                    <span class="font-mono text-xs uppercase tracking-wider opacity-45">
                       {cat ? (isAr ? cat.name_ar : cat.name_en) : post.post_type}
                     </span>
-                    <p class="text-lg font-medium tracking-tight">
-                      {isAr ? post.title_ar : post.title_en}
-                    </p>
+                    {#if isAr ? post.excerpt_ar : post.excerpt_en}
+                      <p class="line-clamp-3 text-sm leading-relaxed opacity-65">
+                        {isAr ? post.excerpt_ar : post.excerpt_en}
+                      </p>
+                    {/if}
                   </div>
                 {/if}
               </div>
@@ -411,14 +487,14 @@ function formatDate(iso: string | null | undefined): string {
     {/if}
 
     {#if totalPages > 1}
-      <nav class="mt-14 flex items-center justify-between border-t border-current/10 pt-6 text-xs" aria-label="Pagination">
+      <nav class="mt-14 flex items-center justify-between border-t border-current/10 pt-6 text-xs" aria-label={m.newsroom_pagination_aria()}>
         <button
           type="button"
           disabled={page <= 1}
           onclick={() => goToPage(page - 1)}
           class="opacity-70 transition hover:opacity-100 disabled:opacity-25"
         >
-          {isAr ? "→ السابق" : "← Previous"}
+          {m.newsroom_prev()}
         </button>
         <span class="font-mono opacity-55">
           {page} / {totalPages}
@@ -429,7 +505,7 @@ function formatDate(iso: string | null | undefined): string {
           onclick={() => goToPage(page + 1)}
           class="opacity-70 transition hover:opacity-100 disabled:opacity-25"
         >
-          {isAr ? "التالي ←" : "Next →"}
+          {m.newsroom_next()}
         </button>
       </nav>
     {/if}
@@ -439,19 +515,19 @@ function formatDate(iso: string | null | undefined): string {
     <div class="mt-auto border-t border-current/10 pt-8">
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs opacity-65">
         <a href="/c/vision" class="transition hover:opacity-100">
-          {isAr ? "الرؤية والميثاق" : "Vision & Charter"}
+          {m.newsroom_link_vision()}
         </a>
         <a href="/c/security" class="transition hover:opacity-100">
-          {isAr ? "الأمن والموثوقية" : "Security & Trust"}
+          {m.newsroom_link_security()}
         </a>
         <a href="/c/careers" class="transition hover:opacity-100">
-          {isAr ? "الوظائف" : "Careers"}
+          {m.newsroom_link_careers()}
         </a>
         <a href="/m/press" class="transition hover:opacity-100">
-          {isAr ? "المكتبة الصحفية" : "Press Kit"}
+          {m.newsroom_link_press()}
         </a>
         <a href="/c/contact" class="transition hover:opacity-100">
-          {isAr ? "التواصل" : "Contact"}
+          {m.newsroom_link_contact()}
         </a>
       </div>
     </div>

@@ -44,13 +44,10 @@ let {
 let currentLocale = $state(getLocale());
 const sitemapLinks: MenuLink[] = $derived([
   { title: m.nav_home(), href: "/" },
-  { title: currentLocale === "ar" ? "الأبحاث" : "Research", href: "/r" },
+  { title: m.nav_about(), href: "/c/about" },
   { title: m.nav_products(), href: "/p" },
-  {
-    title: currentLocale === "ar" ? "المركز الإعلامي" : "Media Center",
-    href: "/m",
-  },
-  { title: currentLocale === "ar" ? "عنا" : "About", href: "/c/about" },
+  { title: m.nav_research(), href: "/r" },
+  { title: m.newsroom_title(), href: "/m" },
   { title: m.nav_contact(), href: "/c/contact" },
 ]);
 

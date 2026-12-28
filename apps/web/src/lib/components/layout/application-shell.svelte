@@ -281,8 +281,30 @@ onMount(() => {
   if (!smoothScroll)
     mainScroller.addEventListener("scroll", onNativeScroll, { passive: true });
 
+  let refreshFrame = 0;
+  let lastContainerHeight = Math.round(mainContainer.scrollHeight);
+  const containerObserver =
+    typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver((entries) => {
+          const nextHeight = Math.round(
+            entries[0]?.contentRect.height ?? mainContainer.scrollHeight,
+          );
+          if (nextHeight === lastContainerHeight) return;
+          lastContainerHeight = nextHeight;
+          if (!introComplete || transitionPending) return;
+          if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+          refreshFrame = window.requestAnimationFrame(() => {
+            refreshFrame = 0;
+            refreshScrollTriggers();
+          });
+        })
+      : null;
+  containerObserver?.observe(mainContainer);
+
   return () => {
     window.clearTimeout(fadeTimer);
+    if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+    containerObserver?.disconnect();
     smoothScroll?.off("scroll", onScroll);
     mainScroller?.removeEventListener("scroll", onNativeScroll);
     destroyScrollManager();
