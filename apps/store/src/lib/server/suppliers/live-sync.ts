@@ -617,19 +617,18 @@ function buildCuratedSnapshotFromOffers(params: {
         deal_badge_en: san.dealBadgeEn,
         supplier_code: supplierCode,
         is_free_trial: Boolean(san.isFreeTrial),
-        offer_kind:
-          san.isFreeTrial
-            ? "trial"
-            : san.activationMode === "token_topup"
-              ? "topup"
-              : san.activationMode === "instant_code" ||
-                  san.activationMode === "license_key"
-                ? "code"
-                : san.isApiProduct
-                  ? "api_credit"
-                  : san.activationMode === "manual"
-                    ? "manual"
-                    : "subscription",
+        offer_kind: san.isFreeTrial
+          ? "trial"
+          : san.activationMode === "token_topup"
+            ? "topup"
+            : san.activationMode === "instant_code" ||
+                san.activationMode === "license_key"
+              ? "code"
+              : san.isApiProduct
+                ? "api_credit"
+                : san.activationMode === "manual"
+                  ? "manual"
+                  : "subscription",
         provider_name: offer.provider_name ?? null,
         content_source: san.contentSource ?? "generated",
         bulk_discounts: sanitizeBulkDiscountsWithFloor(
@@ -806,7 +805,11 @@ async function performLiveSupplierSync(options: {
         rejectedCount,
         offerCount: mappedOffers.length,
         latencyMs: fetched.latencyMs,
-        status: rejectedCount ? "partial_payload" : mappedOffers.length ? "ok" : "empty",
+        status: rejectedCount
+          ? "partial_payload"
+          : mappedOffers.length
+            ? "ok"
+            : "empty",
       });
       continue;
     }
@@ -819,7 +822,8 @@ async function performLiveSupplierSync(options: {
           ? result.reason.message
           : "Network error";
     const status = sanitizeHealthStatus(errText);
-    const receivedCount = result.status === "fulfilled" ? result.value.receivedCount : undefined;
+    const receivedCount =
+      result.status === "fulfilled" ? result.value.receivedCount : undefined;
     const retained = perSupplierCache.get(slotKey);
     const transient =
       /^(timeout|network_error|cooldown|http_408|http_429|http_5\d\d)$/.test(

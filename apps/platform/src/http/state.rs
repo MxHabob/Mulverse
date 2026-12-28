@@ -7,12 +7,14 @@ use crate::application::audit::AuditService;
 use crate::application::catalog::CatalogService;
 use crate::application::customers::CustomerService;
 use crate::application::deployments::DeploymentService;
+use crate::application::editorial::EditorialService;
 use crate::application::employees::EmployeeService;
 use crate::application::entitlements::EntitlementService;
 use crate::application::licenses::LicenseService;
 use crate::application::rbac::RbacService;
 use crate::application::releases::ReleaseService;
 use crate::application::service_api_keys::ServiceApiKeyService;
+use crate::application::templates::TemplateService;
 use crate::application::trials::TrialService;
 use crate::application::users::UserService;
 use crate::domain::signing::SigningService;
@@ -36,6 +38,8 @@ pub struct AppState {
     pub release_service: Arc<ReleaseService>,
     pub trial_service: Arc<TrialService>,
     pub audit_service: Arc<AuditService>,
+    pub editorial_service: Arc<EditorialService>,
+    pub template_service: Arc<TemplateService>,
     pub signing_service: Arc<dyn SigningService>,
     pub storage_service: Arc<dyn StorageService>,
     pub cloudflare_dns: Option<Arc<CloudflareDnsClient>>,

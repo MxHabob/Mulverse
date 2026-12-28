@@ -214,7 +214,8 @@ function extractText(val: unknown): string | null {
 function productId(...values: unknown[]): string | null {
   for (const value of values) {
     if (typeof value === "string" && value.trim()) return value.trim();
-    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    if (typeof value === "number" && Number.isFinite(value))
+      return String(value);
   }
   return null;
 }
@@ -225,7 +226,9 @@ function firstPrice(...values: unknown[]): string | null {
   for (const value of values) {
     if (value == null || (typeof value === "string" && !value.trim())) continue;
     const price = decString(value);
-    return price && Number.isFinite(Number(price)) && Number(price) > 0 ? price : null;
+    return price && Number.isFinite(Number(price)) && Number(price) > 0
+      ? price
+      : null;
   }
   return null;
 }
@@ -267,7 +270,11 @@ function parseCanbosoOffers(
       ? firstPrice(priceObj.amount)
       : firstPrice(raw.price, raw.cost, raw.amount);
     if (!cost) continue;
-    const cur = (extractText(priceObj?.currency) ?? extractText(raw.currency) ?? fallbackCur).toUpperCase();
+    const cur = (
+      extractText(priceObj?.currency) ??
+      extractText(raw.currency) ??
+      fallbackCur
+    ).toUpperCase();
     const qtyObj =
       raw.availability && typeof raw.availability === "object"
         ? (raw.availability as Record<string, unknown>)
@@ -701,7 +708,11 @@ export async function fetchLiveSupplierProducts(options: {
       if (!res.ok) {
         lastError = `HTTP ${res.status} from ${account.supplierKind}`;
         await res.body?.cancel().catch(() => undefined);
-        if (RETRYABLE_HTTP_STATUSES.has(res.status) && attempt < maxAttempts && deadline - Date.now() > 250) {
+        if (
+          RETRYABLE_HTTP_STATUSES.has(res.status) &&
+          attempt < maxAttempts &&
+          deadline - Date.now() > 250
+        ) {
           await new Promise((resolve) => setTimeout(resolve, 250));
           continue;
         }
@@ -763,12 +774,23 @@ export async function fetchLiveSupplierProducts(options: {
         latencyMs: Date.now() - started,
       };
     } catch (err) {
-      const timedOut = controller.signal.aborted || (err instanceof Error && err.name === "AbortError");
-      const malformed = err instanceof SyntaxError || (err instanceof Error && err.message === "Invalid supplier catalog");
+      const timedOut =
+        controller.signal.aborted ||
+        (err instanceof Error && err.name === "AbortError");
+      const malformed =
+        err instanceof SyntaxError ||
+        (err instanceof Error && err.message === "Invalid supplier catalog");
       lastError = timedOut
         ? `Timeout after ${timeoutMs}ms`
-        : malformed ? "Invalid supplier catalog" : "Network error";
-      if (!timedOut && !malformed && attempt < maxAttempts && deadline - Date.now() > 250) {
+        : malformed
+          ? "Invalid supplier catalog"
+          : "Network error";
+      if (
+        !timedOut &&
+        !malformed &&
+        attempt < maxAttempts &&
+        deadline - Date.now() > 250
+      ) {
         await new Promise((resolve) => setTimeout(resolve, 250));
         continue;
       }

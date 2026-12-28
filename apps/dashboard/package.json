@@ -18,6 +18,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@docforge/core": "workspace:*",
     "@lucide/svelte": "^1.70.0",
     "@mulverse/auth": "workspace:*",
     "@mulverse/sdk": "workspace:*",

@@ -31,7 +31,13 @@ const workspaceRoutes: Record<string, DashboardResource> = {
   "/releases": "releases",
   "/customers": "customers",
   "/fleet": "fleet",
+  "/editor": "editor",
   "/identity": "customers",
+  "/editorial": "overview",
+  "/editorial/new": "overview",
+  "/media-library": "overview",
+  "/careers": "overview",
+  "/inquiries": "overview",
 };
 
 const applicationRoutes: Record<string, DashboardResource> = {
@@ -64,6 +70,8 @@ export function resolveDashboardResource(
 
   const resource = workspaceRoutes[normalizedPath];
   if (resource) return resource;
+  if (normalizedPath.startsWith("/editor/")) return "editor";
+  if (normalizedPath.startsWith("/editorial/")) return "overview";
   return normalizedPath.startsWith("/customers/") ? "customers" : "not-found";
 }
 
@@ -93,6 +101,7 @@ export function resolveDashboardTitle(
     audit: m.dashboard_audit_log,
     settings: m.dashboard_settings,
     overview: m.dashboard_overview,
+    editor: () => "Editor",
     company: m.dashboard_employees,
     "not-found": m.dashboard_not_found,
   };

@@ -3,11 +3,7 @@ import { afterNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
 import { getText } from "@mulverse/catalog";
 import type { App, Category, Subscription } from "@mulverse/catalog";
-import {
-  InteractionProvider,
-  ScrollProgress,
-  Toaster,
-} from "@mulverse/ui";
+import { InteractionProvider, ScrollProgress, Toaster } from "@mulverse/ui";
 import { onMount } from "svelte";
 import {
   destroyStoreScrollManager,

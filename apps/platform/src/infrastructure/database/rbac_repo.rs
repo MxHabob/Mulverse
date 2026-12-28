@@ -7,6 +7,7 @@ use crate::infrastructure::database::entities::{
 use sea_orm::sea_query::OnConflict;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    TransactionTrait,
 };
 use uuid::Uuid;
 
@@ -197,6 +198,13 @@ impl RbacRepository for PgRbacRepository {
         Ok(())
     }
 
+    async fn delete_permission(&self, id: Uuid) -> Result<()> {
+        permissions::Entity::delete_by_id(id.to_string())
+            .exec(&self.db)
+            .await?;
+        Ok(())
+    }
+
     async fn list_permissions(&self) -> Result<Vec<Permission>> {
         let rows = permissions::Entity::find()
             .order_by_asc(permissions::Column::Resource)
@@ -221,6 +229,41 @@ impl RbacRepository for PgRbacRepository {
         )
         .exec(&self.db)
         .await?;
+        Ok(())
+    }
+
+    async fn remove_permission_from_role(&self, role_id: Uuid, permission_id: Uuid) -> Result<()> {
+        role_permissions::Entity::delete_many()
+            .filter(role_permissions::Column::RoleId.eq(role_id.to_string()))
+            .filter(role_permissions::Column::PermissionId.eq(permission_id.to_string()))
+            .exec(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    async fn set_role_permissions(&self, role_id: Uuid, permission_ids: &[Uuid]) -> Result<()> {
+        let tx = self.db.begin().await?;
+        role_permissions::Entity::delete_many()
+            .filter(role_permissions::Column::RoleId.eq(role_id.to_string()))
+            .exec(&tx)
+            .await?;
+        for pid in permission_ids {
+            role_permissions::Entity::insert(role_permissions::ActiveModel {
+                role_id: Set(role_id.to_string()),
+                permission_id: Set(pid.to_string()),
+            })
+            .on_conflict(
+                OnConflict::columns([
+                    role_permissions::Column::RoleId,
+                    role_permissions::Column::PermissionId,
+                ])
+                .do_nothing()
+                .to_owned(),
+            )
+            .exec(&tx)
+            .await?;
+        }
+        tx.commit().await?;
         Ok(())
     }
 

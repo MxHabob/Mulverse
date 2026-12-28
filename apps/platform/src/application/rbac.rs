@@ -18,6 +18,19 @@ pub struct CreateRoleRequest {
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct CreatePermissionRequest {
+    pub resource: String,
+    pub action: String,
+    pub scope: Option<String>,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct SetRolePermissionsRequest {
+    pub permission_ids: Vec<Uuid>,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdateRoleRequest {
     pub name: Option<String>,
     pub slug: Option<String>,
@@ -233,6 +246,141 @@ impl RbacService {
 
     pub async fn list_permissions(&self) -> Result<Vec<Permission>> {
         self.rbac_repo.list_permissions().await
+    }
+
+    pub async fn create_permission(&self, req: CreatePermissionRequest) -> Result<Permission> {
+        let resource = req.resource.trim().to_lowercase();
+        let action = req.action.trim().to_lowercase();
+        if resource.is_empty() || action.is_empty() {
+            return Err(AppError::validation(
+                "Permission resource and action cannot be empty",
+            ));
+        }
+        let scope = req
+            .scope
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("platform")
+            .to_lowercase();
+        let perm = Permission {
+            id: Uuid::new_v4(),
+            resource,
+            action,
+            scope,
+            description: req
+                .description
+                .map(|d| d.trim().to_string())
+                .filter(|d| !d.is_empty()),
+            created_at: Utc::now(),
+        };
+        self.rbac_repo.create_permission(&perm).await?;
+        let audit = AuditEvent::new(
+            "PERMISSION_CREATED",
+            "Permission",
+            perm.id.to_string(),
+            "CREATE",
+        )
+        .with_details(format!(
+            "Created permission {}:{}",
+            perm.resource, perm.action
+        ));
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(perm)
+    }
+
+    pub async fn delete_permission(&self, id: Uuid) -> Result<()> {
+        self.rbac_repo.delete_permission(id).await?;
+        let audit = AuditEvent::new("PERMISSION_DELETED", "Permission", id.to_string(), "DELETE");
+        let _ = self.audit_repo.create(&audit).await;
+        Ok(())
+    }
+
+    pub async fn list_company_role_permissions(&self, role_id: Uuid) -> Result<Vec<Permission>> {
+        let role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.customer_id.is_some() {
+            return Err(AppError::not_found("Role", role_id.to_string()));
+        }
+        self.rbac_repo.list_role_permissions(role_id).await
+    }
+
+    pub async fn set_company_role_permissions(
+        &self,
+        role_id: Uuid,
+        permission_ids: Vec<Uuid>,
+    ) -> Result<Vec<Permission>> {
+        let role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.customer_id.is_some() {
+            return Err(AppError::forbidden(
+                "Only company roles can be modified via this endpoint",
+            ));
+        }
+        self.rbac_repo
+            .set_role_permissions(role_id, &permission_ids)
+            .await?;
+        let audit = AuditEvent::new(
+            "ROLE_PERMISSIONS_UPDATED",
+            "Role",
+            role_id.to_string(),
+            "UPDATE",
+        )
+        .with_details(format!(
+            "Synced {} permissions on role {}",
+            permission_ids.len(),
+            role.name
+        ));
+        let _ = self.audit_repo.create(&audit).await;
+        self.rbac_repo.list_role_permissions(role_id).await
+    }
+
+    pub async fn grant_company_role_permission(
+        &self,
+        role_id: Uuid,
+        permission_id: Uuid,
+    ) -> Result<Vec<Permission>> {
+        let role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.customer_id.is_some() {
+            return Err(AppError::forbidden(
+                "Only company roles can be modified via this endpoint",
+            ));
+        }
+        self.rbac_repo
+            .assign_permission_to_role(role_id, permission_id)
+            .await?;
+        self.rbac_repo.list_role_permissions(role_id).await
+    }
+
+    pub async fn revoke_company_role_permission(
+        &self,
+        role_id: Uuid,
+        permission_id: Uuid,
+    ) -> Result<Vec<Permission>> {
+        let role = self
+            .rbac_repo
+            .find_role_by_id(role_id)
+            .await?
+            .ok_or_else(|| AppError::not_found("Role", role_id.to_string()))?;
+        if role.customer_id.is_some() {
+            return Err(AppError::forbidden(
+                "Only company roles can be modified via this endpoint",
+            ));
+        }
+        self.rbac_repo
+            .remove_permission_from_role(role_id, permission_id)
+            .await?;
+        self.rbac_repo.list_role_permissions(role_id).await
     }
 
     pub async fn user_can_manage_platform_trials(&self, user_id: Uuid) -> Result<bool> {

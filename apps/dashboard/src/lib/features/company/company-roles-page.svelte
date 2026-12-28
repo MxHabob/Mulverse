@@ -4,10 +4,18 @@ import {
   createQuery,
   useQueryClient,
 } from "@tanstack/svelte-query";
-import { Pencil, Plus, RefreshCw, Shield, Trash2 } from "@lucide/svelte";
+import {
+  KeyRound,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Shield,
+  Trash2,
+} from "@lucide/svelte";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Card, CardContent, CardTitle } from "@mulverse/ui/components/ui/card";
+import { Input } from "@mulverse/ui/components/ui/input";
 import type {
   CreateCompanyRoleRequest,
   Role,
@@ -24,7 +32,9 @@ import { m } from "#lib/paraglide/messages.js";
 import {
   companyRolesDataQueryOptions,
   createCompanyRoleMutationOptions,
+  createPermissionMutationOptions,
   deleteCompanyRoleMutationOptions,
+  deletePermissionMutationOptions,
   updateCompanyRoleMutationOptions,
 } from "#lib/queries.js";
 
@@ -39,6 +49,12 @@ const updateRoleMutation = createMutation(() =>
 );
 const deleteRoleMutation = createMutation(() =>
   deleteCompanyRoleMutationOptions(queryClient),
+);
+const createPermissionMutation = createMutation(() =>
+  createPermissionMutationOptions(queryClient),
+);
+const deletePermissionMutation = createMutation(() =>
+  deletePermissionMutationOptions(queryClient),
 );
 
 const roles = $derived(rolesQuery.data?.roles ?? []);
@@ -66,6 +82,47 @@ let editingRole = $state<Role | null>(null);
 let deleteOpen = $state(false);
 let deleteTarget = $state<{ id: string; name: string } | null>(null);
 let deleteError = $state("");
+
+let permFormOpen = $state(false);
+let permResource = $state("");
+let permAction = $state("");
+let permScope = $state("platform");
+let permDescription = $state("");
+
+async function handleCreatePermission(event: SubmitEvent): Promise<void> {
+  event.preventDefault();
+  if (!permResource.trim() || !permAction.trim()) return;
+  try {
+    await createPermissionMutation.mutateAsync({
+      resource: permResource.trim(),
+      action: permAction.trim(),
+      scope: permScope,
+      description: permDescription.trim() || null,
+    });
+    permResource = "";
+    permAction = "";
+    permDescription = "";
+    permFormOpen = false;
+    dashboard.notify("Permission created.", "success");
+  } catch (reason) {
+    dashboard.notify(
+      reason instanceof Error ? reason.message : m.dashboard_action_failed(),
+      "error",
+    );
+  }
+}
+
+async function handleDeletePermission(id: string): Promise<void> {
+  try {
+    await deletePermissionMutation.mutateAsync(id);
+    dashboard.notify("Permission deleted.", "success");
+  } catch (reason) {
+    dashboard.notify(
+      reason instanceof Error ? reason.message : m.dashboard_action_failed(),
+      "error",
+    );
+  }
+}
 
 function openCreate(): void {
   sheetMode = "create";
@@ -123,6 +180,10 @@ async function confirmDelete(): Promise<void> {
       <RefreshCw size={14} />
       {m.dashboard_refresh()}
     </Button>
+    <Button variant="outline" size="sm" onclick={() => (permFormOpen = !permFormOpen)}>
+      <KeyRound size={14} />
+      Create Permission
+    </Button>
     <Button size="sm" onclick={openCreate} disabled={departments.length === 0}>
       <Plus size={14} />
       {m.dashboard_create_company_role()}
@@ -168,11 +229,11 @@ async function confirmDelete(): Promise<void> {
                   </p>
                 {/if}
               </div>
-              {#if !role.is_system}
-                <div class="flex shrink-0 items-center gap-1">
-                  <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_edit_company_role()} onclick={() => openEdit(role)}>
-                    <Pencil size={13} />
-                  </Button>
+              <div class="flex shrink-0 items-center gap-1">
+                <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_edit_company_role()} onclick={() => openEdit(role)}>
+                  <Pencil size={13} />
+                </Button>
+                {#if !role.is_system}
                   <Button variant="ghost" size="icon-xs" aria-label={m.dashboard_delete()} onclick={() => {
                     deleteTarget = { id: role.id, name: role.name };
                     deleteError = '';
@@ -180,8 +241,8 @@ async function confirmDelete(): Promise<void> {
                   }}>
                     <Trash2 size={13} class="text-destructive" />
                   </Button>
-                </div>
-              {/if}
+                {/if}
+              </div>
             </div>
             {#if role.description}
               <p class="mt-2.5 mb-0 text-xs text-muted-foreground">{role.description}</p>
@@ -192,6 +253,71 @@ async function confirmDelete(): Promise<void> {
     {/each}
   </div>
 {/if}
+
+<section class="mt-8 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-semibold tracking-tight">Permissions Registry ({permissions.length})</h2>
+      <p class="text-xs text-muted-foreground">
+        Create platform or customer permissions, then edit any role above to grant or revoke them.
+      </p>
+    </div>
+    <Button variant="outline" size="sm" onclick={() => (permFormOpen = !permFormOpen)}>
+      <Plus size={14} />
+      New Permission
+    </Button>
+  </div>
+
+  {#if permFormOpen}
+    <form
+      onsubmit={handleCreatePermission}
+      class="grid grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-4"
+    >
+      <Input placeholder="Resource (e.g. editorial)" bind:value={permResource} required />
+      <Input placeholder="Action (e.g. publish)" bind:value={permAction} required />
+      <select
+        class="h-9 rounded-md border border-input bg-background px-2.5 text-sm"
+        bind:value={permScope}
+      >
+        <option value="platform">Platform</option>
+        <option value="customer">Customer</option>
+      </select>
+      <Input placeholder="Description" bind:value={permDescription} />
+      <div class="sm:col-span-4 flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onclick={() => (permFormOpen = false)}>
+          {m.dashboard_cancel()}
+        </Button>
+        <Button type="submit" size="sm" loading={createPermissionMutation.isPending}>Create Permission</Button>
+      </div>
+    </form>
+  {/if}
+
+  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+    {#each permissions as perm (perm.id)}
+      <div class="flex items-start justify-between gap-2 rounded-lg border border-border bg-card p-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-semibold text-foreground">
+              {perm.resource}:{perm.action}
+            </span>
+            <Badge variant="outline" class="text-[10px]">{perm.scope}</Badge>
+          </div>
+          {#if perm.description}
+            <p class="mt-1 mb-0 text-[11px] text-muted-foreground">{perm.description}</p>
+          {/if}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Delete permission"
+          onclick={() => handleDeletePermission(perm.id)}
+        >
+          <Trash2 size={13} class="text-destructive" />
+        </Button>
+      </div>
+    {/each}
+  </div>
+</section>
 
 <CompanyRoleSheet
   bind:open={sheetOpen}

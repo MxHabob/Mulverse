@@ -37,12 +37,23 @@ const offer = $derived(verification.offer);
 const calculation = $derived(verification.calculation);
 const details = $derived(verification.details);
 const appName = $derived(details?.appName ?? app?.name ?? verification.appSlug);
-const offerName = $derived(details?.offerName ?? offer?.name ?? verification.offerId);
-const warranty = $derived(verification.orderId
-  ? details?.warranty ?? (verification.warrantyDays
-      ? { kind: "limited" as const, duration: { value: verification.warrantyDays, unit: "day" as const } }
-      : { kind:"none" as const })
-  : offer?.warranty);
+const offerName = $derived(
+  details?.offerName ?? offer?.name ?? verification.offerId,
+);
+const warranty = $derived(
+  verification.orderId
+    ? (details?.warranty ??
+        (verification.warrantyDays
+          ? {
+              kind: "limited" as const,
+              duration: {
+                value: verification.warrantyDays,
+                unit: "day" as const,
+              },
+            }
+          : { kind: "none" as const }))
+    : offer?.warranty,
+);
 
 function formatCertDate(epochSec: number): string {
   return new Date(epochSec * 1000).toISOString().slice(0, 10);
@@ -53,14 +64,20 @@ function localized(value: Parameters<typeof getText>[0]): string {
 }
 
 const accountTypeText = $derived.by(() => {
-  if (details) return details.accountType ? localized(details.accountType) : undefined;
+  if (details)
+    return details.accountType ? localized(details.accountType) : undefined;
   const attr = offer?.attributes?.find((a) => a.id === "account-type");
   return attr ? localized(attr.value) : undefined;
 });
-const durationText = $derived(formatStoreDuration(details ? details.duration : offer?.duration, locale));
+const durationText = $derived(
+  formatStoreDuration(details ? details.duration : offer?.duration, locale),
+);
 const warrantyText = $derived(formatStoreWarranty(warranty, locale));
 const creditText = $derived(
-  formatStoreCreditAmount(details ? details.creditValue : offer?.creditValue, locale),
+  formatStoreCreditAmount(
+    details ? details.creditValue : offer?.creditValue,
+    locale,
+  ),
 );
 const stockInfo = $derived(offer ? formatStoreStock(offer, locale) : undefined);
 const unitPriceText = $derived(

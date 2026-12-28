@@ -72,7 +72,11 @@ import {
   STORE_LOCALE_CHANGE_EVENT,
   type StoreLocale,
 } from "#lib/i18n.js";
-import { checkoutTerms, selectCheckoutOffer, submitCheckoutOrder } from "#lib/order/checkout.js";
+import {
+  checkoutTerms,
+  selectCheckoutOffer,
+  submitCheckoutOrder,
+} from "#lib/order/checkout.js";
 import { storeClient } from "#lib/client/store-client.js";
 import {
   buildWhatsappOrderUrl,
@@ -246,12 +250,7 @@ const planDetailAttributes = $derived.by(() => {
     ...(subscription?.attributes ?? []),
     ...(app?.attributes ?? []),
   ];
-  const hidden = new Set([
-    "category",
-    "data-mode",
-    "provider-code",
-    "deal",
-  ]);
+  const hidden = new Set(["category", "data-mode", "provider-code", "deal"]);
   const seen = new Set<string>();
   return attrs.filter((attr) => {
     if (hidden.has(attr.id)) return false;
@@ -387,8 +386,10 @@ async function openWhatsappOrder(): Promise<void> {
       !calculation ||
       app.slug !== request.app ||
       currencySubscription.id !== request.offer ||
-      request.expectedTerms !== checkoutTerms(app, currencySubscription, calculation) ||
-      walletLabel !== (selectedMethod ? getText(selectedMethod.name, "ar") : undefined)
+      request.expectedTerms !==
+        checkoutTerms(app, currencySubscription, calculation) ||
+      walletLabel !==
+        (selectedMethod ? getText(selectedMethod.name, "ar") : undefined)
     ) {
       toast.error(m.checkout_order_failed({}, { locale }));
       return;
@@ -443,7 +444,10 @@ function switchOffer(offerId: string): void {
 function adjustQuantity(delta: number): void {
   if (!subscription) return;
   const step = subscription.quantity?.step ?? 1;
-  const clamped = clampOrderQuantity(subscription, quantityState + delta * step);
+  const clamped = clampOrderQuantity(
+    subscription,
+    quantityState + delta * step,
+  );
   if (clamped === quantityState) return;
   qtyDirection = delta > 0 ? 1 : -1;
   quantityOverride = clamped;

@@ -12,7 +12,7 @@ import { m } from "#lib/paraglide/messages.js";
 <SeoHead
 	title={m.about_page_title({ company: mulverse.name })}
 	description={m.about_description()}
-	path="/about"
+	path="/c/about"
 />
 
 <div id="top" class="about-page">

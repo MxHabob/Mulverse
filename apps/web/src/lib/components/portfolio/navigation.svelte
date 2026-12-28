@@ -41,12 +41,24 @@ let {
   onContact,
 }: Props = $props();
 
-const sitemapLinks: MenuLink[] = [
-  { title: m.nav_home(), href: "/" },
+let currentLocale = $state(getLocale());
+const headerPillars: MenuLink[] = $derived([
+  { title: currentLocale === "ar" ? "الأبحاث" : "Research", href: "/r" },
   { title: m.nav_products(), href: "/p" },
-  { title: m.nav_about(), href: "/about" },
-  { title: m.nav_contact() },
-];
+  { title: currentLocale === "ar" ? "الإعلام" : "Media", href: "/m" },
+  { title: currentLocale === "ar" ? "الشركة" : "Company", href: "/c" },
+]);
+const sitemapLinks: MenuLink[] = $derived([
+  { title: m.nav_home(), href: "/" },
+  { title: currentLocale === "ar" ? "الأبحاث" : "Research", href: "/r" },
+  { title: m.nav_products(), href: "/p" },
+  {
+    title: currentLocale === "ar" ? "المركز الإعلامي" : "Media Center",
+    href: "/m",
+  },
+  { title: currentLocale === "ar" ? "الشركة" : "Company", href: "/c" },
+  { title: m.nav_contact(), href: "/c/contact" },
+]);
 
 const socialLinks: MenuLink[] = mulverse.socialLinks
   .filter((link) => link.name !== "Website")
@@ -55,7 +67,6 @@ const communityLink = mulverse.socialLinks.find(
   (link) => link.name === "Discord",
 );
 const labUrl = "https://labs.mulverse.com/";
-let currentLocale = $state(getLocale());
 const targetLocale = $derived(currentLocale === "en" ? "ar" : "en");
 const targetLanguageName = $derived(
   targetLocale === "ar"
@@ -178,7 +189,12 @@ function handleContactKeydown(event: KeyboardEvent): void {
 
 function isActiveLink(link: { href?: string }): boolean {
   if (!link.href) return false;
-  if (link.href === "/p") {
+  if (
+    link.href === "/p" ||
+    link.href === "/m" ||
+    link.href === "/c" ||
+    link.href === "/r"
+  ) {
     return (
       page.url.pathname === link.href ||
       page.url.pathname.startsWith(`${link.href}/`)
@@ -475,7 +491,7 @@ onDestroy(() => timeline?.kill());
 <header
 	bind:this={header}
 	class="app-header"
-	class:has-dark-backdrop={page.route.id === '/about'}
+	class:has-dark-backdrop={page.route.id === '/c/about'}
 	class:has-product-theme={Boolean(activeProduct)}
 	style={activeProduct
 		? `--header-brand-accent: ${activeProduct.primary}; --header-brand-surface: ${activeProduct.secondary};`
@@ -498,6 +514,19 @@ onDestroy(() => timeline?.kill());
 				<span aria-hidden="true">←</span>
 				<span>{m.project_back()}</span>
 			</a>
+		{:else}
+			<nav class="header-pillars" aria-label="Primary">
+				{#each headerPillars as pillar (pillar.href)}
+					<Link
+						class="header-pillar-link {isActiveLink(pillar) ? 'is-active' : ''}"
+						variant="secondary"
+						href={pillar.href}
+						data-sveltekit-reset={false}
+					>
+						{pillar.title}
+					</Link>
+				{/each}
+			</nav>
 		{/if}
 
 		<div class="right-container">
@@ -736,6 +765,33 @@ onDestroy(() => timeline?.kill());
 		justify-content: space-between;
 		width: 100%;
 		height: var(--nav-height);
+	}
+
+	.header-pillars {
+		display: flex;
+		align-items: center;
+		gap: clamp(1rem, 2vw, 2rem);
+		pointer-events: auto;
+	}
+
+	:global(.header-pillar-link) {
+		font-size: var(--text-nav);
+		font-weight: var(--font-weight-medium);
+		opacity: 0.72;
+		transition: opacity 0.2s ease;
+		text-decoration: none;
+	}
+
+	:global(.header-pillar-link:hover),
+	:global(.header-pillar-link.is-active) {
+		opacity: 1;
+		text-decoration: none;
+	}
+
+	@media (max-width: 900px) {
+		.header-pillars {
+			display: none;
+		}
 	}
 
 	:global(.inner-header > .wordmark-link) {

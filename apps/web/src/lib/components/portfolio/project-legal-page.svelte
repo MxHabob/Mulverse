@@ -18,9 +18,7 @@ let { project, kind }: Props = $props();
 const isRtl = $derived(getLocale() === "ar");
 const doc = $derived(getProjectLegalDocument(project, kind));
 const pagePath = $derived(`/p/${project.id}/${kind}`);
-const backLabel = $derived(
-  m.legal_back_to_product({ product: project.title }),
-);
+const backLabel = $derived(m.legal_back_to_product({ product: project.title }));
 const counterpartKind = $derived(kind === "terms" ? "privacy" : "terms");
 const counterpartLabel = $derived(
   kind === "terms" ? m.legal_switch_to_privacy() : m.legal_switch_to_terms(),

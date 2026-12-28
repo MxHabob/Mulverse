@@ -1454,22 +1454,26 @@ function escapeCsvValue(value: string): string {
     {#if createKind && !rows.length}<Button onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if creatableResource && !rows.length}<Button onclick={openCreateSheet}><Plus size={15} />{pageCopy.create}</Button>{/if}
   </Card>
 {:else}
-  <Card class="gap-0 overflow-hidden rounded-b-lg border-border bg-card p-0">
-    <SvelteGrid
-      columns={gridColumns}
-      source={visibleRows}
-      rowIdKey="id"
-      height="min(74vh, calc(100dvh - 180px), 780px)"
-      autoFit={true}
-      toolbar={false}
-      rtl={dashboard.state.locale.current === 'ar'}
-      readonly={!hasEditableColumns || savingChanges}
-      showSearch={false}
-      showFilterButton={false}
-      onbeforeedit={() => !savingChanges}
-      onrowschange={handleGridRowsChange}
-      onaction={handleGridAction}
-    />
+  <Card class="flex min-h-[420px] flex-1 flex-col gap-0 overflow-hidden p-0">
+    <div class="relative min-h-[420px] flex-1">
+      <div class="absolute inset-0">
+        <SvelteGrid
+          columns={gridColumns}
+          source={visibleRows}
+          rowIdKey="id"
+          height="100%"
+          autoFit={true}
+          toolbar={false}
+          rtl={dashboard.state.locale.current === 'ar'}
+          readonly={!hasEditableColumns || savingChanges}
+          showSearch={false}
+          showFilterButton={false}
+          onbeforeedit={() => !savingChanges}
+          onrowschange={handleGridRowsChange}
+          onaction={handleGridAction}
+        />
+      </div>
+    </div>
   </Card>
 {/if}
 

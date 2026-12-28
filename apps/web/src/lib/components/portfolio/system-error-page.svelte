@@ -43,7 +43,10 @@ onMount(() => {
       ctrl?.destroy();
     };
   } catch (error) {
-    console.error("[SystemErrorPage] Unable to initialize portal scene.", error);
+    console.error(
+      "[SystemErrorPage] Unable to initialize portal scene.",
+      error,
+    );
     return undefined;
   }
 });

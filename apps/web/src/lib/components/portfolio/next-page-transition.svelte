@@ -127,7 +127,10 @@ onMount(() => {
   const attachListeners = (): void => {
     if (listenersAttached) return;
     listenersAttached = true;
-    window.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    window.addEventListener("wheel", onWheel, {
+      capture: true,
+      passive: false,
+    });
     window.addEventListener("touchstart", onTouchStart, {
       capture: true,
       passive: true,

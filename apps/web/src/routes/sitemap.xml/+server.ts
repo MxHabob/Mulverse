@@ -1,4 +1,5 @@
 import { projects } from "@mulverse/content/projects";
+import { FALLBACK_JOBS, FALLBACK_POSTS } from "#lib/api/platform.js";
 import { siteConfig } from "#lib/app/config/site.js";
 import type { RequestHandler } from "./$types";
 
@@ -6,8 +7,18 @@ export const prerender = true;
 
 const paths = [
   "/",
-  "/about",
+  "/r",
+  "/c",
+  "/c/about",
+  "/c/vision",
+  "/c/security",
+  "/c/careers",
+  "/c/contact",
+  "/m",
+  "/m/press",
   "/p",
+  ...FALLBACK_POSTS.map((post) => `/m/${post.slug}`),
+  ...FALLBACK_JOBS.map((job) => `/c/careers/${job.slug}`),
   ...projects.flatMap((product) => [
     `/p/${product.id}`,
     `/p/${product.id}/terms`,

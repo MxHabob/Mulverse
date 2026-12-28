@@ -27,7 +27,9 @@ describe("@mulverse/identity", () => {
 
   it("defines optically calibrated bilingual humanist typography", () => {
     expect(MULVERSE_TYPOGRAPHY.families.sansEn).toContain("Inter Variable");
-    expect(MULVERSE_TYPOGRAPHY.families.sansAr).toContain("IBM Plex Sans Arabic");
+    expect(MULVERSE_TYPOGRAPHY.families.sansAr).toContain(
+      "IBM Plex Sans Arabic",
+    );
     expect(MULVERSE_TYPOGRAPHY.roles.display.letterSpacingRtl).toBe("0em");
     expect(MULVERSE_TYPOGRAPHY.roles.body.lineHeightRtl).toBeGreaterThan(
       MULVERSE_TYPOGRAPHY.roles.body.lineHeightLtr,

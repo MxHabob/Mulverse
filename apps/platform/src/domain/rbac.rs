@@ -130,11 +130,22 @@ pub trait RbacRepository: Send + Sync {
 
     // Permissions
     async fn create_permission(&self, perm: &Permission) -> crate::error::Result<()>;
+    async fn delete_permission(&self, id: Uuid) -> crate::error::Result<()>;
     async fn list_permissions(&self) -> crate::error::Result<Vec<Permission>>;
     async fn assign_permission_to_role(
         &self,
         role_id: Uuid,
         permission_id: Uuid,
+    ) -> crate::error::Result<()>;
+    async fn remove_permission_from_role(
+        &self,
+        role_id: Uuid,
+        permission_id: Uuid,
+    ) -> crate::error::Result<()>;
+    async fn set_role_permissions(
+        &self,
+        role_id: Uuid,
+        permission_ids: &[Uuid],
     ) -> crate::error::Result<()>;
     async fn list_role_permissions(&self, role_id: Uuid) -> crate::error::Result<Vec<Permission>>;
 

@@ -1122,6 +1122,231 @@
         }
       }
     },
+    "/api/v1/admin/careers/applications": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_list_job_applications",
+        "parameters": [
+          {
+            "name": "job_posting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job applications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobApplication"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/careers/applications/{id}": {
+      "put": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_update_job_application",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Job application ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated job application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobApplication"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/careers/jobs": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_list_job_postings",
+        "responses": {
+          "200": {
+            "description": "All job postings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobPosting"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_create_job_posting",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobPostingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created job posting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPosting"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/careers/jobs/{id}": {
+      "put": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_update_job_posting",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Job posting ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobPostingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated job posting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPosting"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_delete_job_posting",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Job posting ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted job posting"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/company/departments": {
       "get": {
         "tags": [
@@ -1638,6 +1863,192 @@
         "responses": {
           "204": {
             "description": "Company role deleted"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/company/roles/{id}/permissions": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "list_company_role_permissions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permissions assigned to company role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Permission"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "set_company_role_permissions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRolePermissionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated permissions assigned to company role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Permission"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/company/roles/{id}/permissions/{permission_id}": {
+      "post": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "grant_company_role_permission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "permission_id",
+            "in": "path",
+            "description": "Permission ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permission granted to company role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Permission"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "company"
+        ],
+        "operationId": "revoke_company_role_permission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Company role ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "permission_id",
+            "in": "path",
+            "description": "Permission ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permission revoked from company role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Permission"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3259,6 +3670,410 @@
         }
       }
     },
+    "/api/v1/admin/editorial/categories": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_list_media_categories",
+        "responses": {
+          "200": {
+            "description": "Media categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaCategory"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_create_media_category",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaCategory"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/editorial/overview": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "get_editorial_overview",
+        "responses": {
+          "200": {
+            "description": "Editorial & corporate CMS overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorialOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/editorial/posts": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_list_editorial_posts",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "post_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All editorial posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EditorialPost"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_create_editorial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEditorialPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created editorial post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorialPost"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/editorial/posts/{id}": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_get_editorial_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Editorial post ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Editorial post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorialPost"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_update_editorial_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Editorial post ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEditorialPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated editorial post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorialPost"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_delete_editorial_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Editorial post ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted editorial post"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/editorial/posts/{id}/revisions": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_list_editorial_post_revisions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Editorial post ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Editorial post revisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EditorialPostRevision"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/editorial/tags": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_list_media_tags",
+        "responses": {
+          "200": {
+            "description": "Media tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaTag"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_create_media_tag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created tag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaTag"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/entitlements/{id}": {
       "get": {
         "tags": [
@@ -3393,6 +4208,81 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/admin/inquiries": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_list_contact_inquiries",
+        "responses": {
+          "200": {
+            "description": "Contact inquiries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContactInquiry"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/inquiries/{id}": {
+      "put": {
+        "tags": [
+          "corporate"
+        ],
+        "operationId": "admin_update_contact_inquiry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Inquiry ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContactInquiryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated inquiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactInquiry"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/keys/{id}": {
@@ -3910,6 +4800,142 @@
         }
       }
     },
+    "/api/v1/admin/media-assets": {
+      "get": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_list_media_assets",
+        "responses": {
+          "200": {
+            "description": "All media assets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaAsset"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_create_media_asset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMediaAssetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created media asset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/media-assets/{id}": {
+      "put": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_update_media_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Media asset ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMediaAssetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated media asset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "editorial"
+        ],
+        "operationId": "admin_delete_media_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Media asset ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted media asset"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/orbis-api-keys/{id}/revoke": {
       "post": {
         "tags": [
@@ -3986,6 +5012,69 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "create_permission",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePermissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Permission created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Permission"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/permissions/{id}": {
+      "delete": {
+        "tags": [
+          "rbac"
+        ],
+        "operationId": "delete_permission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Permission ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Permission deleted"
+          }
+        },
+        "security": [
+          {
+            "sessionBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/plans/{id}": {
@@ -4340,6 +5429,447 @@
         "security": [
           {
             "releaseBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_list_templates",
+        "parameters": [
+          {
+            "name": "document_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "entity_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List design templates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DesignTemplate"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_create_template",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDesignTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created design template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{id}": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_get_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get design template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_update_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDesignTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated design template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_delete_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted design template"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{id}/archive": {
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_archive_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archived design template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{id}/publish": {
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_publish_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published design template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{id}/restore": {
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_restore_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restored design template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{id}/set-default": {
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_set_default_template",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Set default design template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{id}/versions": {
+      "get": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_list_template_versions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List design template versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DesignTemplateVersion"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{id}/versions/{version_id}/restore": {
+      "post": {
+        "tags": [
+          "templates"
+        ],
+        "operationId": "admin_restore_template_version",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Template ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "description": "Version ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restored design template version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignTemplate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
           }
         ]
       }
@@ -5291,6 +6821,132 @@
         }
       }
     },
+    "/api/v1/public/careers": {
+      "get": {
+        "tags": [
+          "public-corporate"
+        ],
+        "operationId": "list_public_job_postings",
+        "responses": {
+          "200": {
+            "description": "Open job postings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobPosting"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/careers/{id}/apply": {
+      "post": {
+        "tags": [
+          "public-corporate"
+        ],
+        "operationId": "submit_public_job_application",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Job posting ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitJobApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Job application submitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobApplication"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/careers/{slug}": {
+      "get": {
+        "tags": [
+          "public-corporate"
+        ],
+        "operationId": "get_public_job_posting",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Job posting slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job posting detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPosting"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/contact": {
+      "post": {
+        "tags": [
+          "public-corporate"
+        ],
+        "operationId": "submit_public_contact_inquiry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitContactInquiryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Contact inquiry submitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactInquiry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/keys/active": {
       "get": {
         "tags": [
@@ -5442,6 +7098,175 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ActivationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/media/categories": {
+      "get": {
+        "tags": [
+          "public-media"
+        ],
+        "operationId": "list_public_media_categories",
+        "responses": {
+          "200": {
+            "description": "Media categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaCategory"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/media/posts": {
+      "get": {
+        "tags": [
+          "public-media"
+        ],
+        "operationId": "list_public_media_posts",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "post_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published editorial posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EditorialPost"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/media/posts/{slug}": {
+      "get": {
+        "tags": [
+          "public-media"
+        ],
+        "operationId": "get_public_media_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Editorial post slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published editorial post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorialPost"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/media/press-assets": {
+      "get": {
+        "tags": [
+          "public-media"
+        ],
+        "operationId": "list_public_press_assets",
+        "responses": {
+          "200": {
+            "description": "Official press kit assets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaAsset"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/media/tags": {
+      "get": {
+        "tags": [
+          "public-media"
+        ],
+        "operationId": "list_public_media_tags",
+        "responses": {
+          "200": {
+            "description": "Media tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaTag"
+                  }
                 }
               }
             }
@@ -6799,6 +8624,65 @@
           }
         }
       },
+      "ContactInquiry": {
+        "type": "object",
+        "required": [
+          "id",
+          "inquiry_type",
+          "full_name",
+          "email",
+          "subject",
+          "message",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "assigned_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "company_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inquiry_type": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CreateApplicationRequest": {
         "type": "object",
         "required": [
@@ -6869,6 +8753,44 @@
           },
           "storage_path": {
             "type": "string"
+          }
+        }
+      },
+      "CreateCategoryRequest": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar"
+        ],
+        "properties": {
+          "description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sort_order": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7019,6 +8941,109 @@
           }
         }
       },
+      "CreateDesignTemplateRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_json": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entity_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "margins_json": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orientation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page_height_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "page_size": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page_width_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "tags": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CreateEditionRequest": {
         "type": "object",
         "required": [
@@ -7044,6 +9069,178 @@
           },
           "stable_key": {
             "type": "string"
+          }
+        }
+      },
+      "CreateEditorialPostRequest": {
+        "type": "object",
+        "required": [
+          "slug",
+          "post_type",
+          "category_id",
+          "title_en",
+          "title_ar",
+          "body_json_en",
+          "body_json_ar"
+        ],
+        "properties": {
+          "author_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "body_json_ar": {
+            "type": "string"
+          },
+          "body_json_en": {
+            "type": "string"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cover_asset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "event_end_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "event_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "event_start_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "excerpt_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "excerpt_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featured": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "og_image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "post_type": {
+            "type": "string"
+          },
+          "product_slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewer_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "scheduled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "seo_description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_title_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_title_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitle_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitle_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "title_ar": {
+            "type": "string"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "video_url": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -7136,6 +9333,89 @@
             "type": "string"
           },
           "stable_key": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateJobPostingRequest": {
+        "type": "object",
+        "required": [
+          "slug",
+          "title_en",
+          "title_ar",
+          "location_en",
+          "location_ar",
+          "employment_type",
+          "work_mode",
+          "summary_en",
+          "summary_ar",
+          "description_json_en",
+          "description_json_ar"
+        ],
+        "properties": {
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "description_json_ar": {
+            "type": "string"
+          },
+          "description_json_en": {
+            "type": "string"
+          },
+          "employment_type": {
+            "type": "string"
+          },
+          "hiring_manager_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "location_ar": {
+            "type": "string"
+          },
+          "location_en": {
+            "type": "string"
+          },
+          "requirements_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requirements_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary_ar": {
+            "type": "string"
+          },
+          "summary_en": {
+            "type": "string"
+          },
+          "title_ar": {
+            "type": "string"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "work_mode": {
             "type": "string"
           }
         }
@@ -7267,6 +9547,137 @@
           }
         }
       },
+      "CreateMediaAssetRequest": {
+        "type": "object",
+        "required": [
+          "title_en",
+          "title_ar",
+          "kind",
+          "mime_type",
+          "url"
+        ],
+        "properties": {
+          "alt_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alt_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "file_size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "is_press_asset": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "press_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "thumbnail_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title_ar": {
+            "type": "string"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "uploaded_by_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CreatePermissionRequest": {
+        "type": "object",
+        "required": [
+          "resource",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource": {
+            "type": "string"
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CreatePlanRequest": {
         "type": "object",
         "required": [
@@ -7379,6 +9790,25 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateTagRequest": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar"
+        ],
+        "properties": {
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
           },
           "slug": {
             "type": "string"
@@ -7846,6 +10276,464 @@
           "verified",
           "failed"
         ]
+      },
+      "DesignTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "org_id",
+          "name",
+          "document_type",
+          "entity_type",
+          "page_size",
+          "orientation",
+          "document_json",
+          "status",
+          "is_default",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_json": {
+            "type": "string"
+          },
+          "document_type": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "margins_json": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "orientation": {
+            "type": "string"
+          },
+          "page_height_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "page_size": {
+            "type": "string"
+          },
+          "page_width_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "published_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tags": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DesignTemplateVersion": {
+        "type": "object",
+        "required": [
+          "id",
+          "template_id",
+          "version",
+          "document_json",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "document_json": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "template_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "EditorialOverviewDto": {
+        "type": "object",
+        "required": [
+          "total_posts",
+          "published_posts",
+          "draft_posts",
+          "in_review_posts",
+          "total_assets",
+          "press_assets",
+          "open_jobs",
+          "total_applications",
+          "open_inquiries"
+        ],
+        "properties": {
+          "draft_posts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_review_posts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open_inquiries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open_jobs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "press_assets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "published_posts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_applications": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_assets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_posts": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "EditorialPost": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "post_type",
+          "category_id",
+          "status",
+          "featured",
+          "title_en",
+          "title_ar",
+          "body_json_en",
+          "body_json_ar",
+          "reading_time_minutes",
+          "tag_ids",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "author_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "body_json_ar": {
+            "type": "string"
+          },
+          "body_json_en": {
+            "type": "string"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cover_asset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "event_end_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "event_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "event_start_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "excerpt_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "excerpt_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "og_image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "post_type": {
+            "type": "string"
+          },
+          "product_slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reading_time_minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reviewer_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "scheduled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "seo_description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_title_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_title_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "subtitle_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitle_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "title_ar": {
+            "type": "string"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "video_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EditorialPostRevision": {
+        "type": "object",
+        "required": [
+          "id",
+          "post_id",
+          "version_number",
+          "snapshot_json",
+          "created_at"
+        ],
+        "properties": {
+          "change_summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editor_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "post_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "snapshot_json": {
+            "type": "string"
+          },
+          "version_number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "Employee": {
         "type": "object",
@@ -8871,6 +11759,191 @@
           }
         }
       },
+      "JobApplication": {
+        "type": "object",
+        "required": [
+          "id",
+          "job_posting_id",
+          "full_name",
+          "email",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "assigned_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cover_letter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "job_posting_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "linkedin_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "portfolio_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resume_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "JobPosting": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "title_en",
+          "title_ar",
+          "location_en",
+          "location_ar",
+          "employment_type",
+          "work_mode",
+          "summary_en",
+          "summary_ar",
+          "description_json_en",
+          "description_json_ar",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "description_json_ar": {
+            "type": "string"
+          },
+          "description_json_en": {
+            "type": "string"
+          },
+          "employment_type": {
+            "type": "string"
+          },
+          "hiring_manager_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location_ar": {
+            "type": "string"
+          },
+          "location_en": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "requirements_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requirements_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "summary_ar": {
+            "type": "string"
+          },
+          "summary_en": {
+            "type": "string"
+          },
+          "title_ar": {
+            "type": "string"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "work_mode": {
+            "type": "string"
+          }
+        }
+      },
       "License": {
         "type": "object",
         "description": "A License grants an customer rights to use a application under specific terms.\nLicenses are separate from Application Keys (a key activates a license).\nLicenses are separate from Activations (an activation consumes a license seat).",
@@ -9274,6 +12347,203 @@
           },
           "user": {
             "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "MediaAsset": {
+        "type": "object",
+        "required": [
+          "id",
+          "title_en",
+          "title_ar",
+          "kind",
+          "mime_type",
+          "url",
+          "is_press_asset",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "alt_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alt_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "file_size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_press_asset": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "press_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "thumbnail_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title_ar": {
+            "type": "string"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploaded_by_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MediaCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name_en",
+          "name_ar",
+          "sort_order",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sort_order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaTag": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name_en",
+          "name_ar",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
           }
         }
       },
@@ -10285,6 +13555,21 @@
           }
         }
       },
+      "SetRolePermissionsRequest": {
+        "type": "object",
+        "required": [
+          "permission_ids"
+        ],
+        "properties": {
+          "permission_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "SignedEntitlement": {
         "type": "object",
         "description": "A signed entitlement document that can be verified offline by a application.\nThis is the artifact delivered to the application runtime.",
@@ -10375,6 +13660,84 @@
           "rotated",
           "revoked"
         ]
+      },
+      "SubmitContactInquiryRequest": {
+        "type": "object",
+        "required": [
+          "inquiry_type",
+          "full_name",
+          "email",
+          "subject",
+          "message"
+        ],
+        "properties": {
+          "company_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "inquiry_type": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "SubmitJobApplicationRequest": {
+        "type": "object",
+        "required": [
+          "full_name",
+          "email"
+        ],
+        "properties": {
+          "cover_letter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "linkedin_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "portfolio_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resume_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "TauriUpdateManifest": {
         "type": "object",
@@ -10587,6 +13950,24 @@
           }
         }
       },
+      "UpdateContactInquiryRequest": {
+        "type": "object",
+        "properties": {
+          "assigned_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "UpdateCustomerRequest": {
         "type": "object",
         "properties": {
@@ -10735,6 +14116,121 @@
           }
         }
       },
+      "UpdateDesignTemplateRequest": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_json": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entity_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "margins_json": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orientation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page_height_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "page_size": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page_width_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "UpdateEditionRequest": {
         "type": "object",
         "properties": {
@@ -10765,6 +14261,203 @@
               {
                 "$ref": "#/components/schemas/CatalogItemStatus"
               }
+            ]
+          }
+        }
+      },
+      "UpdateEditorialPostRequest": {
+        "type": "object",
+        "properties": {
+          "author_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "body_json_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body_json_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "change_summary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cover_asset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "editor_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "event_end_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "event_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "event_start_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "excerpt_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "excerpt_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featured": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "og_image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "post_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product_slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewer_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "scheduled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "seo_description_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_description_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_title_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seo_title_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitle_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitle_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "title_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "video_url": {
+            "type": [
+              "string",
+              "null"
             ]
           }
         }
@@ -10878,6 +14571,127 @@
           }
         }
       },
+      "UpdateJobApplicationRequest": {
+        "type": "object",
+        "properties": {
+          "assigned_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UpdateJobPostingRequest": {
+        "type": "object",
+        "properties": {
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "description_json_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_json_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "employment_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hiring_manager_employee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "location_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requirements_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requirements_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "work_mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "UpdateLicenseRequest": {
         "type": "object",
         "required": [
@@ -10981,6 +14795,59 @@
             ]
           },
           "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UpdateMediaAssetRequest": {
+        "type": "object",
+        "properties": {
+          "alt_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alt_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_press_asset": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "press_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title_ar": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title_en": {
             "type": [
               "string",
               "null"

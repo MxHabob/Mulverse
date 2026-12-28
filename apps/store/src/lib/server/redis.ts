@@ -25,8 +25,7 @@ function parseRedisUrl(rawUrl: string | undefined): RedisConfig | null {
     const port = parsed.port ? Number.parseInt(parsed.port, 10) : 6379;
     if (!Number.isFinite(port) || port <= 0) return null;
     const useTls =
-      parsed.protocol === "rediss:" ||
-      parsed.hostname.endsWith(".upstash.io");
+      parsed.protocol === "rediss:" || parsed.hostname.endsWith(".upstash.io");
     return {
       host: parsed.hostname,
       port,
@@ -237,7 +236,12 @@ export async function recordStoreOrderEvent(
     ["INCR", `store:stats:orders:daily:${dateKey}`],
     ["EXPIRE", `store:stats:orders:daily:${dateKey}`, 60 * 60 * 24 * 45],
     ["ZINCRBY", "store:popular:apps", qty, event.appSlug],
-    ["ZINCRBY", "store:popular:offers", qty, `${event.appSlug}:${event.offerId}`],
+    [
+      "ZINCRBY",
+      "store:popular:offers",
+      qty,
+      `${event.appSlug}:${event.offerId}`,
+    ],
   ];
   if (event.walletLabel?.trim()) {
     commands.push([

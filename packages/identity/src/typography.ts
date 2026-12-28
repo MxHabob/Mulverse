@@ -30,7 +30,8 @@ export const MULVERSE_TYPOGRAPHY = {
   families: {
     sansEn: '"Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif',
     sansAr: '"IBM Plex Sans Arabic", "Inter Variable", system-ui, sans-serif',
-    sansBilingual: '"Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif',
+    sansBilingual:
+      '"Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif',
     mono: '"JetBrains Mono Variable", ui-monospace, monospace',
   },
   roles: {

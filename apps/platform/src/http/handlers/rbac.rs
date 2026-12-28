@@ -6,8 +6,8 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::application::rbac::{
-    AssignMemberRoleRequest, CreateRoleRequest, InviteMemberRequest, InviteMemberResponse,
-    UpdateRoleRequest,
+    AssignMemberRoleRequest, CreatePermissionRequest, CreateRoleRequest, InviteMemberRequest,
+    InviteMemberResponse, UpdateRoleRequest,
 };
 use crate::application::users::CreateUserRequest;
 use crate::domain::rbac::{CustomerMembership, Permission, Role};
@@ -119,6 +119,7 @@ pub async fn delete_role(
 #[utoipa::path(
     get,
     path = "/api/v1/admin/permissions",
+    operation_id = "list_permissions",
     tag = "rbac",
     responses(
         (status = 200, description = "List all available platform permissions", body = Vec<Permission>)
@@ -127,6 +128,70 @@ pub async fn delete_role(
 pub async fn list_permissions(State(state): State<AppState>) -> Result<impl IntoResponse> {
     let perms = state.rbac_service.list_permissions().await?;
     Ok(Json(perms))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/permissions",
+    operation_id = "create_permission",
+    tag = "rbac",
+    request_body = CreatePermissionRequest,
+    security(("sessionBearer" = [])),
+    responses(
+        (status = 201, description = "Permission created", body = Permission)
+    )
+)]
+pub async fn create_permission(
+    auth: crate::http::middleware::auth::AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<CreatePermissionRequest>,
+) -> Result<impl IntoResponse> {
+    if !state
+        .rbac_service
+        .user_can_manage_platform_resource(auth.user.id, "company", "manage")
+        .await?
+        && !state
+            .rbac_service
+            .user_can_manage_platform_resource(auth.user.id, "rbac", "manage")
+            .await?
+    {
+        return Err(AppError::forbidden(
+            "company:manage or rbac:manage permission is required",
+        ));
+    }
+    let perm = state.rbac_service.create_permission(req).await?;
+    Ok((StatusCode::CREATED, Json(perm)))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/permissions/{id}",
+    operation_id = "delete_permission",
+    tag = "rbac",
+    params(("id" = Uuid, Path, description = "Permission ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 204, description = "Permission deleted"))
+)]
+pub async fn delete_permission(
+    auth: crate::http::middleware::auth::AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode> {
+    if !state
+        .rbac_service
+        .user_can_manage_platform_resource(auth.user.id, "company", "manage")
+        .await?
+        && !state
+            .rbac_service
+            .user_can_manage_platform_resource(auth.user.id, "rbac", "manage")
+            .await?
+    {
+        return Err(AppError::forbidden(
+            "company:manage or rbac:manage permission is required",
+        ));
+    }
+    state.rbac_service.delete_permission(id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(

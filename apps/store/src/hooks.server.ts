@@ -49,7 +49,8 @@ const handleParaglide: Handle = ({ event, resolve }) => {
       response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     }
 
-    const cacheControl = (event.locals as { cacheControl?: string }).cacheControl;
+    const cacheControl = (event.locals as { cacheControl?: string })
+      .cacheControl;
     if (cacheControl && !response.headers.has("cache-control")) {
       response.headers.set("cache-control", cacheControl);
     }

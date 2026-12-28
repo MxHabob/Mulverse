@@ -26,7 +26,8 @@ function containsFact(text: string, value: string): boolean {
 export function planTitle(name: string, brand: string): string {
   const title = name.trim();
   const prefix = brand.trim();
-  if (!prefix || !title.toLowerCase().startsWith(prefix.toLowerCase())) return title;
+  if (!prefix || !title.toLowerCase().startsWith(prefix.toLowerCase()))
+    return title;
   const rest = title.slice(prefix.length);
   if (!/^[\s:·—–-]/u.test(rest)) return title;
   return rest.replace(/^[\s:·—–-]+/u, "") || title;
@@ -79,12 +80,19 @@ export function presentPlan(
     if (take(text)) features.push(text);
   }
 
-  const description = take(offer.description && getText(offer.description, locale));
-  const sections = [offer.details, offer.terms, app.details].flatMap((section) => {
-    if (!section) return [];
-    const content = getText(section.content, locale).replace(/^#{1,6}\s+[^\n]*(?:\n|$)/, "");
-    return take(content) ? [section] : [];
-  });
+  const description = take(
+    offer.description && getText(offer.description, locale),
+  );
+  const sections = [offer.details, offer.terms, app.details].flatMap(
+    (section) => {
+      if (!section) return [];
+      const content = getText(section.content, locale).replace(
+        /^#{1,6}\s+[^\n]*(?:\n|$)/,
+        "",
+      );
+      return take(content) ? [section] : [];
+    },
+  );
   const instructions = [
     offer.fulfillment?.activation,
     offer.fulfillment?.delivery,
@@ -94,9 +102,17 @@ export function presentPlan(
     const text = take(value ? getText(value, locale) : undefined);
     return text ? [text] : [];
   });
-  const isTrial = offer.offerKind === "trial" || Boolean(offer.attributes?.some((attr) => attr.id === "trial"));
+  const isTrial =
+    offer.offerKind === "trial" ||
+    Boolean(offer.attributes?.some((attr) => attr.id === "trial"));
   const providerName = offer.providerName?.trim() || undefined;
-  const hasDetails = Boolean(description || attributes.length || features.length || sections.length || instructions.length);
+  const hasDetails = Boolean(
+    description ||
+      attributes.length ||
+      features.length ||
+      sections.length ||
+      instructions.length,
+  );
   return {
     title,
     facts,

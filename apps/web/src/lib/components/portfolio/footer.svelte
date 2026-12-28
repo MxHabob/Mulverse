@@ -31,8 +31,11 @@ let newsletterStatus = $state<"idle" | "unavailable">("idle");
 
 const sitemapLinks: FooterLink[] = [
   { title: m.nav_home(), href: "/" },
+  { title: "Research", href: "/r" },
   { title: m.nav_products(), href: "/p" },
-  { title: m.nav_about(), href: "/about" },
+  { title: "Media Center", href: "/m" },
+  { title: "Company", href: "/c" },
+  { title: "Contact", href: "/c/contact" },
 ];
 
 function handleFooterLinkClick(event: MouseEvent, link: FooterLink): void {

@@ -115,6 +115,11 @@ const workspaceGroups = $derived.by(() => {
           label: m.dashboard_service_keys(),
           resource: "integrations",
         },
+        {
+          href: "/editor",
+          label: locale === "ar" ? "المحرر" : "Editor",
+          resource: "editor",
+        },
       ],
     },
     {
@@ -142,6 +147,31 @@ const workspaceGroups = $derived.by(() => {
           href: "/settings",
           label: m.dashboard_settings(),
           resource: "settings",
+        },
+      ],
+    },
+    {
+      label: "Media & Corporate",
+      items: [
+        {
+          href: "/editorial",
+          label: "Editorial Studio",
+          resource: "editorial",
+        },
+        {
+          href: "/media-library",
+          label: "Media & Press Kit",
+          resource: "media-library",
+        },
+        {
+          href: "/careers",
+          label: "Careers & Talent",
+          resource: "careers",
+        },
+        {
+          href: "/inquiries",
+          label: "Inquiries",
+          resource: "inquiries",
         },
       ],
     },

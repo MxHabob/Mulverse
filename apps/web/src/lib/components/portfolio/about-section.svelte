@@ -153,7 +153,7 @@ onMount(() => {
 			<p>{m.about_description()}</p>
 			<p class="about-bridge">{m.about_custom_bridge()}</p>
 			<div class="text-link">
-				<CtaButton href="/about" label={m.about_button()} />
+				<CtaButton href="/c/about" label={m.about_button()} />
 			</div>
 		</div>
 	</div>

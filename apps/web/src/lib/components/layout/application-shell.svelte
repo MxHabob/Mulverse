@@ -36,11 +36,11 @@ let nextPage = $derived.by(() => {
   if (page.route.id === "/") {
     return {
       title: m.nav_about(),
-      href: "/about",
+      href: "/c/about",
     };
   }
 
-  if (page.route.id === "/about") {
+  if (page.route.id === "/c/about") {
     return {
       title: m.nav_projects(),
       href: "/p",
