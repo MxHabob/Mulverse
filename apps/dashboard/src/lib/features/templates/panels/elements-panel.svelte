@@ -288,7 +288,12 @@ function handleDragStart(e: DragEvent, item: ElementItem) {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .elements-content::-webkit-scrollbar {
+    display: none;
   }
 
   .category-section {

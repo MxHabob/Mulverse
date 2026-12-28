@@ -180,17 +180,14 @@ async function handleAction(event: GridActionEvent): Promise<void> {
   <meta name="description" content={m.dashboard_deployments_intro()} />
 </svelte:head>
 
-<section class="mb-6 flex flex-wrap items-center justify-between gap-4">
-  <h1 class="m-0 text-xl font-semibold tracking-tight">
-    {m.dashboard_deployments()}
-  </h1>
+<section class="mb-5 flex flex-wrap items-center justify-end gap-2">
   <div class="flex items-center gap-2">
     <Button variant="outline" size="sm" onclick={exportCsv} disabled={visibleRows.length === 0}>
       <Download size={14} />
       {m.dashboard_export_csv()}
     </Button>
     <Button variant="outline" size="sm" onclick={() => deploymentsQuery.refetch()} loading={deploymentsQuery.isFetching}>
-      <RefreshCw size={14} />
+      {#if !deploymentsQuery.isFetching}<RefreshCw size={14} />{/if}
       {m.dashboard_refresh()}
     </Button>
   </div>

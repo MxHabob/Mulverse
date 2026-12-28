@@ -83,10 +83,9 @@ function load(): void {
   <meta name="description" content={copy.description} />
 </svelte:head>
 
-<section class="mb-[26px] flex items-end justify-between gap-5 max-[811px]:mb-5 max-[811px]:items-start max-[600px]:flex-col max-[600px]:gap-3">
-  <div>
-    <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{application?.name ?? copy.applicationOverview}</h1>
-    {#if application}<div class="mt-2.5 flex gap-[7px]"><Badge variant="outline">{application.application_type === 'web_application' ? copy.webApplication : application.application_type.replaceAll('_', ' ')}</Badge><Badge variant={application.status === 'active' ? 'default' : 'secondary'}>{translateStatus(application.status, dashboard.state.locale.current)}</Badge></div>{/if}
+<section class="mb-5 flex items-center justify-between gap-4 max-[600px]:flex-wrap">
+  <div class="flex gap-[7px]">
+    {#if application}<Badge variant="outline">{application.application_type === 'web_application' ? copy.webApplication : application.application_type.replaceAll('_', ' ')}</Badge><Badge variant={application.status === 'active' ? 'default' : 'secondary'}>{translateStatus(application.status, dashboard.state.locale.current)}</Badge>{/if}
   </div>
   <Button class="shrink-0 max-[811px]:px-2" variant="outline" href="/"><ArrowLeft size={14} class="rtl:rotate-180" />{copy.allApplications}</Button>
 </section>

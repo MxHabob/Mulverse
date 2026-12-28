@@ -5,10 +5,23 @@ import {
   useQueryClient,
 } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
-import { Briefcase, Plus, Trash2, Users } from "@lucide/svelte";
+import { Briefcase, Plus, Trash2, Users, X } from "@lucide/svelte";
 import type { JobApplication, JobPosting } from "@mulverse/sdk";
+import { Badge } from "@mulverse/ui/components/ui/badge";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
 import { Textarea } from "@mulverse/ui/components/ui/textarea";
 import {
   DASHBOARD_CONTEXT,
@@ -24,6 +37,7 @@ import {
   updateJobApplicationMutationOptions,
   updateJobPostingMutationOptions,
 } from "#lib/queries.js";
+import * as m from "#lib/paraglide/messages.js";
 
 const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
 const queryClient = useQueryClient();
@@ -66,6 +80,41 @@ let summaryEn = $state("");
 let summaryAr = $state("");
 let hiringManagerId = $state("");
 
+const departmentItems = $derived([
+  { value: "", label: m.careers_select_department() },
+  ...departments.map((d) => ({ value: d.id, label: d.name })),
+]);
+
+const workModeItems = $derived([
+  { value: "hybrid", label: m.careers_work_hybrid() },
+  { value: "remote", label: m.careers_work_remote() },
+  { value: "onsite", label: m.careers_work_onsite() },
+]);
+
+const hiringManagerItems = $derived([
+  { value: "", label: m.careers_hiring_manager_optional() },
+  ...employees.map((e) => ({
+    value: e.id,
+    label: `${e.first_name} ${e.last_name}`,
+  })),
+]);
+
+const jobStatusItems = $derived([
+  { value: "draft", label: m.careers_status_draft() },
+  { value: "open", label: m.careers_status_open() },
+  { value: "paused", label: m.careers_status_paused() },
+  { value: "closed", label: m.careers_status_closed() },
+]);
+
+const applicationStatusItems = $derived([
+  { value: "submitted", label: m.careers_app_submitted() },
+  { value: "reviewing", label: m.careers_app_reviewing() },
+  { value: "interview", label: m.careers_app_interview() },
+  { value: "offer", label: m.careers_app_offer() },
+  { value: "hired", label: m.careers_app_hired() },
+  { value: "rejected", label: m.careers_app_rejected() },
+]);
+
 async function createJob(event: SubmitEvent): Promise<void> {
   event.preventDefault();
   try {
@@ -100,10 +149,10 @@ async function createJob(event: SubmitEvent): Promise<void> {
     slug = "";
     summaryEn = "";
     summaryAr = "";
-    dashboard.notify("Job posting published.", "success");
+    dashboard.notify(m.careers_notify_published(), "success");
   } catch (err) {
     dashboard.notify(
-      err instanceof Error ? err.message : "Failed to create job posting.",
+      err instanceof Error ? err.message : m.careers_notify_create_failed(),
       "error",
     );
   }
@@ -118,10 +167,10 @@ async function updateJobStatus(
       id: job.id,
       input: { status: nextStatus },
     });
-    dashboard.notify(`Job marked ${nextStatus}.`, "success");
+    dashboard.notify(m.careers_notify_status_updated(), "success");
   } catch (err) {
     dashboard.notify(
-      err instanceof Error ? err.message : "Failed to update job.",
+      err instanceof Error ? err.message : m.careers_notify_update_failed(),
       "error",
     );
   }
@@ -132,7 +181,7 @@ async function deleteJob(id: string): Promise<void> {
     await deleteJobMutation.mutateAsync(id);
   } catch (err) {
     dashboard.notify(
-      err instanceof Error ? err.message : "Failed to delete job.",
+      err instanceof Error ? err.message : m.careers_notify_delete_failed(),
       "error",
     );
   }
@@ -147,89 +196,46 @@ async function updateApplicationStatus(
       id: app.id,
       input: { status },
     });
-    dashboard.notify("Application status updated.", "success");
+    dashboard.notify(m.careers_notify_app_updated(), "success");
   } catch (err) {
     dashboard.notify(
-      err instanceof Error ? err.message : "Failed to update application.",
+      err instanceof Error ? err.message : m.careers_notify_app_update_failed(),
       "error",
     );
   }
 }
 </script>
 
-<div class="flex flex-col gap-6">
-  <div class="flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-semibold tracking-tight">Careers & Talent Pipeline</h1>
-      <p class="text-sm text-muted-foreground">
-        Manage open positions, hiring managers, and candidate applications.
-      </p>
+<div class="flex flex-col gap-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <Button
+        variant={activeTab === "jobs" ? "default" : "ghost"}
+        size="sm"
+        onclick={() => (activeTab = "jobs")}
+        class="gap-1.5"
+      >
+        <Briefcase size={14} />
+        {m.careers_tab_positions({ count: jobs.length })}
+      </Button>
+      <Button
+        variant={activeTab === "applications" ? "default" : "ghost"}
+        size="sm"
+        onclick={() => (activeTab = "applications")}
+        class="gap-1.5"
+      >
+        <Users size={14} />
+        {m.careers_tab_applications({ count: applications.length })}
+      </Button>
     </div>
     <Button size="sm" onclick={() => (showCreate = !showCreate)} class="gap-1.5">
       <Plus size={14} />
-      New Job Posting
+      {m.careers_new_job()}
     </Button>
   </div>
-
-  <div class="flex items-center gap-2 border-b border-border/60 pb-2">
-    <Button
-      variant={activeTab === "jobs" ? "default" : "ghost"}
-      size="sm"
-      onclick={() => (activeTab = "jobs")}
-      class="gap-1.5"
-    >
-      <Briefcase size={14} />
-      Positions ({jobs.length})
-    </Button>
-    <Button
-      variant={activeTab === "applications" ? "default" : "ghost"}
-      size="sm"
-      onclick={() => (activeTab = "applications")}
-      class="gap-1.5"
-    >
-      <Users size={14} />
-      Applications ({applications.length})
-    </Button>
-  </div>
-
-  {#if showCreate}
-    <form
-      onsubmit={createJob}
-      class="grid grid-cols-1 gap-3 rounded-lg border border-border/70 bg-card/50 p-4 sm:grid-cols-2"
-    >
-      <Input placeholder="Role Title (EN)" bind:value={titleEn} required />
-      <Input placeholder="المسمى الوظيفي (AR)" dir="rtl" bind:value={titleAr} />
-      <Input placeholder="Slug (e.g. staff-systems-engineer)" dir="ltr" bind:value={slug} />
-      <select class="h-9 rounded-md border border-input bg-background px-2.5 text-sm" bind:value={departmentId}>
-        <option value="">Select Department</option>
-        {#each departments as dept (dept.id)}
-          <option value={dept.id}>{dept.name}</option>
-        {/each}
-      </select>
-      <Input placeholder="Location (EN)" bind:value={locationEn} />
-      <Input placeholder="الموقع (AR)" dir="rtl" bind:value={locationAr} />
-      <select class="h-9 rounded-md border border-input bg-background px-2.5 text-sm" bind:value={workMode}>
-        <option value="hybrid">Hybrid</option>
-        <option value="remote">Remote</option>
-        <option value="onsite">On-site</option>
-      </select>
-      <select class="h-9 rounded-md border border-input bg-background px-2.5 text-sm" bind:value={hiringManagerId}>
-        <option value="">Hiring Manager (Optional)</option>
-        {#each employees as emp (emp.id)}
-          <option value={emp.id}>{emp.first_name} {emp.last_name}</option>
-        {/each}
-      </select>
-      <Textarea class="sm:col-span-2" rows={2} placeholder="Role Summary (EN)" bind:value={summaryEn} required />
-      <Textarea class="sm:col-span-2" rows={2} dir="rtl" placeholder="ملخص الدور الوظيفي (AR)" bind:value={summaryAr} />
-      <div class="sm:col-span-2 flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onclick={() => (showCreate = false)}>Cancel</Button>
-        <Button type="submit" size="sm" loading={createJobMutation.isPending}>Publish Role</Button>
-      </div>
-    </form>
-  {/if}
 
   {#if loading}
-    <div class="py-12 text-center text-sm text-muted-foreground">Loading...</div>
+    <div class="py-12 text-center text-sm text-muted-foreground">{m.careers_loading()}</div>
   {:else if activeTab === "jobs"}
     <div class="grid grid-cols-1 gap-3">
       {#each jobs as job (job.id)}
@@ -237,25 +243,30 @@ async function updateApplicationStatus(
           <div class="space-y-1">
             <div class="flex items-center gap-2">
               <span class="font-semibold">{job.title_en}</span>
-              <span class="rounded-full border border-border px-2 py-0.5 font-mono text-[11px] uppercase">
+              <Badge variant="outline" class="font-mono text-[11px] uppercase">
                 {job.status}
-              </span>
+              </Badge>
             </div>
             <div class="text-xs text-muted-foreground">
               {job.location_en} · {job.work_mode} · {job.employment_type}
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <select
-              class="h-8 rounded-md border border-input bg-background px-2 text-xs"
+            <Select
+              type="single"
+              items={jobStatusItems}
               value={job.status}
-              onchange={(e) => updateJobStatus(job, e.currentTarget.value)}
+              onValueChange={(value) => updateJobStatus(job, value)}
             >
-              <option value="draft">Draft</option>
-              <option value="open">Open</option>
-              <option value="paused">Paused</option>
-              <option value="closed">Closed</option>
-            </select>
+              <SelectTrigger class="h-8 min-w-[110px] text-xs">
+                {jobStatusItems.find((i) => i.value === job.status)?.label ?? m.careers_status_draft()}
+              </SelectTrigger>
+              <SelectContent>
+                {#each jobStatusItems as item (item.value)}
+                  <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+                {/each}
+              </SelectContent>
+            </Select>
             <Button variant="ghost" size="icon-xs" onclick={() => deleteJob(job.id)}>
               <Trash2 size={13} />
             </Button>
@@ -274,20 +285,79 @@ async function updateApplicationStatus(
               <p class="text-xs text-muted-foreground line-clamp-2 max-w-2xl">{app.cover_letter}</p>
             {/if}
           </div>
-          <select
-            class="h-8 rounded-md border border-input bg-background px-2 text-xs"
+          <Select
+            type="single"
+            items={applicationStatusItems}
             value={app.status}
-            onchange={(e) => updateApplicationStatus(app, e.currentTarget.value)}
+            onValueChange={(value) => updateApplicationStatus(app, value)}
           >
-            <option value="submitted">Submitted</option>
-            <option value="reviewing">Reviewing</option>
-            <option value="interview">Interview</option>
-            <option value="offer">Offer</option>
-            <option value="hired">Hired</option>
-            <option value="rejected">Rejected</option>
-          </select>
+            <SelectTrigger class="h-8 min-w-[120px] text-xs">
+              {applicationStatusItems.find((i) => i.value === app.status)?.label ?? m.careers_app_submitted()}
+            </SelectTrigger>
+            <SelectContent>
+              {#each applicationStatusItems as item (item.value)}
+                <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+              {/each}
+            </SelectContent>
+          </Select>
         </div>
       {/each}
     </div>
   {/if}
 </div>
+
+<Sheet bind:open={showCreate}>
+  <SheetContent side="end" class="flex max-w-lg flex-col gap-0 p-0" showCloseButton={false}>
+    <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
+      <SheetTitle class="text-base font-semibold">{m.careers_new_job()}</SheetTitle>
+      <Button variant="ghost" size="icon-sm" aria-label={m.dashboard_close_dialog()} onclick={() => (showCreate = false)}>
+        <X size={16} />
+      </Button>
+    </SheetHeader>
+    <form onsubmit={createJob} class="flex min-h-0 flex-1 flex-col">
+      <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
+        <Input placeholder={m.careers_role_title_en()} bind:value={titleEn} required />
+        <Input placeholder={m.careers_role_title_ar()} dir="rtl" bind:value={titleAr} />
+        <Input placeholder={m.careers_slug_placeholder()} dir="ltr" bind:value={slug} />
+        <Select type="single" items={departmentItems} bind:value={departmentId}>
+          <SelectTrigger class="h-9 w-full text-sm">
+            {departmentItems.find((i) => i.value === departmentId)?.label ?? m.careers_select_department()}
+          </SelectTrigger>
+          <SelectContent>
+            {#each departmentItems as item (item.value)}
+              <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+            {/each}
+          </SelectContent>
+        </Select>
+        <Input placeholder={m.careers_location_en()} bind:value={locationEn} />
+        <Input placeholder={m.careers_location_ar()} dir="rtl" bind:value={locationAr} />
+        <Select type="single" items={workModeItems} bind:value={workMode}>
+          <SelectTrigger class="h-9 w-full text-sm">
+            {workModeItems.find((i) => i.value === workMode)?.label ?? m.careers_work_hybrid()}
+          </SelectTrigger>
+          <SelectContent>
+            {#each workModeItems as item (item.value)}
+              <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+            {/each}
+          </SelectContent>
+        </Select>
+        <Select type="single" items={hiringManagerItems} bind:value={hiringManagerId}>
+          <SelectTrigger class="h-9 w-full text-sm">
+            {hiringManagerItems.find((i) => i.value === hiringManagerId)?.label ?? m.careers_hiring_manager_optional()}
+          </SelectTrigger>
+          <SelectContent>
+            {#each hiringManagerItems as item (item.value)}
+              <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+            {/each}
+          </SelectContent>
+        </Select>
+        <Textarea rows={2} placeholder={m.careers_summary_en()} bind:value={summaryEn} required />
+        <Textarea rows={2} dir="rtl" placeholder={m.careers_summary_ar()} bind:value={summaryAr} />
+      </div>
+      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
+        <Button type="button" variant="ghost" size="sm" onclick={() => (showCreate = false)}>{m.dashboard_cancel()}</Button>
+        <Button type="submit" size="sm" loading={createJobMutation.isPending}>{m.careers_publish_role()}</Button>
+      </div>
+    </form>
+  </SheetContent>
+</Sheet>

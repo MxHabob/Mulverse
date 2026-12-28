@@ -3,8 +3,9 @@ import { page } from "$app/state";
 import { goto } from "$app/navigation";
 import { onMount } from "svelte";
 import { mulverse } from "@mulverse/content/company";
-import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
+import { Button, Input, Link, prefersReducedMotion, toast } from "@mulverse/ui";
 import type Lenis from "lenis";
+import { submitContactInquiry } from "#lib/api/platform.js";
 import { gsap, ScrollTrigger } from "#lib/motion/gsap.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -27,15 +28,18 @@ let preFooter: HTMLElement;
 let preFooterStage: HTMLDivElement;
 let footerReveal: HTMLElement;
 let siteFooter: HTMLElement;
-let newsletterStatus = $state<"idle" | "unavailable">("idle");
+let newsletterEmail = $state("");
+let newsletterStatus = $state<"idle" | "submitting" | "success" | "error">(
+  "idle",
+);
 
 const sitemapLinks: FooterLink[] = [
   { title: m.nav_home(), href: "/" },
-  { title: "Research", href: "/r" },
+  { title: m.nav_about(), href: "/c/about" },
   { title: m.nav_products(), href: "/p" },
-  { title: "Media Center", href: "/m" },
-  { title: "About", href: "/c/about" },
-  { title: "Contact", href: "/c/contact" },
+  { title: m.nav_research(), href: "/r" },
+  { title: m.newsroom_title(), href: "/m" },
+  { title: m.nav_contact(), href: "/c/contact" },
 ];
 
 function handleFooterLinkClick(event: MouseEvent, link: FooterLink): void {
@@ -101,9 +105,28 @@ function scrollToContact(): void {
   });
 }
 
-function submitNewsletter(event: SubmitEvent): void {
+async function submitNewsletter(event: SubmitEvent): Promise<void> {
   event.preventDefault();
-  newsletterStatus = "unavailable";
+  const trimmed = newsletterEmail.trim();
+  if (!trimmed || newsletterStatus === "submitting") return;
+
+  newsletterStatus = "submitting";
+  const res = await submitContactInquiry({
+    inquiry_type: "newsletter",
+    full_name: "Newsletter Subscriber",
+    email: trimmed,
+    subject: "Newsletter Subscription",
+    message: "Subscribed to MULVERSE updates via footer newsletter.",
+  });
+
+  if (res.ok) {
+    newsletterStatus = "success";
+    newsletterEmail = "";
+    toast.success(m.footer_newsletter_success());
+  } else {
+    newsletterStatus = "error";
+    toast.error(m.footer_newsletter_error());
+  }
 }
 
 function clearNewsletterStatus(): void {
@@ -121,24 +144,10 @@ onMount(() => {
   );
 
   const setupFooterReveal = (): void => {
-    ScrollTrigger.getById("footer-pin")?.kill();
     ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
     gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
     gsap.set(footerContent, { clearProps: "transform,opacity,visibility" });
-
-    ScrollTrigger.create({
-      id: "footer-pin",
-      trigger: preFooter,
-      scroller: scroller ?? undefined,
-      start: "top top",
-      endTrigger: footerReveal,
-      end: "top top",
-      pin: true,
-      pinSpacing: false,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-    });
 
     // Drift preFooter inner content back only as #contact glides over it
     const driftTimeline = gsap.timeline({ paused: true }).to(preFooterStage, {
@@ -202,7 +211,6 @@ onMount(() => {
     disposed = true;
     window.removeEventListener("resize", handleResize);
     if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-    ScrollTrigger.getById("footer-pin")?.kill();
     ScrollTrigger.getById("footer-pre-drift")?.kill();
     ScrollTrigger.getById("footer-reveal")?.kill();
     gsap.set(preFooterStage, { clearProps: "transform,opacity,visibility" });
@@ -326,6 +334,7 @@ onMount(() => {
 					type="email"
 					dir="ltr"
 					autocomplete="email"
+					bind:value={newsletterEmail}
 					placeholder={m.footer_newsletter_placeholder()}
 					aria-label={m.footer_newsletter_email_aria()}
 					aria-describedby="footer-newsletter-status"
@@ -337,6 +346,7 @@ onMount(() => {
 					variant="ghost"
 					size="icon"
 					type="submit"
+					disabled={newsletterStatus === 'submitting'}
 					aria-label={m.footer_newsletter_submit_aria()}
 				>
 					<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -345,7 +355,13 @@ onMount(() => {
 				</Button>
 			</form>
 			<p id="footer-newsletter-status" class="newsletter-status" role="status" aria-live="polite">
-				{newsletterStatus === 'unavailable' ? m.footer_newsletter_not_connected() : ''}
+				{newsletterStatus === 'submitting'
+					? m.footer_newsletter_submitting()
+					: newsletterStatus === 'success'
+						? m.footer_newsletter_success()
+						: newsletterStatus === 'error'
+							? m.footer_newsletter_error()
+							: ''}
 			</p>
 		</section>
 
@@ -393,7 +409,8 @@ onMount(() => {
 
 <style>
 	.pre-footer {
-		position: relative;
+		position: sticky;
+		top: 0;
 		z-index: 2;
 		width: 100%;
 		height: 100svh;
@@ -843,6 +860,11 @@ onMount(() => {
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.pre-footer {
+			position: relative;
+			top: auto;
+		}
+
 		:global(.back-to-top > .ball) {
 			display: none;
 		}

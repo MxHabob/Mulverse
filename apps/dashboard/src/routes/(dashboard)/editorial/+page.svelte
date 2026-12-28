@@ -114,11 +114,44 @@ async function deletePost(id: string): Promise<void> {
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col gap-5">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-2xl font-semibold tracking-tight">
-      {m.dashboard_nav_editorial_studio()}
-    </h1>
-    <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <div class="relative min-w-[200px] flex-1">
+        <Search size={14} class="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          class="ps-9"
+          placeholder={m.editorial_filter_search()}
+          bind:value={searchQuery}
+        />
+      </div>
+      <Select type="single" bind:value={statusFilter}>
+        <SelectTrigger class="h-9 min-w-[140px] text-xs">
+          {statusOptions.find((o) => o.value === statusFilter)?.label ?? m.editorial_filter_all_statuses()}
+        </SelectTrigger>
+        <SelectContent>
+          {#each statusOptions as opt (opt.value)}
+            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+          {/each}
+        </SelectContent>
+      </Select>
+      <Select type="single" bind:value={categoryFilter}>
+        <SelectTrigger class="h-9 min-w-[150px] text-xs">
+          {#if categoryFilter && categoryMap.get(categoryFilter)}
+            {@const activeCat = categoryMap.get(categoryFilter)!}
+            {isAr ? activeCat.name_ar : activeCat.name_en}
+          {:else}
+            {m.editorial_filter_all_categories()}
+          {/if}
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">{m.editorial_filter_all_categories()}</SelectItem>
+          {#each categories as cat (cat.id)}
+            <SelectItem value={cat.id}>{isAr ? cat.name_ar : cat.name_en}</SelectItem>
+          {/each}
+        </SelectContent>
+      </Select>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
       <Button variant="outline" size="sm" href="/media-library" class="gap-1.5">
         <Image size={14} />
         {m.dashboard_nav_media_library()}
@@ -170,46 +203,6 @@ async function deletePost(id: string): Promise<void> {
       </div>
     </div>
   {/if}
-
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-    <div class="relative min-w-0 flex-1">
-      <Search size={14} class="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        class="ps-9"
-        placeholder={m.editorial_filter_search()}
-        bind:value={searchQuery}
-      />
-    </div>
-    <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
-      <Select type="single" bind:value={statusFilter}>
-        <SelectTrigger class="h-9 min-w-[140px] text-xs">
-          {statusOptions.find((o) => o.value === statusFilter)?.label ?? m.editorial_filter_all_statuses()}
-        </SelectTrigger>
-        <SelectContent>
-          {#each statusOptions as opt (opt.value)}
-            <SelectItem value={opt.value}>{opt.label}</SelectItem>
-          {/each}
-        </SelectContent>
-      </Select>
-
-      <Select type="single" bind:value={categoryFilter}>
-        <SelectTrigger class="h-9 min-w-[150px] text-xs">
-          {#if categoryFilter && categoryMap.get(categoryFilter)}
-            {@const activeCat = categoryMap.get(categoryFilter)!}
-            {isAr ? activeCat.name_ar : activeCat.name_en}
-          {:else}
-            {m.editorial_filter_all_categories()}
-          {/if}
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="">{m.editorial_filter_all_categories()}</SelectItem>
-          {#each categories as cat (cat.id)}
-            <SelectItem value={cat.id}>{isAr ? cat.name_ar : cat.name_en}</SelectItem>
-          {/each}
-        </SelectContent>
-      </Select>
-    </div>
-  </div>
 
   {#if loading}
     <div class="py-12 text-center text-sm text-muted-foreground">

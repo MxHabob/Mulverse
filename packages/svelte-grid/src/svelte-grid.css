@@ -397,8 +397,8 @@
 }
 
 .orbis-grid-body::-webkit-scrollbar {
-  width: 0.625rem;
-  height: 0.625rem;
+  width: 0.5rem;
+  height: 0.5rem;
 }
 
 .orbis-grid-body::-webkit-scrollbar-track {

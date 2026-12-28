@@ -22,10 +22,6 @@ const title = $derived.by(() => {
 
 <svelte:head><title>{title} · Mulverse</title></svelte:head>
 
-<section class="mb-6">
-  <h1 class="m-0 text-xl font-semibold tracking-tight">{title}</h1>
-</section>
-
 <div class="grid grid-cols-2 gap-5 max-[820px]:grid-cols-1">
   <ProfileSettingsCard
     {user}

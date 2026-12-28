@@ -1,6 +1,7 @@
 <script lang="ts">
+import { page } from "$app/state";
 import { createQuery } from "@tanstack/svelte-query";
-import { Building2, Download, RefreshCw, X } from "@lucide/svelte";
+import { Building2, Download, Globe, RefreshCw, X } from "@lucide/svelte";
 import {
   SvelteGrid,
   downloadText,
@@ -18,12 +19,14 @@ import {
 } from "@mulverse/ui/components/ui/select";
 import { getContext } from "svelte";
 import { fromStore } from "svelte/store";
+import WorldMap from "#lib/components/world-map.svelte";
 import { auth } from "#lib/core/auth.js";
 import {
   DASHBOARD_CONTEXT,
   type DashboardContext,
 } from "#lib/core/dashboard-context.js";
 import FleetCustomerSheet from "#lib/features/fleet/fleet-customer-sheet.svelte";
+import { resolveCustomerGeo } from "#lib/geo/world-data.js";
 import { m } from "#lib/paraglide/messages.js";
 import {
   fleetOverviewQueryOptions,
@@ -43,6 +46,10 @@ let institutionFilter = $state<string>("all");
 let attentionFilter = $state<"all" | "expiring" | "stale">("all");
 let selectedCustomer = $state<FleetCustomerItem | null>(null);
 let detailOpen = $state(false);
+let selectedCountry = $state(
+  page.url.searchParams.get("country")?.toUpperCase() ?? "",
+);
+let showMap = $state(true);
 
 const fleetQuery = createQuery(() =>
   fleetOverviewQueryOptions(token, selectedAppId || undefined),
@@ -89,6 +96,14 @@ const visibleItems = $derived.by(() => {
       ) {
         return false;
       }
+    }
+    if (selectedCountry) {
+      const geo = resolveCustomerGeo(
+        item.country_code,
+        item.country_name,
+        item.city,
+      );
+      if (!geo || geo.code !== selectedCountry) return false;
     }
     if (q) {
       const haystack = [
@@ -152,6 +167,7 @@ const columns = $derived<GridColumnDef[]>([
     id: "customer_name",
     prop: "customer_name",
     header: m.dashboard_fleet_col_organization(),
+    pin: "colPinStart" as const,
     width: 220,
     sortable: true,
     readonly: true,
@@ -173,6 +189,22 @@ const columns = $derived<GridColumnDef[]>([
       formatInstitutionType(
         (row as unknown as FleetCustomerItem).institution_type,
       ),
+  },
+  {
+    id: "location",
+    prop: "city",
+    header: m.dashboard_fleet_location(),
+    width: 170,
+    sortable: true,
+    readonly: true,
+    accessor: (row) => {
+      const r = row as unknown as FleetCustomerItem;
+      return (
+        [r.city, r.country_name].filter(Boolean).join(", ") ||
+        r.country_code ||
+        "—"
+      );
+    },
   },
   {
     id: "admin_name",
@@ -360,10 +392,7 @@ const attentionSelectItems = $derived([
   <title>{m.dashboard_fleet_nav()} · Mulverse</title>
 </svelte:head>
 
-<section class="mb-4 flex flex-wrap items-center justify-between gap-4">
-  <h1 class="m-0 text-xl font-semibold tracking-tight">
-    {m.dashboard_fleet_nav()}
-  </h1>
+<section class="mb-4 flex flex-wrap items-center justify-end gap-2">
   <div class="flex flex-wrap items-center gap-2">
     {#if applications.length > 1}
       <Select
@@ -465,6 +494,14 @@ const attentionSelectItems = $derived([
     {/if}
 
     <Button
+      variant={showMap ? "secondary" : "outline"}
+      size="sm"
+      onclick={() => (showMap = !showMap)}
+    >
+      <Globe size={14} />
+      {m.dashboard_world_map_toggle()}
+    </Button>
+    <Button
       variant="outline"
       size="sm"
       onclick={exportCsv}
@@ -479,7 +516,7 @@ const attentionSelectItems = $derived([
       onclick={() => fleetQuery.refetch()}
       loading={fleetQuery.isFetching}
     >
-      <RefreshCw size={14} />
+      {#if !fleetQuery.isFetching}<RefreshCw size={14} />{/if}
       {m.dashboard_refresh()}
     </Button>
   </div>
@@ -514,17 +551,26 @@ const attentionSelectItems = $derived([
     </CardTitle>
   </Card>
 {:else}
-  <div class="overflow-hidden rounded-lg border border-border bg-card">
-    <SvelteGrid
-      source={visibleItems as unknown as Record<string, unknown>[]}
-      {columns}
-      {loading}
-      height="min(74vh, calc(100dvh - 180px), 780px)"
-      autoFit={true}
-      rtl={locale === "ar"}
-      onaction={handleAction}
-    />
-  </div>
+  {#if showMap}
+    <div class="mb-5">
+      <WorldMap
+        {items}
+        {locale}
+        {selectedCountry}
+        onSelectCountry={(code) => (selectedCountry = code)}
+        {loading}
+      />
+    </div>
+  {/if}
+  <SvelteGrid
+    source={visibleItems as unknown as Record<string, unknown>[]}
+    {columns}
+    {loading}
+    height="min(74vh, calc(100dvh - 180px), 780px)"
+    autoFit={true}
+    rtl={locale === "ar"}
+    onaction={handleAction}
+  />
 {/if}
 
 {#if selectedCustomer}

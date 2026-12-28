@@ -2,14 +2,24 @@
 import { Button } from "@mulverse/ui";
 
 type Props = {
-  href: string;
+  href?: string;
   label: string;
   target?: boolean;
   tone?: "solid" | "outline";
+  type?: "button" | "submit" | "reset";
+  disabled?: boolean;
   onclick?: (event: MouseEvent) => void;
 };
 
-let { href, label, target = false, tone = "solid", onclick }: Props = $props();
+let {
+  href,
+  label,
+  target = false,
+  tone = "solid",
+  type,
+  disabled = false,
+  onclick,
+}: Props = $props();
 
 function updateHoverOrigin(event: PointerEvent): void {
   const button = event.currentTarget;
@@ -28,10 +38,12 @@ function updateHoverOrigin(event: PointerEvent): void {
 	onpointerenter={updateHoverOrigin}
 	{onclick}
 	{href}
-	target={target ? '_blank' : undefined}
-	rel={target ? 'noopener noreferrer' : undefined}
+	type={href ? undefined : (type ?? "button")}
+	disabled={href ? undefined : disabled}
+	target={href && target ? '_blank' : undefined}
+	rel={href && target ? 'noopener noreferrer' : undefined}
 	aria-label={label}
-	data-sveltekit-reset={false}
+	data-sveltekit-reset={href ? false : undefined}
 >
 	<span class="label-classic">{label}</span>
 	<svg class="arrow-classic" viewBox="0 0 26 27" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

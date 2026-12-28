@@ -113,7 +113,7 @@ const saving = $derived(
 );
 
 type RailPanel = "blocks" | "outline" | "media" | "seo" | "history" | null;
-let activeRailPanel = $state<RailPanel>("blocks");
+let activeRailPanel = $state<RailPanel>(null);
 let isPropertiesOpen = $state(false);
 let studioMode = $state<"write" | "preview">("write");
 let activeLang = $state<"ar" | "en">("ar");
@@ -319,7 +319,9 @@ function markdownToEditorHtml(md: string): string {
     }
     if (trimmed.startsWith("> ")) {
       closeList();
-      out.push(`<blockquote>${formatInlineMarkdown(trimmed.slice(2))}</blockquote>`);
+      out.push(
+        `<blockquote>${formatInlineMarkdown(trimmed.slice(2))}</blockquote>`,
+      );
       continue;
     }
     if (/^[-*]\s+/.test(trimmed)) {
@@ -328,7 +330,9 @@ function markdownToEditorHtml(md: string): string {
         listType = "ul";
         out.push("<ul>");
       }
-      out.push(`<li>${formatInlineMarkdown(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
+      out.push(
+        `<li>${formatInlineMarkdown(trimmed.replace(/^[-*]\s+/, ""))}</li>`,
+      );
       continue;
     }
     if (/^\d+\.\s+/.test(trimmed)) {
@@ -337,7 +341,9 @@ function markdownToEditorHtml(md: string): string {
         listType = "ol";
         out.push("<ol>");
       }
-      out.push(`<li>${formatInlineMarkdown(trimmed.replace(/^\d+\.\s+/, ""))}</li>`);
+      out.push(
+        `<li>${formatInlineMarkdown(trimmed.replace(/^\d+\.\s+/, ""))}</li>`,
+      );
       continue;
     }
     closeList();
@@ -389,15 +395,24 @@ function blockNodeToMarkdown(node: Node): string {
     return `\`\`\`ts\n${code}\n\`\`\``;
   }
   if (tag === "h1" || tag === "h2") {
-    const text = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("").trim();
+    const text = Array.from(el.childNodes)
+      .map(inlineNodeToMarkdown)
+      .join("")
+      .trim();
     return text ? `## ${text}` : "";
   }
   if (tag === "h3" || tag === "h4") {
-    const text = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("").trim();
+    const text = Array.from(el.childNodes)
+      .map(inlineNodeToMarkdown)
+      .join("")
+      .trim();
     return text ? `### ${text}` : "";
   }
   if (tag === "blockquote") {
-    const text = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("").trim();
+    const text = Array.from(el.childNodes)
+      .map(inlineNodeToMarkdown)
+      .join("")
+      .trim();
     return text
       ? text
           .split("\n")
@@ -407,7 +422,10 @@ function blockNodeToMarkdown(node: Node): string {
   }
   if (tag === "ul") {
     return Array.from(el.children)
-      .map((li) => `- ${Array.from(li.childNodes).map(inlineNodeToMarkdown).join("").trim()}`)
+      .map(
+        (li) =>
+          `- ${Array.from(li.childNodes).map(inlineNodeToMarkdown).join("").trim()}`,
+      )
       .filter((line) => line !== "-")
       .join("\n");
   }
@@ -586,7 +604,9 @@ const uploadInlineImageMutation = createMutation(() => ({
       queryKey: ["dashboard", "media-assets"],
     });
     const alt = activeLang === "ar" ? asset.title_ar : asset.title_en;
-    insertHtmlBlock(`<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(alt)}" /><p><br /></p>`);
+    insertHtmlBlock(
+      `<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(alt)}" /><p><br /></p>`,
+    );
     dashboard.notify(m.editorial_msg_image_inserted(), "success");
   },
   onError: (err: unknown) => {
@@ -597,10 +617,7 @@ const uploadInlineImageMutation = createMutation(() => ({
   },
 }));
 
-function handleFileInput(
-  event: Event,
-  mutate: (file: File) => void,
-): void {
+function handleFileInput(event: Event, mutate: (file: File) => void): void {
   const input = event.currentTarget as HTMLInputElement;
   const file = input.files?.[0];
   if (file) {
@@ -1009,7 +1026,7 @@ async function savePost(nextStatus?: string): Promise<void> {
             </Button>
           </div>
 
-          <div class="flex-1 space-y-3 overflow-y-auto p-3">
+          <div class="scrollbar-hidden flex-1 space-y-3 overflow-y-auto p-3">
             {#if activeRailPanel === "blocks"}
               <div class="grid grid-cols-2 gap-2">
                 {#each [
@@ -1141,9 +1158,9 @@ async function savePost(nextStatus?: string): Promise<void> {
 
       <!-- Center Editorial Paper Canvas -->
       <main class="canvas-area">
-        <div class="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
+        <div class="canvas-scroll flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
           <div
-            class="mx-auto w-full max-w-[800px] rounded-xl bg-card px-6 py-8 shadow-sm sm:px-12 sm:py-10"
+            class="mx-auto w-full max-w-[780px] rounded-xl bg-card px-6 py-8 shadow-sm sm:px-12 sm:py-10"
             dir={activeLang === "ar" ? "rtl" : "ltr"}
           >
             <!-- Cover Image Banner -->
@@ -1191,48 +1208,72 @@ async function savePost(nextStatus?: string): Promise<void> {
 
             {#if studioMode === "write"}
               {#if activeLang === "ar"}
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   bind:value={titleAr}
-                  oninput={() => (isDirty = true)}
+                  oninput={(e) => {
+                    isDirty = true;
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
                   placeholder={m.editorial_title_placeholder()}
-                  class="paper-field w-full border-0 bg-transparent text-3xl font-semibold tracking-tight placeholder:text-muted-foreground/45 sm:text-4xl"
-                />
-                <input
-                  type="text"
+                  class="paper-field w-full resize-none overflow-hidden border-0 bg-transparent text-3xl font-semibold leading-tight tracking-tight placeholder:text-muted-foreground/45 sm:text-4xl"
+                ></textarea>
+                <textarea
+                  rows={2}
                   bind:value={subtitleAr}
-                  oninput={() => (isDirty = true)}
+                  oninput={(e) => {
+                    isDirty = true;
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
                   placeholder={m.editorial_subtitle_placeholder()}
-                  class="paper-field mt-3 w-full border-0 bg-transparent text-lg text-muted-foreground placeholder:text-muted-foreground/40"
-                />
+                  class="paper-field mt-2 w-full resize-none overflow-hidden border-0 bg-transparent text-lg leading-relaxed text-muted-foreground placeholder:text-muted-foreground/40"
+                ></textarea>
                 <textarea
                   rows={2}
                   bind:value={excerptAr}
-                  oninput={() => (isDirty = true)}
+                  oninput={(e) => {
+                    isDirty = true;
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
                   placeholder={m.editorial_excerpt_placeholder()}
-                  class="paper-field mt-3 w-full resize-none border-0 bg-transparent pb-2 text-sm text-muted-foreground placeholder:text-muted-foreground/40"
+                  class="paper-field mt-2 w-full resize-none overflow-hidden border-0 bg-transparent pb-2 text-sm leading-relaxed text-muted-foreground placeholder:text-muted-foreground/40"
                 ></textarea>
               {:else}
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   bind:value={titleEn}
-                  oninput={() => (isDirty = true)}
+                  oninput={(e) => {
+                    isDirty = true;
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
                   placeholder={m.editorial_title_placeholder()}
-                  class="paper-field w-full border-0 bg-transparent text-3xl font-semibold tracking-tight placeholder:text-muted-foreground/45 sm:text-4xl"
-                />
-                <input
-                  type="text"
+                  class="paper-field w-full resize-none overflow-hidden border-0 bg-transparent text-3xl font-semibold leading-tight tracking-tight placeholder:text-muted-foreground/45 sm:text-4xl"
+                ></textarea>
+                <textarea
+                  rows={2}
                   bind:value={subtitleEn}
-                  oninput={() => (isDirty = true)}
+                  oninput={(e) => {
+                    isDirty = true;
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
                   placeholder={m.editorial_subtitle_placeholder()}
-                  class="paper-field mt-3 w-full border-0 bg-transparent text-lg text-muted-foreground placeholder:text-muted-foreground/40"
-                />
+                  class="paper-field mt-2 w-full resize-none overflow-hidden border-0 bg-transparent text-lg leading-relaxed text-muted-foreground placeholder:text-muted-foreground/40"
+                ></textarea>
                 <textarea
                   rows={2}
                   bind:value={excerptEn}
-                  oninput={() => (isDirty = true)}
+                  oninput={(e) => {
+                    isDirty = true;
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
                   placeholder={m.editorial_excerpt_placeholder()}
-                  class="paper-field mt-3 w-full resize-none border-0 bg-transparent pb-2 text-sm text-muted-foreground placeholder:text-muted-foreground/40"
+                  class="paper-field mt-2 w-full resize-none overflow-hidden border-0 bg-transparent pb-2 text-sm leading-relaxed text-muted-foreground placeholder:text-muted-foreground/40"
                 ></textarea>
               {/if}
 
@@ -1287,7 +1328,7 @@ async function savePost(nextStatus?: string): Promise<void> {
             </Button>
           </div>
 
-          <div class="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
+          <div class="scrollbar-hidden flex-1 space-y-4 overflow-y-auto p-4 text-xs">
             <div>
               <div class="mb-1 flex items-center justify-between">
                 <label for="prop-slug" class="text-muted-foreground">{m.editorial_prop_slug()}</label>
@@ -1555,6 +1596,15 @@ async function savePost(nextStatus?: string): Promise<void> {
     min-height: 0;
     background: var(--color-background);
     overflow: hidden;
+  }
+
+  .canvas-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .canvas-scroll::-webkit-scrollbar {
+    display: none;
   }
 
   .properties-inspector {

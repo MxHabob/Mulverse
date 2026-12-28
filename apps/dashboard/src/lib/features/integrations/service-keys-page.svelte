@@ -24,6 +24,12 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@mulverse/ui/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
 import { getContext } from "svelte";
 import {
   DASHBOARD_CONTEXT,
@@ -64,6 +70,7 @@ let selectedScopes = $state<string[]>([
 ]);
 let issuedRawKey = $state("");
 let copiedKey = $state(false);
+let issueSheetOpen = $state(false);
 
 const AVAILABLE_SCOPES = [
   "deployments:read",
@@ -163,6 +170,7 @@ async function issueKey(): Promise<void> {
     keyName = "";
     issuedRawKey = res.raw_key;
     copiedKey = false;
+    issueSheetOpen = false;
     dashboard.notify(m.dashboard_service_key_created(), "success");
   } catch (err) {
     dashboard.notify(
@@ -229,8 +237,36 @@ function formatDate(value: string): string {
   <title>{m.dashboard_service_keys()} · Mulverse</title>
 </svelte:head>
 
-<section class="mb-6 flex flex-wrap items-center justify-between gap-4">
-  <h1 class="m-0 text-xl font-semibold tracking-tight">{m.dashboard_service_keys()}</h1>
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center gap-2.5">
+    <div class="min-w-[200px]">
+      <Select type="single" bind:value={selectedCustomerId} items={customerItems}>
+        <SelectTrigger class="h-9 w-full bg-card text-xs">
+          {customerItems.find((c) => c.value === selectedCustomerId)?.label ?? m.dashboard_customers()}
+        </SelectTrigger>
+        <SelectContent>
+          {#each customerItems as item (item.value)}
+            <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+          {/each}
+        </SelectContent>
+      </Select>
+    </div>
+    <div class="min-w-[220px]">
+      <Select type="single" bind:value={selectedAppCustomerId} items={orgAppItems} disabled={orgApps.length === 0}>
+        <SelectTrigger class="h-9 w-full bg-card text-xs">
+          {orgAppItems.find((a) => a.value === selectedAppCustomerId)?.label ?? m.dashboard_select_application()}
+        </SelectTrigger>
+        <SelectContent>
+          {#each orgAppItems as item (item.value)}
+            <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+          {/each}
+        </SelectContent>
+      </Select>
+    </div>
+    <Button variant="ghost" size="icon-sm" onclick={() => keysQuery.refetch()} loading={keysQuery.isFetching}>
+      {#if !keysQuery.isFetching}<RefreshCw size={14} />{/if}
+    </Button>
+  </div>
   <div class="flex flex-wrap items-center gap-2">
     <Button
       variant="outline"
@@ -246,97 +282,15 @@ function formatDate(value: string): string {
     <Button
       size="sm"
       disabled={!selectedCustomerId || !selectedAppCustomerId}
-      loading={issueKeyMutation.isPending}
-      onclick={issueKey}
+      onclick={() => {
+        issueSheetOpen = true;
+      }}
     >
       <Plus size={14} />
       {m.dashboard_issue_service_key()}
     </Button>
   </div>
-</section>
-
-<div class="mb-5 flex flex-wrap items-center gap-3">
-  <div class="min-w-[220px]">
-    <Select type="single" bind:value={selectedCustomerId} items={customerItems}>
-      <SelectTrigger class="h-9 w-full bg-card text-xs">
-        {customerItems.find((c) => c.value === selectedCustomerId)?.label ?? m.dashboard_customers()}
-      </SelectTrigger>
-      <SelectContent>
-        {#each customerItems as item (item.value)}
-          <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-        {/each}
-      </SelectContent>
-    </Select>
-  </div>
-  <div class="min-w-[240px]">
-    <Select type="single" bind:value={selectedAppCustomerId} items={orgAppItems} disabled={orgApps.length === 0}>
-      <SelectTrigger class="h-9 w-full bg-card text-xs">
-        {orgAppItems.find((a) => a.value === selectedAppCustomerId)?.label ?? m.dashboard_select_application()}
-      </SelectTrigger>
-      <SelectContent>
-        {#each orgAppItems as item (item.value)}
-          <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-        {/each}
-      </SelectContent>
-    </Select>
-  </div>
-  <Button variant="ghost" size="icon-sm" onclick={() => keysQuery.refetch()} loading={keysQuery.isFetching}>
-    <RefreshCw size={14} />
-  </Button>
 </div>
-
-{#if selectedCustomerId && selectedAppCustomerId}
-  <Card class="mb-5 border-border bg-card p-4">
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <div>
-        <label class="mb-1 block text-xs font-medium text-muted-foreground" for="service-key-name">
-          Key Name
-        </label>
-        <Input
-          id="service-key-name"
-          type="text"
-          bind:value={keyName}
-          placeholder="Production Cloud & Live Key"
-          class="h-9 text-xs"
-        />
-      </div>
-      <div>
-        <span class="mb-1 block text-xs font-medium text-muted-foreground">
-          Bound License (Entitlements & Permissions)
-        </span>
-        <Select type="single" bind:value={selectedLicenseId} items={licenseItems} disabled={licenseItems.length === 0}>
-          <SelectTrigger class="h-9 w-full bg-background text-xs">
-            {licenseItems.find((l) => l.value === selectedLicenseId)?.label ?? "No license bound (Optional)"}
-          </SelectTrigger>
-          <SelectContent>
-            {#each licenseItems as item (item.value)}
-              <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
-            {/each}
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
-    <div class="mt-3">
-      <span class="mb-1.5 block text-xs font-medium text-muted-foreground">
-        Service Scopes
-      </span>
-      <div class="flex flex-wrap gap-1.5">
-        {#each AVAILABLE_SCOPES as scope (scope)}
-          {@const active = selectedScopes.includes(scope)}
-          <button
-            type="button"
-            onclick={() => toggleScope(scope)}
-            class="rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors {active
-              ? 'border-primary bg-primary/10 text-primary'
-              : 'border-border bg-background text-muted-foreground hover:text-foreground'}"
-          >
-            {scope}
-          </button>
-        {/each}
-      </div>
-    </div>
-  </Card>
-{/if}
 
 {#if issuedRawKey}
   <Card class="mb-5 border-primary/40 bg-card p-4">
@@ -382,7 +336,7 @@ function formatDate(value: string): string {
   <Card class="flex min-h-[220px] flex-col items-center justify-center gap-2 border-dashed bg-card p-8 text-center">
     <KeyRound size={22} class="text-muted-foreground" />
     <CardTitle class="text-sm font-semibold">{m.dashboard_no_matching_records()}</CardTitle>
-    <Button size="sm" class="mt-2" onclick={issueKey} loading={issueKeyMutation.isPending}>
+    <Button size="sm" class="mt-2" onclick={() => { issueSheetOpen = true; }}>
       <Plus size={14} />
       {m.dashboard_issue_service_key()}
     </Button>
@@ -452,3 +406,80 @@ function formatDate(value: string): string {
   pending={attachMutation.isPending}
   onAttach={attachApp}
 />
+
+<Sheet bind:open={issueSheetOpen}>
+  <SheetContent side="end" class="flex max-w-lg flex-col gap-0 p-0" showCloseButton={false}>
+    <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
+      <SheetTitle class="text-base font-semibold">
+        {m.dashboard_issue_service_key()}
+      </SheetTitle>
+      <Button variant="ghost" size="icon-sm" aria-label={m.dashboard_close_dialog()} onclick={() => (issueSheetOpen = false)}>
+        <X size={16} />
+      </Button>
+    </SheetHeader>
+    <form
+      class="flex min-h-0 flex-1 flex-col"
+      onsubmit={(e) => {
+        e.preventDefault();
+        void issueKey();
+      }}
+    >
+      <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
+        <div>
+          <label class="mb-1.5 block text-xs font-medium text-foreground" for="service-key-name">
+            Key Name
+          </label>
+          <Input
+            id="service-key-name"
+            type="text"
+            bind:value={keyName}
+            placeholder="Production Cloud & Live Key"
+            class="h-9 text-xs"
+          />
+        </div>
+        <div>
+          <span class="mb-1.5 block text-xs font-medium text-foreground">
+            Bound License (Entitlements & Permissions)
+          </span>
+          <Select type="single" bind:value={selectedLicenseId} items={licenseItems} disabled={licenseItems.length === 0}>
+            <SelectTrigger class="h-9 w-full bg-background text-xs">
+              {licenseItems.find((l) => l.value === selectedLicenseId)?.label ?? "No license bound (Optional)"}
+            </SelectTrigger>
+            <SelectContent>
+              {#each licenseItems as item (item.value)}
+                <SelectItem value={item.value} label={item.label}>{item.label}</SelectItem>
+              {/each}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <span class="mb-1.5 block text-xs font-medium text-foreground">
+            Service Scopes
+          </span>
+          <div class="flex flex-wrap gap-1.5">
+            {#each AVAILABLE_SCOPES as scope (scope)}
+              {@const active = selectedScopes.includes(scope)}
+              <button
+                type="button"
+                onclick={() => toggleScope(scope)}
+                class="rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors {active
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'}"
+              >
+                {scope}
+              </button>
+            {/each}
+          </div>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
+        <Button type="button" variant="ghost" size="sm" onclick={() => (issueSheetOpen = false)}>
+          {m.dashboard_cancel()}
+        </Button>
+        <Button type="submit" size="sm" loading={issueKeyMutation.isPending}>
+          {m.dashboard_issue_service_key()}
+        </Button>
+      </div>
+    </form>
+  </SheetContent>
+</Sheet>

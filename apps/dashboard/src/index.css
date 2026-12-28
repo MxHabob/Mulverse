@@ -19,15 +19,11 @@ html,
 body,
 * {
   box-sizing: border-box;
-}
-
-html,
-body {
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
+*::-webkit-scrollbar {
   display: none;
 }
 

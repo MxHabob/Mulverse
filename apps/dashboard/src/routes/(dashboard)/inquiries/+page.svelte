@@ -7,6 +7,13 @@ import {
 import { getContext } from "svelte";
 import { Inbox } from "@lucide/svelte";
 import type { ContactInquiry } from "@mulverse/sdk";
+import { Badge } from "@mulverse/ui/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
 import {
   DASHBOARD_CONTEXT,
   type DashboardContext,
@@ -16,6 +23,7 @@ import {
   contactInquiriesQueryOptions,
   updateContactInquiryMutationOptions,
 } from "#lib/queries.js";
+import * as m from "#lib/paraglide/messages.js";
 
 const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
 const queryClient = useQueryClient();
@@ -30,6 +38,21 @@ const inquiries = $derived(inquiriesQuery.data ?? []);
 const employees = $derived(employeesQuery.data ?? []);
 const loading = $derived(inquiriesQuery.isPending);
 
+const assigneeItems = $derived([
+  { value: "", label: m.inquiries_unassigned() },
+  ...employees.map((emp) => ({
+    value: emp.id,
+    label: `${emp.first_name} ${emp.last_name}`,
+  })),
+]);
+
+const statusItems = $derived([
+  { value: "new", label: m.inquiries_status_new() },
+  { value: "in_progress", label: m.inquiries_status_in_progress() },
+  { value: "resolved", label: m.inquiries_status_resolved() },
+  { value: "archived", label: m.inquiries_status_archived() },
+]);
+
 async function updateInquiry(
   inquiry: ContactInquiry,
   patch: { status?: string; assigned_employee_id?: string | null },
@@ -39,30 +62,23 @@ async function updateInquiry(
       id: inquiry.id,
       input: patch,
     });
-    dashboard.notify("Inquiry updated.", "success");
+    dashboard.notify(m.inquiries_notify_updated(), "success");
   } catch (err) {
     dashboard.notify(
-      err instanceof Error ? err.message : "Failed to update inquiry.",
+      err instanceof Error ? err.message : m.inquiries_notify_update_failed(),
       "error",
     );
   }
 }
 </script>
 
-<div class="flex flex-col gap-6">
-  <div>
-    <h1 class="text-2xl font-semibold tracking-tight">Corporate & Press Inquiries</h1>
-    <p class="text-sm text-muted-foreground">
-      Triage incoming enterprise, press, partnership, and general inquiries.
-    </p>
-  </div>
-
+<div class="flex flex-col gap-5">
   {#if loading}
-    <div class="py-12 text-center text-sm text-muted-foreground">Loading inquiries...</div>
+    <div class="py-12 text-center text-sm text-muted-foreground">{m.inquiries_loading()}</div>
   {:else if inquiries.length === 0}
     <div class="rounded-lg border border-dashed border-border/70 p-10 text-center text-sm text-muted-foreground">
       <Inbox class="mx-auto mb-2 opacity-60" size={20} />
-      No inquiries received yet.
+      {m.inquiries_empty()}
     </div>
   {:else}
     <div class="flex flex-col gap-3">
@@ -71,9 +87,9 @@ async function updateInquiry(
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="space-y-1">
               <div class="flex items-center gap-2">
-                <span class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase text-primary">
+                <Badge variant="outline" class="font-mono text-[10px] uppercase">
                   {item.inquiry_type}
-                </span>
+                </Badge>
                 <span class="font-semibold">{item.subject}</span>
               </div>
               <div class="text-xs text-muted-foreground">
@@ -82,30 +98,40 @@ async function updateInquiry(
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <select
-                class="h-8 rounded-md border border-input bg-background px-2 text-xs"
+              <Select
+                type="single"
+                items={assigneeItems}
                 value={item.assigned_employee_id ?? ""}
-                onchange={(e) =>
+                onValueChange={(value) =>
                   updateInquiry(item, {
-                    assigned_employee_id: e.currentTarget.value || null,
+                    assigned_employee_id: value || null,
                   })}
               >
-                <option value="">Unassigned</option>
-                {#each employees as emp (emp.id)}
-                  <option value={emp.id}>{emp.first_name} {emp.last_name}</option>
-                {/each}
-              </select>
-              <select
-                class="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                <SelectTrigger class="h-8 min-w-[130px] text-xs">
+                  {assigneeItems.find((i) => i.value === (item.assigned_employee_id ?? ""))?.label ?? m.inquiries_unassigned()}
+                </SelectTrigger>
+                <SelectContent>
+                  {#each assigneeItems as opt (opt.value)}
+                    <SelectItem value={opt.value} label={opt.label}>{opt.label}</SelectItem>
+                  {/each}
+                </SelectContent>
+              </Select>
+              <Select
+                type="single"
+                items={statusItems}
                 value={item.status}
-                onchange={(e) =>
-                  updateInquiry(item, { status: e.currentTarget.value })}
+                onValueChange={(value) =>
+                  updateInquiry(item, { status: value })}
               >
-                <option value="new">New</option>
-                <option value="in_progress">In Progress</option>
-                <option value="resolved">Resolved</option>
-                <option value="archived">Archived</option>
-              </select>
+                <SelectTrigger class="h-8 min-w-[120px] text-xs">
+                  {statusItems.find((i) => i.value === item.status)?.label ?? m.inquiries_status_new()}
+                </SelectTrigger>
+                <SelectContent>
+                  {#each statusItems as opt (opt.value)}
+                    <SelectItem value={opt.value} label={opt.label}>{opt.label}</SelectItem>
+                  {/each}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <p class="text-sm text-foreground/90 whitespace-pre-wrap">{item.message}</p>

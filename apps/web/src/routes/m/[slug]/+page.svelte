@@ -16,6 +16,7 @@ import {
   getPublicTags,
 } from "#lib/api/platform.js";
 import { siteConfig } from "#lib/app/config/site.js";
+import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 
 const locale = $derived(getLocale());
@@ -78,6 +79,27 @@ const shareUrl = $derived(
   post ? new URL(`/m/${post.slug}`, siteConfig.url).href : siteConfig.url,
 );
 
+const shareText = $derived(`${title} ${m.newsroom_share_suffix()}`);
+
+const facebookShareHref = $derived(
+  `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+);
+const linkedInShareHref = $derived(
+  `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
+);
+const xShareHref = $derived(
+  `https://x.com/intent/post?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}&hashtags=mulverse`,
+);
+
+function openSharePopup(event: MouseEvent, href: string): void {
+  event.preventDefault();
+  window.open(
+    href,
+    "mulverse-share",
+    "noopener,noreferrer,width=600,height=520",
+  );
+}
+
 function copyLink(): void {
   if (typeof navigator !== "undefined" && navigator.clipboard) {
     void navigator.clipboard.writeText(window.location.href);
@@ -99,9 +121,9 @@ function copyLink(): void {
   section={category ? category.name_en : null}
 />
 
-<article class="mx-auto min-h-[100svh] max-w-5xl px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32" dir={isAr ? "rtl" : "ltr"}>
+<article class="mx-auto min-h-[100svh] w-full max-w-[84rem] px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32 lg:px-10 xl:px-12" dir={isAr ? "rtl" : "ltr"}>
   {#if loading}
-    <div class="grid grid-cols-1 gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[270px_minmax(0,1fr)] xl:gap-16">
       <div class="space-y-4">
         <div class="h-3 w-24 animate-pulse rounded bg-current/10"></div>
         <div class="h-3 w-32 animate-pulse rounded bg-current/10"></div>
@@ -116,13 +138,13 @@ function copyLink(): void {
     </div>
   {:else if !post}
     <div class="py-16 space-y-4">
-      <h1 class="text-3xl font-medium">{isAr ? "المقال غير موجود" : "Article not found"}</h1>
+      <h1 class="text-3xl font-medium">{m.newsroom_article_not_found()}</h1>
       <a href="/m" class="inline-block text-sm underline underline-offset-4">
-        {isAr ? "العودة إلى المركز الإعلامي" : "Back to Media Center"}
+        {m.newsroom_back_full()}
       </a>
     </div>
   {:else}
-    <div class="grid grid-cols-1 gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[270px_minmax(0,1fr)] xl:gap-16">
       <!-- Sticky Side Metadata & Share Rail -->
       <aside class="flex flex-col gap-4 border-b border-current/10 pb-6 lg:sticky lg:top-[calc(var(--nav-height,5rem)+2rem)] lg:self-start lg:border-b-0 lg:pb-0">
         <div>
@@ -130,7 +152,7 @@ function copyLink(): void {
             href="/m"
             class="inline-flex items-center gap-1.5 rounded-full border border-current/15 px-3.5 py-1.5 text-xs font-medium transition hover:border-current/40 hover:bg-current/[0.04]"
           >
-            {isAr ? "→ المركز الإعلامي" : "← Media Center"}
+            {m.newsroom_back()}
           </a>
         </div>
 
@@ -146,7 +168,7 @@ function copyLink(): void {
               )}
             </div>
           {/if}
-          <div>{post.reading_time_minutes} {isAr ? "دقائق قراءة" : "min read"}</div>
+          <div>{m.newsroom_min_read({ minutes: String(post.reading_time_minutes) })}</div>
         </div>
 
         {#if postTags.length > 0}
@@ -161,25 +183,45 @@ function copyLink(): void {
           <button
             type="button"
             onclick={copyLink}
-            class="rounded-full border border-current/15 px-3 py-1 transition hover:border-current/40 hover:bg-current/[0.04]"
+            class="inline-flex h-9 items-center rounded-full border border-current/20 px-3.5 transition-colors hover:border-current/50 hover:bg-current/[0.05]"
           >
-            {copied ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ الرابط" : "Copy link")}
+            {copied ? m.newsroom_copied() : m.newsroom_copy_link()}
           </button>
           <a
-            href="https://twitter.com/intent/tweet?url={encodeURIComponent(shareUrl)}&text={encodeURIComponent(title)}"
+            href={facebookShareHref}
             target="_blank"
             rel="noopener noreferrer"
-            class="rounded-full border border-current/15 px-3 py-1 transition hover:border-current/40 hover:bg-current/[0.04]"
+            onclick={(e) => openSharePopup(e, facebookShareHref)}
+            aria-label={m.newsroom_share_facebook()}
+            class="inline-flex size-9 items-center justify-center rounded-full border border-current/20 transition-colors hover:border-current/50 hover:bg-current/[0.05]"
           >
-            X
+            <svg class="size-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" />
+            </svg>
           </a>
           <a
-            href="https://www.linkedin.com/sharing/share-offsite/?url={encodeURIComponent(shareUrl)}"
+            href={linkedInShareHref}
             target="_blank"
             rel="noopener noreferrer"
-            class="rounded-full border border-current/15 px-3 py-1 transition hover:border-current/40 hover:bg-current/[0.04]"
+            onclick={(e) => openSharePopup(e, linkedInShareHref)}
+            aria-label={m.newsroom_share_linkedin()}
+            class="inline-flex size-9 items-center justify-center rounded-full border border-current/20 transition-colors hover:border-current/50 hover:bg-current/[0.05]"
           >
-            LinkedIn
+            <svg class="size-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.94 5a2 2 0 1 1-4-.002 2 2 0 0 1 4 .002zM7 8.48H3V21h4V8.48zm6.32 0H9.34V21h3.94v-6.57c0-3.66 4.77-4 4.77 0V21H22v-7.93c0-6.17-7.06-5.94-8.72-2.91l.04-1.68z" />
+            </svg>
+          </a>
+          <a
+            href={xShareHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onclick={(e) => openSharePopup(e, xShareHref)}
+            aria-label={m.newsroom_share_x()}
+            class="inline-flex size-9 items-center justify-center rounded-full border border-current/20 transition-colors hover:border-current/50 hover:bg-current/[0.05]"
+          >
+            <svg class="size-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
           </a>
         </div>
       </aside>
@@ -208,7 +250,7 @@ function copyLink(): void {
         {#if related.length > 0}
           <section class="border-t border-current/10 pt-10">
             <h2 class="text-xs font-medium opacity-55">
-              {isAr ? "اقرأ أيضاً" : "Related"}
+              {m.newsroom_related()}
             </h2>
             <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {#each related as rel (rel.id)}

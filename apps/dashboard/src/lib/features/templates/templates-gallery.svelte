@@ -39,9 +39,9 @@ let newTemplateNameAr = $state("");
 let newTemplateDocType = $state("MARKETING_AD");
 let newTemplateEntityType = $state("company.marketing");
 let searchQuery = $state("");
-let filterCategory = $state<
-  "all" | "ads" | "articles" | "brand" | "corporate"
->("all");
+let filterCategory = $state<"all" | "ads" | "articles" | "brand" | "corporate">(
+  "all",
+);
 let filterEntityType = $state("all");
 let filterDocType = $state("all");
 
@@ -322,11 +322,8 @@ async function setDefaultTemplate(id: string) {
 
 <div class="w-full">
   <div class="flex flex-col gap-6">
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-4">
-      <h1 class="text-xl font-semibold tracking-tight text-foreground" style="font-family: MVText, MVArabic, sans-serif;">
-        {m.studio_header_title()}
-      </h1>
-      <div class="flex flex-wrap items-center gap-3 shrink-0">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
         <div class="w-full sm:w-64">
           <SearchField
             bind:value={searchQuery}
@@ -359,13 +356,10 @@ async function setDefaultTemplate(id: string) {
         </Select>
       </div>
 
-      <!-- Action Button -->
-      <div class="flex items-center gap-2 shrink-0">
-        <Button variant="default" size="sm" class="h-9 px-4 text-xs font-semibold shadow-sm" onclick={() => (isCreateDialogOpen = true)}>
-          <Plus size={16} class="me-1.5" />
-          {m.settings_templates_create_btn()}
-        </Button>
-      </div>
+      <Button variant="default" size="sm" class="h-9 shrink-0 px-4 text-xs font-semibold shadow-sm" onclick={() => (isCreateDialogOpen = true)}>
+        <Plus size={16} class="me-1.5" />
+        {m.settings_templates_create_btn()}
+      </Button>
     </div>
 
     <!-- Category Filter Pills -->

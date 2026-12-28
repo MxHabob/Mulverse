@@ -399,9 +399,14 @@ impl EditorialRepository for PgEditorialRepository {
             return Ok(Vec::new());
         }
 
-        let search_q = search
-            .map(|s| s.trim().to_lowercase())
-            .filter(|s| !s.is_empty());
+        let search_tokens: Vec<String> = search
+            .map(|s| {
+                s.split_whitespace()
+                    .map(|t| t.trim().to_lowercase())
+                    .filter(|t| !t.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
 
         let mut posts = Vec::new();
         for row in rows {
@@ -411,18 +416,21 @@ impl EditorialRepository for PgEditorialRepository {
                     continue;
                 }
             }
-            if let Some(ref q) = search_q {
+            if !search_tokens.is_empty() {
                 let hay = format!(
-                    "{} {} {} {} {} {}",
+                    "{} {} {} {} {} {} {} {} {}",
                     row.title_en,
                     row.title_ar,
+                    row.subtitle_en.as_deref().unwrap_or(""),
+                    row.subtitle_ar.as_deref().unwrap_or(""),
                     row.excerpt_en.as_deref().unwrap_or(""),
                     row.excerpt_ar.as_deref().unwrap_or(""),
-                    row.subtitle_en.as_deref().unwrap_or(""),
-                    row.subtitle_ar.as_deref().unwrap_or("")
+                    row.body_json_en,
+                    row.body_json_ar,
+                    row.product_slug.as_deref().unwrap_or("")
                 )
                 .to_lowercase();
-                if !hay.contains(q) {
+                if !search_tokens.iter().all(|tok| hay.contains(tok.as_str())) {
                     continue;
                 }
             }
@@ -508,13 +516,50 @@ impl EditorialRepository for PgEditorialRepository {
         }
 
         if let Some(q) = search.map(str::trim).filter(|s| !s.is_empty()) {
-            query = query.filter(
-                Condition::any()
-                    .add(editorial_posts::Column::TitleEn.contains(q))
-                    .add(editorial_posts::Column::TitleAr.contains(q))
-                    .add(editorial_posts::Column::ExcerptEn.contains(q))
-                    .add(editorial_posts::Column::ExcerptAr.contains(q)),
-            );
+            use sea_orm::sea_query::{Expr, Func};
+            let mut all_tokens = Condition::all();
+            for token in q.split_whitespace().filter(|t| !t.is_empty()) {
+                let pattern = format!("%{}%", token.to_lowercase());
+                let token_match = Condition::any()
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::TitleEn)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::TitleAr)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::SubtitleEn)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::SubtitleAr)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::ExcerptEn)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::ExcerptAr)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::BodyJsonEn)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::BodyJsonAr)))
+                            .like(pattern.clone()),
+                    )
+                    .add(
+                        Expr::expr(Func::lower(Expr::col(editorial_posts::Column::ProductSlug)))
+                            .like(pattern),
+                    );
+                all_tokens = all_tokens.add(token_match);
+            }
+            query = query.filter(all_tokens);
         }
 
         if sort == Some("oldest") {

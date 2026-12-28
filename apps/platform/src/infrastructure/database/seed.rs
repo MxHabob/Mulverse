@@ -900,7 +900,7 @@ async fn seed_editorial_and_corporate(
             "Product Announcements",
             "إعلانات المنتجات",
             "Major releases, capabilities, and ecosystem launches.",
-            "الإطلاقات الكبرى والقدرات الجديدة لمنظومة منتجات مولفيرس.",
+            "الإطلاقات الكبرى والقدرات الجديدة لمنظومة منتجات مالفيرس.",
             2,
         ),
         (
@@ -1068,35 +1068,51 @@ async fn seed_editorial_and_corporate(
             "announcement",
             "c1000000-0000-0000-0000-000000000002",
             true,
-            "Authen: From the Middle East's First 2023 Dataset to Positive Collaboration Talks with SDAIA",
-            "أوثين: من أول داتا ست في الشرق الأوسط (2023) إلى مباحثات تعاون إيجابية مع سدايا",
-            "How Authen pioneered the region's first media authenticity dataset in 2023, and highlights from our recent meetings with SDAIA leadership.",
-            "قصة مشروع أوثين منذ إطلاق أول داتا ست في الشرق الأوسط عام 2023، ونتائج اللقاءات الإيجابية الأخيرة مع قيادات سدايا.",
-            r#"Since launching **Authen** with the **first media authenticity dataset of its kind in the Middle East in 2023**, **Mulverse** has continued advancing multimodal verification across images, video, and audio.
+            "Authen: Built in 2023 and Welcomed in Early Conversations",
+            "أوثن: فكرة بدأت في 2023 ولقيت قبولاً إيجابياً",
+            "How we started building Authen's regional dataset in 2023 as a startup, and the encouraging feedback we heard in early conversations.",
+            "قصة انطلاق مشروع أوثن كفكرة ناشئة في 2023، والانطباعات الإيجابية التي لمسناها في لقاءاتنا الأولية.",
+            r#"When we started working on **Authen** in **2023**, we were a small startup with a practical observation: most tools for checking whether an image, video, or voice clip is real were not built with Arabic or regional content in mind.
 
-## Built in the Region Since 2023
+## Starting Small in 2023
 
-Most synthetic media detectors fail when confronted with regional lighting, Arabic speech acoustics, and real-world social compression. Authen addressed this gap early by curating the **Middle East's first specialized dataset in 2023** alongside an evidential engine that evaluates visual, temporal, and acoustic signals in **11 ms** while explicitly flagging uncertain cases instead of guessing.
+In **2023**, we put together the **first specialized media authenticity dataset in the Middle East** as a focused starting point. Our goal was never to make big claims—just to build something fast, clear, and honest.
 
-## Positive Meetings with SDAIA
+Today, Authen checks images, video, and audio in roughly **11 ms**. When a file is too compressed or unclear to call, it says so openly instead of guessing.
 
-Recently, our team held constructive meetings with the **Saudi Data & AI Authority (SDAIA)**, receiving encouraging feedback toward future collaboration with **Ahmed Al-Owaij**, Deputy Director at SDAIA, on advancing trusted media verification and applied AI across the region.
+- **Grounded in Regional Content**: Tested on everyday mobile photos, Arabic speech, and real social-media compression.
+- **Simple Visual Clues**: Highlights the parts of an image or audio clip that look unusual so reviewers can judge for themselves.
+- **Runs Locally**: Designed so teams can test and run it inside their own environment without sending files out.
 
-> Trust in the age of generative media requires forensic evidence that is transparent, calibrated, and rooted in regional reality."#,
-            r#"منذ انطلاق مشروع **Authen (أوثين)** وتأسيس **أول داتا ست متخصصة في الشرق الأوسط عام 2023** للتحقق من أصالة الوسائط الرقمية، تواصل **مولفيرس** تطوير قدرات الكشف متعدد الوسائط عبر الصور والفيديو والصوت.
+## Encouraging Early Feedback
 
-## ريادة إقليمية منذ 2023
+In recent conversations—including an encouraging exchange with **Ahmed Al-Owaij**, Deputy Director at **SDAIA**—we were glad to see genuine interest in the idea and practical feedback on what matters most for real-world media verification.
 
-تعاني معظم أنظمة الكشف العالمية من ضعف الدقة في منطقتنا لغياب البيانات الممثلة للخصائص البصرية والصوتية العربية. وقد عالج مشروع **أوثين** هذه الفجوة منذ **2023** عبر بناء **أول داتا ست في الشرق الأوسط** في هذا المجال، إلى جانب محرك تحليل يقيم الأدلة البصرية والزمنية والصوتية في نحو **11 ملي ثانية** مع قياس عدم اليقين والامتناع عن الجزم عند غياب الدليل القاطع.
+As a startup, those conversations didn't mean formal agreements; rather, they gave us confidence that the problem we're working on is real and worth continuing to improve step by step.
 
-## لقاءات إيجابية مع سدايا (SDAIA)
+> Good tools earn trust by being honest about what they can and cannot prove."#,
+            r#"عندما بدأنا العمل على مشروع **Authen (أوثن)** في **2023**، كنا شركة ناشئة لديها ملاحظة بسيطة: معظم أدوات فحص الصور والفيديو والصوت لم تُصمّم لفهم المحتوى العربي أو طبيعة الاستخدام في منطقتنا.
 
-كما أجرى فريقنا مؤخراً لقاءات ومقابلات بنّاءة مع **الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا)**، أسفرت عن ردود إيجابية ومشجعة لبحث مسارات تعاون مستقبلية مع **الأستاذ أحمد العويج**، نائب المدير في سدايا، لدعم مبادرات التحقق من موثوقية المحتوى والذكاء الاصطناعي المسؤول في المنطقة.
+## بداية عملية في 2023
 
-> الثقة في عصر الذكاء الاصطناعي التوليدي تتطلب دليلاً رقمياً قابلاً للتفسير، معاير الدقة، ومنطلقاً من واقع منطقتنا."#,
+في **2023**، جمعنا وبنينا **أول داتا ست متخصصة في الشرق الأوسط** كنقطة انطلاق عملية. لم يكن هدفنا إطلاق وعود كبيرة، بل بناء أداة سريعة وواضحة وصادقة في نتائجها.
+
+اليوم يفحص **أوثن** الصور والفيديو والصوت في نحو **11 ملي ثانية**. وإذا كان الملف مضغوطاً لدرجة لا تسمح بالجزم، يوضح لك ذلك بصراحة بدلاً من إعطاء تخمين غير دقيق.
+
+- **مبني على محتوى واقعي**: مختبر على صور الهواتف اليومية، والنطق العربي، وضغط تطبيقات التواصل.
+- **توضيح بصري بسيط**: يحدد الجزء المشتبه فيه في الصورة أو المقطع الصوتي حتى يرى المراجع السبب بنفسه.
+- **تشغيل محلي**: مصمم ليعمل داخل بيئة المستخدم أو المؤسسة دون الحاجة لإرسال الملفات للخارج.
+
+## انطباعات أولية مشجعة
+
+خلال لقاءاتنا الأخيرة—ومن ضمنها حديث إيجابي مع **الأستاذ أحمد العويج**، نائب المدير في **سدايا**—لمسنا قبولاً جميلاً للفكرة وملاحظات عملية مفيدة حول ما يحتاجه المراجعون فعلياً عند التحقق من المحتوى.
+
+وبصفتنا شركة ناشئة، لم تكن تلك اللقاءات اتفاقيات رسمية، بل خطوات تعارف وحوار أكدت لنا أن الفكرة تلامس حاجة حقيقية وتستحق التطوير المستمر بهدوء وتركيز.
+
+> الأداة الجيدة تكسب ثقتك عندما تكون صريحة في حدودها وواضحة في دليلها."#,
             Some("authen"),
             5,
-            None::<&str>,
+            Some("https://pub-34784b11b53143ce9d5a3f1488b86679.r2.dev/media/authen-dashboard.png"),
             vec![
                 "b1000000-0000-0000-0000-000000000001",
                 "b1000000-0000-0000-0000-000000000004",
@@ -1108,31 +1124,43 @@ Recently, our team held constructive meetings with the **Saudi Data & AI Authori
             "event",
             "c1000000-0000-0000-0000-000000000006",
             false,
-            "Mulverse at LEAP Saudi Arabia: Showcasing Authen & Institutional Intelligence",
-            "مشاركة مولفيرس في مؤتمر ليب (LEAP) في المملكة العربية السعودية",
-            "Highlights from our recent showcase at LEAP in Riyadh, presenting Authen's forensic engine and Orbis institutional systems.",
-            "أبرز محطات مشاركتنا الأخيرة في مؤتمر ليب التقني بالرياض واستعراض قدرات أوثين ومنظومة أوربيس.",
-            r#"Over the past weeks, **Mulverse** participated in **LEAP** in Riyadh, Saudi Arabia — connecting with regional technology leaders, public-sector innovators, and research partners across the Middle East.
+            "Mulverse at LEAP: Meeting Visitors from Saudi Arabia, India, and China",
+            "مالفيرس في ليب: لقاءات وتجارب حية مع زوار من السعودية والهند والصين",
+            "What we shared as a startup at LEAP in Riyadh—live demos of Authen and Orbis, and open conversations with people from Saudi Arabia, India, and China.",
+            "تجربتنا كشركة ناشئة في مؤتمر ليب بالرياض، وعرض أوثن وأوربيس أمام زوار ومهتمين من السعودية والهند والصين.",
+            r#"As a startup, attending **LEAP** in Riyadh was a great chance for our team at **Mulverse** to step out of our workspace, show what we've been building, and hear direct reactions from people in person.
 
-## What We Demonstrated at LEAP
+## What We Showed at Our Booth
 
-- **Live Authen Forensics**: Real-time verification of manipulated images, deepfake video streams, and cloned voice samples with visual decision heatmaps.
-- **Orbis Institutional Operations**: Demonstrating unified bilingual workflows built for schools, academies, and large organizations.
-- **Regional Partnerships**: Deepening collaboration with Saudi and regional initiatives focused on trusted AI and digital sovereignty.
+- **Live Authen Tests**: Visitors tried checking edited images, video clips, and voice samples right in front of them, seeing how the visual clues appear in milliseconds.
+- **Orbis Workflows**: We walked visitors through how Orbis organizes bilingual Arabic and English operations simply and smoothly.
+- **Honest Feedback**: More than anything, we listened to questions, edge cases, and suggestions on how to make both products easier to use.
 
-LEAP reinforced our conviction that the region is not merely adopting global software — it is actively shaping the next standard of trustworthy intelligence."#,
-            r#"شاركت **مولفيرس** مؤخراً في فعاليات **مؤتمر ليب (LEAP)** التقني العالمي في الرياض بالمملكة العربية السعودية، حيث استعرضنا أحدث ما توصلت إليه فرقنا البحثية والهندسية أمام قادة التقنية وصنّاع القرار والمؤسسات.
+## Meeting People from Saudi Arabia, India, and China
 
-## أبرز ما استعرضناه في ليب
+One of the best parts of the event was the variety of people who stopped by to talk. We had friendly, practical conversations with engineers, founders, and visitors from **Saudi Arabia, India, and China**—comparing how teams in different markets think about media authenticity, bilingual tools, and everyday software speed.
 
-- **العرض الحي لمحرك أوثين (Authen)**: كشف فوري للصور المعدّلة ومقاطع الفيديو المزيفة واستنساخ الصوت، مع خرائط بصرية توضّح مناطق الاشتباه بدقة.
-- **منظومة أوربيس (Orbis)**: استعراض تجربة تشغيل مؤسسية ثنائية اللغة مصممة للمؤسسات التعليمية والإدارية الكبرى.
-- **شراكات إقليمية**: توسيع التعاون مع الجهات والمبادرات السعودية والإقليمية في مجالات الذكاء الاصطناعي الموثوق والسيادة الرقمية.
+There were no formal deals announced—just genuine curiosity, warm reception for the idea, and helpful perspectives that we brought back with us to keep refining our work.
 
-أكدت مشاركتنا في **ليب** أن المنطقة لم تعد تكتفي باستهلاك التقنية، بل أصبحت شريكاً أساسياً في صياغة معايير الموثوقية والابتكار عالمياً."#,
+> Nothing beats putting a working product in someone's hands and hearing their honest first impression."#,
+            r#"كمشروع ناشئ، كانت مشاركتنا في **مؤتمر ليب (LEAP)** بالرياض فرصة جميلة لفريق **مالفيرس** للخروج من بيئة العمل المغلقة، وعرض ما بنيناه على أرض الواقع، وسماع ردود الفعل المباشرة من الناس.
+
+## ماذا عرضنا للزوار؟
+
+- **تجربة حيّة لمحرك أوثن**: جرّب الزوار بأنفسهم فحص صور معدّلة ومقاطع فيديو وأصوات، وشاهدوا كيف تظهر المؤشرات البصرية خلال أجزاء من الثانية.
+- **لمحة عن منظومة أوربيس**: استعرضنا كيف تجمع المنظومة العمل اليومي باللغتين العربية والإنجليزية ببساطة وسرعة.
+- **الاستماع للملاحظات**: ركّزنا على سماع الأسئلة والاقتراحات العملية التي تساعدنا على تحسين التجربة بشكل مستمر.
+
+## لقاءات مع زوار من السعودية والهند والصين
+
+كان من أجمل ما في المؤتمر تنوّع الأشخاص الذين توقفوا للحديث معنا؛ حيث التقينا مطورين ومؤسسين ومهتمين بالتقنية من **السعودية والهند والصين**، وتبادلنا معهم الآراء حول تحديات التحقق من الوسائط، وتصميم الأدوات ثنائية اللغة، وما يحتاجه المستخدم اليومي فعلاً.
+
+لم يكن الهدف إعلان شراكات، بل كان قبول الفكرة والتفاعل الصادق من الزوار دافعاً حقيقياً لنا للاستمرار في التطوير بهدوء وإتقان.
+
+> لا شيء يغني عن وضع المنتج أمام المستخدم مباشرة وسماع انطباعه الأول بكل صراحة."#,
             Some("authen"),
             4,
-            None::<&str>,
+            Some("https://pub-34784b11b53143ce9d5a3f1488b86679.r2.dev/media/leap-riyadh.jpg"),
             vec![
                 "b1000000-0000-0000-0000-000000000001",
                 "b1000000-0000-0000-0000-000000000006",
@@ -1144,31 +1172,51 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             "research",
             "c1000000-0000-0000-0000-000000000003",
             false,
-            "Digital Fingerprinting & Content Provenance Across Synthetic Media",
-            "أبحاث البصمة الرقمية وتتبّع أصالة المحتوى في الوسائط المتعددة",
+            "How Digital Fingerprinting Spots Edited Media",
+            "كيف تكشف البصمة الرقمية تعديل الصور والفيديو؟",
             "How frequency-domain residual traces and calibrated evidence chains uncover generative signatures invisible to the human eye.",
             "كيف تكشف آثار الترددات والضوضاء الدقيقة وسلاسل الأدلة المعايرة عن البصمة الرقمية للمحتوى المولّد.",
             r#"Every camera sensor, microphone, and generative model leaves behind a subtle **digital fingerprint** — microscopic patterns in frequency spectra, spatial noise residuals, and temporal transitions that persist even after social-media recompression.
 
+## Why Pixel-Level Inspection Alone Fails
+
+Modern diffusion and flow-matching generators synthesize natural skin textures, realistic bokeh, and coherent global lighting that easily fool human reviewers and single-backbone classifiers. Moreover, aggressive JPEG/H.264 recompression on messaging apps strips away naive high-frequency artifacts while leaving deeper structural correlations intact.
+
 ## Key Research Findings
 
-- **Spatial & Frequency Residuals**: Generative models exhibit telltale spectral artifacts when examined across multi-scale wavelet decompositions rather than raw pixels alone.
-- **Temporal & Acoustic Continuity**: In video and speech, subtle phase discontinuities and unnatural frame-to-frame micro-transitions reveal synthesis even when visual realism looks flawless.
-- **Evidence-Centric Reasoning**: Rather than relying on a single opaque score, combining independent forensic signals produces a verifiable evidence chain.
+- **Spatial & Frequency Residuals**: Generative models exhibit telltale spectral artifacts when examined across multi-scale wavelet decompositions and phase-spectrum coherence rather than raw RGB pixels alone.
+- **Temporal & Acoustic Continuity**: In video and speech, subtle phase discontinuities, micro-jitter in facial landmarks, and unnatural frame-to-frame spectral transitions reveal synthesis even when visual realism looks flawless.
+- **Calibration Under Uncertainty**: Every detector produces an uncertainty interval alongside its attribution score; when compression destroys forensic signal, the engine explicitly abstains instead of issuing a false accusation.
+- **Evidence-Centric Reasoning**: Rather than relying on a single opaque score, combining independent forensic signals produces a verifiable evidence chain suitable for editorial, legal, and institutional review.
+
+## From Lab Benchmarks to 11 ms Production Inference
+
+By distilling multi-branch spectral and temporal analyzers into a compact runtime, our research pipeline achieves sub-12 ms latency on standard server GPUs while maintaining calibration across unseen generators.
 
 > A reliable digital fingerprint does not guess — it isolates measurable physical and statistical traces."#,
             r#"يترك كل مستشعر كاميرا أو ميكروفون أو نموذج ذكاء اصطناعي **بصمة رقمية** دقيقة لا تُرى بالعين المجردة — أنماطاً مجهرية في الطيف الترددي والضوضاء المكانية والانتقالات الزمنية تبقى قابلة للقياس حتى بعد إعادة ضغط الملفات عبر منصات التواصل.
 
+## لماذا لا يكفي فحص البكسلات الظاهرية؟
+
+تنتج نماذج التوليد الحديثة تفاصيل جلد طبيعية وإضاءة متماسكة تخدع العين البشرية والمصنفات التقليدية بسهولة. كما أن إعادة الضغط عبر تطبيقات المراسلة والشبكات الاجتماعية تزيل الشوائب السطحية البسيطة، لكنها تترك ارتباطات إحصائية وطيفية أعمق يمكن تتبعها علمياً.
+
 ## أبرز نتائج البحث
 
-- **تحليل الترددات والضوضاء المكانية**: تكشف التحويلات الموجية متعددة المقاييس عن آثار مميزة للمحتوى المولّد لا تظهر في البكسلات الخام.
-- **الاستمرارية الزمنية والصوتية**: في الفيديو والصوت، تفضح انقطاعات الطور والانتقالات الدقيقة بين الإطارات أي تركيب اصطناعي مهما بلغت واقعيته البصرية.
-- **سلسلة أدلة قابلة للتفسير**: دمج عدة مؤشرات جنائية مستقلة يمنح المحلل دليلاً متماسكاً ومقاساً بدلاً من رقم مبهم.
+- **تحليل الترددات والضوضاء المكانية**: تكشف التحويلات الموجية متعددة المقاييس وتحليل الطيف الطوري عن آثار مميزة للمحتوى المولّد لا تظهر في البكسلات الخام.
+- **الاستمرارية الزمنية والصوتية**: في الفيديو والصوت، تفضح انقطاعات الطور والاهتزازات الدقيقة في معالم الوجه والانتقالات غير الطبيعية بين الإطارات أي تركيب اصطناعي مهما بلغت واقعيته البصرية.
+- **معايرة عدم اليقين**: يحسب المحرك نطاق ثقة صريحاً مع كل نتيجة؛ وعندما يطمس الضغط الشديد الدليل الجنائي، يمتنع النظام عن الجزم بدلاً من إصدار اتهام خاطئ.
+- **سلسلة أدلة قابلة للتفسير**: دمج عدة مؤشرات جنائية مستقلة يمنح المحلل دليلاً متماسكاً ومقاساً يصلح للمراجعة التحريرية والقانونية والمؤسسية.
+
+## من المختبر إلى التشغيل الفعلي في 11 ملي ثانية
+
+عبر ضغط وتحسين مسارات التحليل الطيفي والزمني في نواة تشغيل موحدة، يحقق مسارنا البحثي زمن استجابة أقل من 12 ملي ثانية مع الحفاظ على المعايرة أمام النماذج التوليدية الجديدة.
 
 > البصمة الرقمية الموثوقة لا تعتمد على التخمين، بل على استخلاص آثار إحصائية وفيزيائية قابلة للقياس."#,
             Some("authen"),
-            6,
-            None::<&str>,
+            8,
+            Some(
+                "https://pub-34784b11b53143ce9d5a3f1488b86679.r2.dev/media/authen-neural-network.jpg",
+            ),
             vec![
                 "b1000000-0000-0000-0000-000000000001",
                 "b1000000-0000-0000-0000-000000000004",
@@ -1180,26 +1228,40 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             "research",
             "c1000000-0000-0000-0000-000000000003",
             false,
-            "Data Visualization for High-Stakes Forensic & Institutional Clarity",
-            "أبحاث تصور البيانات عالي الكثافة للوضوح التحليلي واتخاذ القرار",
+            "Making Complex Verification Data Easy to Read",
+            "كيف نعرض نتائج التحقق المعقدة بوضوح؟",
             "Translating complex uncertainty distributions, forensic heatmaps, and institutional telemetry into calm, readable visual interfaces.",
             "تحويل توزيعات عدم اليقين والخرائط الحرارية الجنائية والبيانات المؤسسية المعقدة إلى واجهات بصرية واضحة.",
             r#"Data visualization is often treated as decoration, yet in high-stakes environments — from media forensics to institutional operations — visual clarity directly governs human judgment.
+
+## Designing for High-Stakes Decisions
+
+When an analyst inspects a suspect broadcast clip or an administrator reviews real-time operational telemetry across dozens of campuses, cluttered dashboards create cognitive friction and hide critical anomalies. Our visualization architecture prioritizes scannable hierarchy, restrained color semantics, and immediate traceability back to raw evidence.
 
 ## Principles of Analytical Visualization
 
 - **Visualizing Uncertainty Honestly**: Showing confidence intervals and inconclusive bands prevents false certainty when inspecting borderline evidence.
 - **Decision-Region Heatmaps**: Highlighting the exact facial patches, frame intervals, or spectral bands driving an assessment lets experts verify findings in seconds.
-- **High-Density Calm**: Eliminating chart junk, heavy borders, and visual noise ensures critical anomalies stand out immediately in both Arabic (RTL) and English (LTR) interfaces."#,
+- **High-Density Calm**: Eliminating chart junk, heavy borders, and visual noise ensures critical anomalies stand out immediately in both Arabic (RTL) and English (LTR) interfaces.
+- **Bilingual Spatial Symmetry**: Every axis, timeline scrubber, and tooltip mirrors cleanly between RTL and LTR layouts without distorting chronological or numerical reading order.
+
+> Clarity is not the absence of complexity — it is the disciplined presentation of the signals that matter."#,
             r#"غالباً ما يُنظر إلى **تصور البيانات (Data Visualization)** كعنصر جمالي ثانوي، لكنه في البيئات الحساسة — من التحقق الجنائي للوسائط إلى إدارة المؤسسات — يمثّل الأداة المباشرة التي تحدد دقة القرار البشري.
+
+## التصميم للقرارات الحساسة
+
+عندما يفحص محلل مقطعاً إعلامياً مشتبهاً به أو يتابع مدير مؤسسة مؤشرات التشغيل الفورية عبر عشرات الفروع، فإن اللوحات المزدحمة ترفع العبء الذهني وتُخفي الشذوذ الحرج. لذلك تركّز بنيتنا البصرية على التدرج الواضح، والدلالات اللونية المنضبطة، وإمكانية تتبع كل مؤشر إلى مصدره الخام فوراً.
 
 ## مبادئ التصور التحليلي لدينا
 
 - **تمثيل عدم اليقين بصدق**: عرض نطاقات الثقة والحالات غير الحاسمة بوضوح يمنع الثقة المفرطة في الحالات الحدّية.
 - **خرائط مناطق القرار الحرارية**: إبراز أجزاء الصورة أو المقاطع الزمنية أو النطاقات الصوتية التي استند إليها التقييم يمكّن الخبير من التحقق خلال ثوانٍ.
-- **كثافة معلوماتية هادئة**: إزالة الزخرفة والحدود الزائدة يجعل المؤشرات الشاذة واضحة فوراً في الواجهات العربية والإنجليزية على حد سواء."#,
+- **كثافة معلوماتية هادئة**: إزالة الزخرفة والحدود الزائدة يجعل المؤشرات الشاذة واضحة فوراً في الواجهات العربية والإنجليزية على حد سواء.
+- **تماثل مكاني ثنائي اللغة**: ينعكس كل محور وشريط زمني وتلميح بدقة بين الاتجاهين العربي والإنجليزي دون تشويه لترتيب القراءة الرقمي أو الزمني.
+
+> الوضوح لا يعني غياب التعقيد، بل يعني تقديم الإشارات الجوهرية بانضباط بصري دقيق."#,
             None,
-            5,
+            7,
             None::<&str>,
             vec![
                 "b1000000-0000-0000-0000-000000000005",
@@ -1212,26 +1274,40 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             "announcement",
             "c1000000-0000-0000-0000-000000000007",
             false,
-            "Mulverse Meridian: Crafting a Unified Bilingual Brand & Design Language",
-            "Mulverse Meridian: صياغة هوية بصرية ونظام تصميم ثنائي اللغة",
-            "Introducing the Mulverse Meridian typeface family, optical color system, and unified editorial design language.",
-            "نظرة على عائلة خطوط Mulverse Meridian، ونظام الألوان البصري، ولغة التصميم الموحدة عبر منتجات مولفيرس.",
+            "Mulverse Meridian: One Clean Look for Arabic and English",
+            "Mulverse Meridian: تصميم واحد يجمع العربية والإنجليزية",
+            "A closer look at the Mulverse Meridian typeface family, calm color system, and how we keep Arabic and English experiences aligned.",
+            "نظرة ودّية على عائلة خطوط Mulverse Meridian، وكيف نبني تجربة بصرية مريحة ومتوازنة عبر كل منتجات مالفيرس.",
             r#"A cohesive technology company expresses the same precision in its typography and visual rhythm as in its core systems. **Mulverse Meridian** is our dedicated bilingual design language built from the ground up for Arabic and Latin scripts.
+
+## Why One Unified Bilingual System Matters
+
+Across enterprise products, marketing surfaces, and research publications, mixing unrelated Arabic and Latin typefaces creates jarring baseline shifts and uneven visual weight. Meridian harmonizes x-height, stroke modulation, and optical spacing so bilingual headlines and technical documentation read as a single coherent voice.
 
 ## Identity Foundations
 
 - **Mulverse Meridian Typeface**: Custom Display, Wide, Text, and Arabic weights calibrated for both high-impact headlines and long-form editorial reading.
 - **Optical Contrast & Restraint**: Clean monochrome surfaces paired with purposeful accent tokens across dark and daylight environments.
-- **Unified Brand Kit**: Approved marks, wordmarks, and press materials available directly through our Media Center."#,
+- **Tokenized Universe Architecture**: Shared CSS and JSON design tokens drive web apps, desktop shells, documentation, and brand guidelines from one source of truth.
+- **Unified Brand Kit**: Approved marks, wordmarks, and press materials available directly through our Media Center.
+
+> Great design systems disappear behind the clarity of the ideas they carry."#,
             r#"تعبّر الشركة التقنية المتكاملة عن انضباطها في خطوطها وإيقاعها البصري بالقدر نفسه الذي تعبّر عنه في أنظمتها الأساسية. **Mulverse Meridian** هو نظام الهوية والتصميم ثنائي اللغة الذي بنيناه خصيصاً ليتناغم فيه الخط العربي واللاتيني بدقة بصرية عالية.
+
+## لماذا نظام ثنائي اللغة موحّد؟
+
+عندما تجتمع الخطوط العربية واللاتينية غير المتجانسة في المنتجات المؤسسية والمنشورات البحثية، يظهر تفاوت في الارتفاع والوزن البصري يشتت القارئ. يوحّد نظام Meridian النسب البصرية وسماكة الخطوط والمسافات التلقائية لتبدو النصوص العربية والإنجليزية كصوت واحد متماسك.
 
 ## ركائز الهوية
 
 - **عائلة خطوط Mulverse Meridian**: أوزان مخصصة للعناوين العريضة والنصوص الطويلة والقراءة التحريرية باللغتين العربية والإنجليزية.
 - **تباين مدروس وبساطة مقصودة**: مساحات نظيفة وألوان متزنة تضمن وضوح المحتوى في الوضعين الداكن والفاتح.
-- **مكتبة العلامة التجارية**: شعارات ومواد صحفية معتمدة ومتاحة مباشرةً عبر المركز الإعلامي."#,
+- **رموز تصميم موحّدة (Design Tokens)**: بنية رموز مشتركة تغذي تطبيقات الويب وسطح المكتب والوثائق ودليل الهوية من مصدر واحد.
+- **مكتبة العلامة التجارية**: شعارات ومواد صحفية معتمدة ومتاحة مباشرةً عبر المركز الإعلامي.
+
+> أنظمة التصميم المتقنة تتوارى خلف وضوح الأفكار التي تحملها."#,
             None,
-            4,
+            6,
             None::<&str>,
             vec![
                 "b1000000-0000-0000-0000-000000000005",
@@ -1339,7 +1415,7 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             "Riyadh · Hybrid / Global Remote",
             "الرياض · هجين / عن بُعد",
             "Architect high-throughput licensing, identity, and edge-sync services powering MULVERSE products.",
-            "تصميم وبناء خدمات التراخيص والهوية والمزامنة الطرفية عالية الأداء لمنظومة منتجات مولفيرس.",
+            "تصميم وبناء خدمات التراخيص والهوية والمزامنة الطرفية عالية الأداء لمنظومة منتجات مالفيرس.",
         ),
         (
             "e1000000-0000-0000-0000-000000000002",
@@ -1350,7 +1426,7 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             "Riyadh · Hybrid",
             "الرياض · عمل هجين",
             "Shape precision bilingual interfaces across MULVERSE enterprise software and web experiences.",
-            "تصميم واجهات دقيقة ثنائية اللغة عبر برمجيات مولفيرس المؤسسية وتجارب الويب.",
+            "تصميم واجهات دقيقة ثنائية اللغة عبر برمجيات مالفيرس المؤسسية وتجارب الويب.",
         ),
     ];
 
