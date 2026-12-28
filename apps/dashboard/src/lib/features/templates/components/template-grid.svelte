@@ -103,7 +103,7 @@ function getPageCount(template: any): number {
     {m.settings_template_marketplace_loading()}
   </div>
 {:else if templates.length === 0}
-  <div class="flex flex-col items-center justify-center py-20 px-4 bg-card/20 border border-border/40 border-dashed rounded-[2rem] gap-5 mx-auto w-full max-w-3xl my-8">
+  <div class="flex w-full flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border/50 bg-card/20 px-6 py-16">
     <div class="h-16 w-16 bg-muted/30 rounded-2xl flex items-center justify-center text-muted-foreground">
       <DocumentPage size={32} strokeWidth={1.5} />
     </div>

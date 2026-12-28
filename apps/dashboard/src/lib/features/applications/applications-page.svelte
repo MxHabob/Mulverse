@@ -124,14 +124,13 @@ async function deleteApplication(): Promise<void> {
   <meta name="description" content={copy.intro} />
 </svelte:head>
 
-<section class="mb-9 flex items-center justify-between gap-4 max-[811px]:mb-6 max-[811px]:flex-wrap">
-  <h1 class="m-0 text-2xl font-semibold leading-tight tracking-[-0.035em] rtl:tracking-normal">{copy.title}</h1>
+<section class="mb-5 flex items-center justify-end gap-3">
   <Button onclick={() => dashboard.openCreate('applications')}><Plus size={15} />{copy.createApplication}</Button>
 </section>
 
 {#if loading}
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,288px))] gap-3.5 max-[600px]:grid-cols-1" aria-label={copy.loading}>
-    {#each [1, 2, 3] as item (item)}<span class="h-[246px] animate-pulse rounded-xl border border-border bg-gradient-to-br from-card via-muted to-card"></span>{/each}
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={copy.loading}>
+    {#each [1, 2, 3, 4] as item (item)}<span class="h-[230px] animate-pulse rounded-xl border border-border/60 bg-card"></span>{/each}
   </div>
 {:else if error}
   <div class="flex items-center gap-2.5 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-[11px] text-[11px] text-destructive" role="alert">{error}<Button class="ms-auto" variant="outline" size="sm" onclick={load}>{copy.tryAgain}</Button></div>
@@ -143,7 +142,7 @@ async function deleteApplication(): Promise<void> {
     <Button onclick={() => dashboard.openCreate('applications')}><Plus size={15} />{copy.createApplication}</Button>
   </Card>
 {:else}
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,288px))] gap-3.5 max-[600px]:grid-cols-1">
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
     {#each applications as summary (summary.application.id)}
       <ApplicationCard
         {summary}

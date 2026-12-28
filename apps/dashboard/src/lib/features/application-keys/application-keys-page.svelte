@@ -406,11 +406,10 @@ function escapeCsvValue(value: string): string {
   <title>{pageTitle} · Mulverse</title>
 </svelte:head>
 
-<section class="mb-5 flex items-center justify-between gap-4 max-[760px]:mb-4 max-[600px]:flex-col max-[600px]:items-stretch">
-  <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{pageTitle}</h1>
+<section class="mb-5 flex items-center justify-end gap-2 max-[760px]:mb-4">
   <div class="flex shrink-0 items-center gap-2 max-[600px]:flex-wrap">
     <Button onclick={startCreate}><Plus size={15} />{m.dashboard_create_key()}</Button>
-    <Button variant="outline" size="sm" loading={isFetching} loadingLabel={m.dashboard_refreshing()} onclick={refresh}><RefreshCw size={14} />{m.dashboard_refresh()}</Button>
+    <Button variant="outline" size="sm" loading={isFetching} loadingLabel={m.dashboard_refreshing()} onclick={refresh}>{#if !isFetching}<RefreshCw size={14} />{/if}{m.dashboard_refresh()}</Button>
     <Button variant="outline" size="sm" disabled={filteredRows.length === 0} onclick={exportCsv}><Download size={14} />{m.dashboard_export_csv()}</Button>
   </div>
 </section>

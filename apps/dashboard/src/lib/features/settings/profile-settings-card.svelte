@@ -12,6 +12,7 @@ import {
 import { Input } from "@mulverse/ui/components/ui/input";
 import { Label } from "@mulverse/ui/components/ui/label";
 import { getContext } from "svelte";
+import UnsavedChangesBar from "#lib/components/unsaved-changes-bar.svelte";
 import { updateSessionUser } from "#lib/core/auth.js";
 import {
   DASHBOARD_CONTEXT,
@@ -41,6 +42,13 @@ let lastName = $state("");
 let displayName = $state("");
 let formError = $state("");
 
+const hasProfileChanges = $derived(
+  editing &&
+    (firstName !== (user?.first_name ?? "") ||
+      lastName !== (user?.last_name ?? "") ||
+      displayName !== (user?.display_name ?? "")),
+);
+
 function startEdit(): void {
   firstName = user?.first_name ?? "";
   lastName = user?.last_name ?? "";
@@ -49,8 +57,8 @@ function startEdit(): void {
   editing = true;
 }
 
-async function saveProfile(event: SubmitEvent): Promise<void> {
-  event.preventDefault();
+async function saveProfile(event?: SubmitEvent): Promise<void> {
+  event?.preventDefault();
   formError = "";
   try {
     const updated = await updateProfileMutation.mutateAsync({
@@ -153,3 +161,10 @@ const copy = $derived.by(() => {
     </div>
   </CardContent>
 </Card>
+
+<UnsavedChangesBar
+  open={hasProfileChanges}
+  saving={updateProfileMutation.isPending}
+  onReset={startEdit}
+  onSave={() => void saveProfile()}
+/>

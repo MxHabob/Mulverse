@@ -11,11 +11,24 @@ import {
   RefreshCw,
   Shield,
   Trash2,
+  X,
 } from "@lucide/svelte";
 import { Badge } from "@mulverse/ui/components/ui/badge";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Card, CardContent, CardTitle } from "@mulverse/ui/components/ui/card";
 import { Input } from "@mulverse/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@mulverse/ui/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@mulverse/ui/components/ui/sheet";
 import type {
   CreateCompanyRoleRequest,
   Role,
@@ -171,18 +184,15 @@ async function confirmDelete(): Promise<void> {
   <meta name="description" content={m.dashboard_company_roles_intro()} />
 </svelte:head>
 
-<section class="mb-6 flex flex-wrap items-center justify-between gap-4">
-  <h1 class="m-0 text-xl font-semibold tracking-tight">
-    {m.dashboard_company_roles()}
-  </h1>
+<section class="mb-5 flex flex-wrap items-center justify-end gap-2">
   <div class="flex items-center gap-2">
     <Button variant="outline" size="sm" onclick={() => rolesQuery.refetch()} loading={rolesQuery.isFetching}>
-      <RefreshCw size={14} />
+      {#if !rolesQuery.isFetching}<RefreshCw size={14} />{/if}
       {m.dashboard_refresh()}
     </Button>
     <Button variant="outline" size="sm" onclick={() => (permFormOpen = !permFormOpen)}>
       <KeyRound size={14} />
-      Create Permission
+      {m.dashboard_create_permission()}
     </Button>
     <Button size="sm" onclick={openCreate} disabled={departments.length === 0}>
       <Plus size={14} />
@@ -192,7 +202,7 @@ async function confirmDelete(): Promise<void> {
 </section>
 
 {#if rolesQuery.isPending}
-  <div class="grid grid-cols-3 gap-3.5 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1">
+  <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
     {#each [1, 2, 3] as item (item)}
       <span class="h-[130px] animate-pulse rounded-lg border border-border bg-card"></span>
     {/each}
@@ -210,7 +220,7 @@ async function confirmDelete(): Promise<void> {
     </Button>
   </Card>
 {:else}
-  <div class="grid grid-cols-3 gap-3.5 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1">
+  <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
     {#each filteredRoles as role (role.id)}
       <Card class="gap-0 rounded-lg border-border bg-card">
         <CardContent class="flex h-full flex-col justify-between p-4">
@@ -256,41 +266,12 @@ async function confirmDelete(): Promise<void> {
 
 <section class="mt-8 space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h2 class="text-base font-semibold tracking-tight">Permissions Registry ({permissions.length})</h2>
-      <p class="text-xs text-muted-foreground">
-        Create platform or customer permissions, then edit any role above to grant or revoke them.
-      </p>
-    </div>
+    <h2 class="text-base font-semibold tracking-tight">{m.dashboard_permissions_registry({ count: permissions.length })}</h2>
     <Button variant="outline" size="sm" onclick={() => (permFormOpen = !permFormOpen)}>
       <Plus size={14} />
-      New Permission
+      {m.dashboard_new_permission()}
     </Button>
   </div>
-
-  {#if permFormOpen}
-    <form
-      onsubmit={handleCreatePermission}
-      class="grid grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-4"
-    >
-      <Input placeholder="Resource (e.g. editorial)" bind:value={permResource} required />
-      <Input placeholder="Action (e.g. publish)" bind:value={permAction} required />
-      <select
-        class="h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-        bind:value={permScope}
-      >
-        <option value="platform">Platform</option>
-        <option value="customer">Customer</option>
-      </select>
-      <Input placeholder="Description" bind:value={permDescription} />
-      <div class="sm:col-span-4 flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onclick={() => (permFormOpen = false)}>
-          {m.dashboard_cancel()}
-        </Button>
-        <Button type="submit" size="sm" loading={createPermissionMutation.isPending}>Create Permission</Button>
-      </div>
-    </form>
-  {/if}
 
   <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
     {#each permissions as perm (perm.id)}
@@ -309,7 +290,7 @@ async function confirmDelete(): Promise<void> {
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label="Delete permission"
+          aria-label={m.dashboard_delete_permission()}
           onclick={() => handleDeletePermission(perm.id)}
         >
           <Trash2 size={13} class="text-destructive" />
@@ -318,6 +299,52 @@ async function confirmDelete(): Promise<void> {
     {/each}
   </div>
 </section>
+
+<Sheet bind:open={permFormOpen}>
+  <SheetContent side="end" class="flex max-w-md flex-col gap-0 p-0" showCloseButton={false}>
+    <SheetHeader class="shrink-0 flex-row items-center justify-between border-b border-border px-4 py-3">
+      <SheetTitle class="text-base font-semibold">{m.dashboard_create_permission()}</SheetTitle>
+      <Button variant="ghost" size="icon-sm" aria-label={m.dashboard_close_dialog()} onclick={() => (permFormOpen = false)}>
+        <X size={16} />
+      </Button>
+    </SheetHeader>
+    <form onsubmit={handleCreatePermission} class="flex min-h-0 flex-1 flex-col">
+      <div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 scrollbar-none">
+        <Input placeholder={m.dashboard_permission_resource_placeholder()} bind:value={permResource} required />
+        <Input placeholder={m.dashboard_permission_action_placeholder()} bind:value={permAction} required />
+        <Select
+          type="single"
+          items={[
+            { value: "platform", label: m.dashboard_permission_scope_platform() },
+            { value: "customer", label: m.dashboard_permission_scope_customer() },
+          ]}
+          bind:value={permScope}
+        >
+          <SelectTrigger class="h-9 w-full text-sm">
+            {permScope === "customer"
+              ? m.dashboard_permission_scope_customer()
+              : m.dashboard_permission_scope_platform()}
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="platform" label={m.dashboard_permission_scope_platform()}>
+              {m.dashboard_permission_scope_platform()}
+            </SelectItem>
+            <SelectItem value="customer" label={m.dashboard_permission_scope_customer()}>
+              {m.dashboard_permission_scope_customer()}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <Input placeholder={m.dashboard_permission_description_placeholder()} bind:value={permDescription} />
+      </div>
+      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
+        <Button type="button" variant="ghost" size="sm" onclick={() => (permFormOpen = false)}>
+          {m.dashboard_cancel()}
+        </Button>
+        <Button type="submit" size="sm" loading={createPermissionMutation.isPending}>{m.dashboard_create_permission()}</Button>
+      </div>
+    </form>
+  </SheetContent>
+</Sheet>
 
 <CompanyRoleSheet
   bind:open={sheetOpen}

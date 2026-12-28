@@ -48,76 +48,47 @@ interface DataSourceOption {
 }
 
 function defaultDataSources(): DataSourceOption[] {
+  const isAr = getLocale() === "ar";
   return [
     {
-      key: "academic.monthly_kashf",
-      docType: "MONTHLY_REPORT",
-      label: m.template_ds_academic_monthly_kashf(),
+      key: "company.marketing",
+      docType: "MARKETING_AD",
+      label: isAr ? "الحملات التسويقية والإعلانات" : "Marketing & Campaigns",
     },
     {
-      key: "academic.term_result",
-      docType: "TERM_CERTIFICATE",
-      label: m.template_ds_academic_term_result(),
+      key: "editorial.article",
+      docType: "ARTICLE_COVER",
+      label: isAr ? "المقالات والنشرات الإخبارية" : "Editorial & Newsroom",
     },
     {
-      key: "academic.annual_result",
-      docType: "ANNUAL_CERTIFICATE",
-      label: m.template_ds_academic_annual_result(),
+      key: "brand.identity",
+      docType: "HERO_BANNER",
+      label: isAr ? "الهوية البصرية والبانرات" : "Brand Identity & Banners",
     },
     {
-      key: "academic.class_results",
+      key: "editorial.press",
+      docType: "PRESS_KIT",
+      label: isAr ? "الحقيبة الصحفية" : "Press & Media Kit",
+    },
+    {
+      key: "corporate.deck",
+      docType: "CORPORATE_DECK",
+      label: isAr ? "العروض المؤسسية" : "Corporate Presentations",
+    },
+    {
+      key: "corporate.document",
       docType: "REPORT",
-      label: m.template_ds_academic_class_results(),
+      label: isAr ? "التقارير والمستندات" : "Reports & Documents",
     },
     {
-      key: "academic.transcript",
-      docType: "TRANSCRIPT",
-      label: m.template_ds_academic_transcript(),
-    },
-    {
-      key: "exam.seating_plan",
-      docType: "EXAM_REGISTER",
-      label: m.template_ds_exam_seating_plan(),
-    },
-    {
-      key: "exam.proctors",
-      docType: "EXAM_CONTROL",
-      label: m.template_ds_exam_proctors(),
-    },
-    {
-      key: "exam.control_sheets",
-      docType: "EXAM_CONTROL",
-      label: m.template_ds_exam_control_sheets(),
-    },
-    {
-      key: "org.door_and_seating_signs",
-      docType: "ORGANIZATIONAL_SIGN",
-      label: m.template_ds_org_door_signs(),
-    },
-    {
-      key: "org.id_and_badges",
-      docType: "ID_CARD",
-      label: m.template_ds_org_id_badges(),
-    },
-    {
-      key: "finance.fee_collection",
-      docType: "FINANCE_REPORT",
-      label: m.template_ds_finance_fee_collection(),
-    },
-    {
-      key: "finance.account_statement",
-      docType: "STATEMENT",
-      label: m.template_ds_finance_account_statement(),
-    },
-    {
-      key: "finance.payment_receipt",
+      key: "finance.invoice",
       docType: "RECEIPT",
-      label: m.template_ds_finance_payment_receipt(),
+      label: isAr ? "الفواتير والسندات" : "Invoices & Receipts",
     },
     {
-      key: "finance.accounting_report",
-      docType: "ACCOUNTING_REPORT",
-      label: m.template_ds_finance_accounting_report(),
+      key: "custom.canvas",
+      docType: "CUSTOM",
+      label: isAr ? "تصميم حر" : "Custom Canvas",
     },
   ];
 }
@@ -145,7 +116,7 @@ $effect(() => {
 
 function dataSourceLabel(key: string): string {
   const match = dataSources.find((ds) => ds.key === key);
-  return match ? match.label : key || m.template_ds_academic_term_result();
+  return match ? match.label : (dataSources[0]?.label ?? key);
 }
 
 function handleDataSourceChange(key: string | undefined) {
@@ -160,13 +131,7 @@ function handleDataSourceChange(key: string | undefined) {
 function entityForDocument(type: string): string {
   const byDoc = dataSources.find((ds) => ds.docType === type);
   if (byDoc) return byDoc.key;
-  if (type === "RECEIPT") return "finance.payment_receipt";
-  if (type === "VOUCHER") return "finance.accounting_report";
-  if (type === "EXAM_CARD") return "exam.seating_plan";
-  if (type === "ID_CARD") return "org.id_and_badges";
-  if (type === "REPORT") return "academic.class_results";
-  if (type === "TRANSCRIPT") return "academic.transcript";
-  return "academic.term_result";
+  return "company.marketing";
 }
 
 function handleDocumentTypeChange(type: string | undefined) {
@@ -177,14 +142,8 @@ function handleDocumentTypeChange(type: string | undefined) {
 
 function presetForDocument(type: string): string {
   if (type === "RECEIPT") return "receipt";
-  if (type === "REPORT" || type === "TRANSCRIPT") return "transcript";
-  if (
-    type === "CERTIFICATE" ||
-    type === "TERM_CERTIFICATE" ||
-    type === "ANNUAL_CERTIFICATE"
-  ) {
-    return "certificate";
-  }
+  if (type === "REPORT") return "transcript";
+  if (type === "CERTIFICATE") return "certificate";
   return "blank";
 }
 
@@ -213,27 +172,31 @@ async function handleSubmit() {
 }
 
 const documentTypes = [
-  "CERTIFICATE",
-  "TERM_CERTIFICATE",
-  "ANNUAL_CERTIFICATE",
+  "MARKETING_AD",
+  "SOCIAL_POST",
+  "HERO_BANNER",
+  "PRESS_KIT",
+  "ARTICLE_COVER",
+  "CORPORATE_DECK",
   "REPORT",
-  "TRANSCRIPT",
-  "ID_CARD",
-  "EXAM_CARD",
   "RECEIPT",
-  "VOUCHER",
+  "CERTIFICATE",
+  "CUSTOM",
 ];
 
 function documentLabel(type: string) {
+  const isAr = getLocale() === "ar";
   const labels: Record<string, string> = {
+    MARKETING_AD: isAr ? "إعلان تسويقي" : "Marketing Ad",
+    SOCIAL_POST: isAr ? "منشور تواصل اجتماعي" : "Social Post",
+    HERO_BANNER: isAr ? "بانر رئيسي" : "Hero Banner",
+    PRESS_KIT: isAr ? "مادة صحفية" : "Press Kit Asset",
+    ARTICLE_COVER: isAr ? "غلاف مقال" : "Article Cover",
+    CORPORATE_DECK: isAr ? "عرض مؤسسي" : "Corporate Deck",
     CERTIFICATE: m.template_doc_certificate(),
     ID_CARD: m.template_doc_id_card(),
     RECEIPT: m.template_doc_receipt(),
-    EXAM_CARD: m.template_doc_seating(),
     REPORT: m.template_doc_report(),
-    TRANSCRIPT: m.template_doc_transcript(),
-    TERM_CERTIFICATE: m.template_doc_term_certificate(),
-    ANNUAL_CERTIFICATE: m.template_doc_annual_certificate(),
     CUSTOM: m.template_doc_custom(),
   };
   return labels[type] ?? type;
@@ -268,7 +231,7 @@ function documentLabel(type: string) {
 
       <FormField label={m.template_label_doc_type()} error={form.errors.document_type?.[0]} required>
         <Select type="single" value={docType} onValueChange={handleDocumentTypeChange}>
-          <SelectTrigger>{documentLabel(docType)}</SelectTrigger>
+          <SelectTrigger class="w-full">{documentLabel(docType)}</SelectTrigger>
           <SelectContent>
             {#each documentTypes as value (value)}
               <SelectItem value={value}>{documentLabel(value)}</SelectItem>
@@ -279,7 +242,7 @@ function documentLabel(type: string) {
 
       <FormField label={m.template_label_entity()} error={form.errors.entity_type?.[0]} required>
         <Select type="single" value={entityType} onValueChange={handleDataSourceChange}>
-          <SelectTrigger>{dataSourceLabel(entityType)}</SelectTrigger>
+          <SelectTrigger class="w-full">{dataSourceLabel(entityType)}</SelectTrigger>
           <SelectContent>
             {#each dataSources as ds (ds.key)}
               <SelectItem value={ds.key}>{ds.label}</SelectItem>

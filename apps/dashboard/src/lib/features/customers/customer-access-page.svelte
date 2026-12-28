@@ -231,13 +231,10 @@ async function confirmRevokeInvitation(): Promise<void> {
   <title>{m.dashboard_customer_access()} · Mulverse</title>
 </svelte:head>
 
-<section class="mb-5 flex items-start justify-between gap-4 max-[600px]:flex-col">
-  <div>
-    <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] rtl:tracking-normal">{m.dashboard_customer_access()}</h1>
-    <p class="mb-0 mt-2 text-xs text-muted-foreground">{data?.customer.name ?? m.dashboard_loading_customer()}</p>
-  </div>
+<section class="mb-5 flex items-center justify-between gap-4 max-[600px]:flex-col max-[600px]:items-stretch">
+  <p class="m-0 text-xs font-medium text-muted-foreground">{data?.customer.name ?? m.dashboard_loading_customer()}</p>
   <div class="flex shrink-0 gap-2">
-    <Button variant="outline" size="sm" loading={customerAccessQuery.isFetching} onclick={() => void customerAccessQuery.refetch()}><RefreshCw size={14} />{m.dashboard_refresh()}</Button>
+    <Button variant="outline" size="sm" loading={customerAccessQuery.isFetching} onclick={() => void customerAccessQuery.refetch()}>{#if !customerAccessQuery.isFetching}<RefreshCw size={14} />{/if}{m.dashboard_refresh()}</Button>
     <Button variant="outline" size="sm" onclick={createRole}><Plus size={14} />{m.dashboard_create_role()}</Button>
     <Button size="sm" disabled={!roles.length || !currentUserId} onclick={() => inviteOpen = true}><Plus size={14} />{m.dashboard_invite_customer_member()}</Button>
   </div>

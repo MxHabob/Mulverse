@@ -1431,13 +1431,10 @@ function escapeCsvValue(value: string): string {
   <meta name="description" content={pageCopy.description} />
 </svelte:head>
 
-<section class="mb-5 flex items-center justify-between gap-4 max-[811px]:mb-4 max-[600px]:flex-col max-[600px]:items-stretch">
-  <div>
-    <h1 class="m-0 text-[23px] font-semibold leading-[1.25] tracking-[-0.035em] max-[760px]:text-[21px] rtl:tracking-normal">{pageCopy.title}</h1>
-  </div>
+<section class="mb-5 flex items-center justify-end gap-2 max-[811px]:mb-4">
   <div class="flex shrink-0 items-center gap-2 max-[600px]:flex-wrap">
     {#if createKind}<Button class="shrink-0" onclick={() => dashboard.openCreate(createKind)}><Plus size={15} />{createKind === 'applications' ? pageCopy.createApplication : pageCopy.addCustomer}</Button>{:else if resource === 'editions' && applicationId}<Button class="shrink-0" onclick={() => { editionEditTarget = null; editionSheetMode = 'create'; editionSheetOpen = true; }}><Plus size={15} />{pageCopy.create}</Button>{:else if creatableResource}<Button class="shrink-0" onclick={openCreateSheet}><Plus size={15} />{pageCopy.create}</Button>{/if}
-    <Button variant="outline" size="sm" loading={resourceQuery.isFetching} loadingLabel={pageCopy.refreshing} onclick={refresh}><RefreshCw size={14} />{pageCopy.refresh}</Button>
+    <Button variant="outline" size="sm" loading={resourceQuery.isFetching} loadingLabel={pageCopy.refreshing} onclick={refresh}>{#if !resourceQuery.isFetching}<RefreshCw size={14} />{/if}{pageCopy.refresh}</Button>
     <Button variant="outline" size="sm" disabled={visibleRows.length === 0} onclick={exportCsv}><Download size={14} />{pageCopy.export}</Button>
   </div>
 </section>

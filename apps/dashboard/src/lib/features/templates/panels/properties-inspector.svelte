@@ -1841,7 +1841,12 @@ function applyYemeniCertificateColumnsPreset() {
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  :global(.inspector-scroll::-webkit-scrollbar) {
+    display: none;
   }
 
   .inspector-body {

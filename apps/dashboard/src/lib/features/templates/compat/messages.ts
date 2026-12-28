@@ -306,7 +306,10 @@ const DICT: Record<string, [string, string]> = {
     "Design Mulverse ads, banners, templates, and write editorial articles",
   ],
   editorial_untitled: ["مقال بدون عنوان", "Untitled Article"],
-  editorial_loading: ["جارٍ تحميل محرر المقالات...", "Loading Editorial Studio..."],
+  editorial_loading: [
+    "جارٍ تحميل محرر المقالات...",
+    "Loading Editorial Studio...",
+  ],
   editorial_mode_write: ["كتابة", "Write"],
   editorial_mode_preview: ["معاينة", "Preview"],
   editorial_lang_ar: ["العربية", "Arabic"],
@@ -318,8 +321,14 @@ const DICT: Record<string, [string, string]> = {
   editorial_panel_outline: ["الفهرس", "Outline"],
   editorial_panel_seo: ["السيو", "SEO"],
   editorial_panel_history: ["السجل", "History"],
-  editorial_panel_blocks_title: ["إدراج عناصر المقال", "Insert Article Elements"],
-  editorial_panel_media_title: ["مكتبة وسائط Cloudflare R2", "Cloudflare R2 Media"],
+  editorial_panel_blocks_title: [
+    "إدراج عناصر المقال",
+    "Insert Article Elements",
+  ],
+  editorial_panel_media_title: [
+    "مكتبة وسائط Cloudflare R2",
+    "Cloudflare R2 Media",
+  ],
   editorial_panel_outline_title: ["فهرس العناوين", "Article Outline"],
   editorial_panel_seo_title: ["تحسين محركات البحث", "SEO & OpenGraph"],
   editorial_panel_history_title: ["سجل المراجعات", "Revision History"],
@@ -333,7 +342,10 @@ const DICT: Record<string, [string, string]> = {
   editorial_elem_divider: ["فاصل", "Divider"],
   editorial_upload_r2: ["رفع صورة إلى R2", "Upload Image to R2"],
   editorial_uploading_r2: ["جارٍ الرفع إلى R2...", "Uploading to R2..."],
-  editorial_upload_cover_r2: ["رفع صورة الغلاف إلى R2", "Upload Cover Image to R2"],
+  editorial_upload_cover_r2: [
+    "رفع صورة الغلاف إلى R2",
+    "Upload Cover Image to R2",
+  ],
   editorial_replace_cover: ["تغيير الغلاف", "Replace Cover"],
   editorial_remove_cover: ["إزالة", "Remove"],
   editorial_insert_image: ["إدراج", "Insert"],
@@ -355,13 +367,22 @@ const DICT: Record<string, [string, string]> = {
   editorial_prop_unassigned: ["— غير محدد —", "— Unassigned —"],
   editorial_prop_tags: ["الوسوم", "Tags"],
   editorial_prop_revision_note: ["ملخص التعديل", "Revision Note"],
-  editorial_prop_revision_placeholder: ["ما الذي تغير في هذه النسخة؟", "What changed in this revision?"],
+  editorial_prop_revision_placeholder: [
+    "ما الذي تغير في هذه النسخة؟",
+    "What changed in this revision?",
+  ],
   editorial_seo_title_en: ["عنوان SEO (EN)", "SEO Title (EN)"],
   editorial_seo_title_ar: ["عنوان SEO (AR)", "SEO Title (AR)"],
   editorial_seo_desc_en: ["وصف SEO (EN)", "Meta Description (EN)"],
   editorial_seo_desc_ar: ["وصف SEO (AR)", "Meta Description (AR)"],
-  editorial_outline_empty: ["أضف عناوين ## أو ### ليظهر الفهرس تلقائياً.", "Add ## or ### headings to build the outline."],
-  editorial_revisions_empty: ["لا توجد مراجعات مسجلة بعد.", "No revisions recorded yet."],
+  editorial_outline_empty: [
+    "أضف عناوين ## أو ### ليظهر الفهرس تلقائياً.",
+    "Add ## or ### headings to build the outline.",
+  ],
+  editorial_revisions_empty: [
+    "لا توجد مراجعات مسجلة بعد.",
+    "No revisions recorded yet.",
+  ],
   editorial_status_draft: ["مسودة", "Draft"],
   editorial_status_review: ["قيد المراجعة", "In Review"],
   editorial_status_published: ["منشور", "Published"],
@@ -383,8 +404,14 @@ const DICT: Record<string, [string, string]> = {
   editorial_err_upload: ["فشل الرفع إلى R2.", "R2 upload failed."],
   editorial_msg_saved: ["تم حفظ المقال بنجاح.", "Article saved."],
   editorial_msg_created: ["تم إنشاء المقال بنجاح.", "Article created."],
-  editorial_msg_cover_updated: ["تم تحديث صورة الغلاف.", "Cover image updated."],
-  editorial_msg_image_inserted: ["تم رفع الصورة إلى R2 وإدراجها.", "Image uploaded to R2 & inserted."],
+  editorial_msg_cover_updated: [
+    "تم تحديث صورة الغلاف.",
+    "Cover image updated.",
+  ],
+  editorial_msg_image_inserted: [
+    "تم رفع الصورة إلى R2 وإدراجها.",
+    "Image uploaded to R2 & inserted.",
+  ],
   template_category_basic: ['basic", التسمية: "أساسي', 'basic", label: "Basic'],
   template_category_data: ['data", التسمية: "بيانات', 'data", label: "Data'],
   template_category_flow: ["تدفق", "Flow"],
@@ -883,10 +910,13 @@ const DICT: Record<string, [string, string]> = {
   template_panel_history: ["السجل", "History"],
   template_panel_layers: ["الطبقات", "Layers"],
   template_panel_variables: ["المتغيرات", "المتغيرات"],
-  template_placeholder_name_ar: ["مثال: شهادة طالب", "مثال: شهادة طالب"],
+  template_placeholder_name_ar: [
+    "مثال: إعلان إطلاق منتج",
+    "e.g. Product Launch Ad",
+  ],
   template_placeholder_name_en: [
-    "مثال: الطالب الشهادة",
-    "e.g. Student Certificate",
+    "e.g. Product Launch Ad",
+    "e.g. Product Launch Ad",
   ],
   template_preview_sample_data: [
     "معاينة PDF ببيانات تجريبية",
@@ -1610,8 +1640,9 @@ export const editorial_panel_seo = (params?: Record<string, unknown>) =>
   formatMsg("editorial_panel_seo", params);
 export const editorial_panel_history = (params?: Record<string, unknown>) =>
   formatMsg("editorial_panel_history", params);
-export const editorial_panel_blocks_title = (params?: Record<string, unknown>) =>
-  formatMsg("editorial_panel_blocks_title", params);
+export const editorial_panel_blocks_title = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_panel_blocks_title", params);
 export const editorial_panel_media_title = (params?: Record<string, unknown>) =>
   formatMsg("editorial_panel_media_title", params);
 export const editorial_panel_outline_title = (
