@@ -344,7 +344,7 @@ onMount(() => {
 				</section>
 
 				<!-- Panel 2+: Horizontal Media Strip (Normal -> Wide -> Normal, overridable per product) -->
-				{#each galleryMedia as item, index (item.src)}
+				{#each galleryMedia as item, index (`${item.src}-${index}`)}
 					{@const frameVariant = resolveGalleryVariant(item, index)}
 					<div class={`gallery-panel ${frameVariant}`}>
 						<div

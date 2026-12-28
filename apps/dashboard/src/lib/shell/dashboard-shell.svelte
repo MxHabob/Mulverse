@@ -52,43 +52,43 @@ let {
   onInstanceChange,
 }: Props = $props();
 const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
+const isEditorFullscreen = $derived(
+  activePath.startsWith("/editor/") || activePath.startsWith("/editorial/"),
+);
 </script>
 
 {#if !state.ready || !state.authenticated}
-  <main class="grid min-h-screen place-items-center bg-background" aria-label={m.dashboard_workspace()}>
-    <div class="flex w-[180px] flex-col gap-2.5">
-      <span class="h-2.5 animate-pulse rounded bg-muted"></span>
-      <span class="h-2.5 w-3/4 animate-pulse rounded bg-muted"></span>
-    </div>
-  </main>
+  <main class="min-h-screen bg-background" aria-label={m.dashboard_workspace()}></main>
 {:else}
   <div class="flex min-h-screen bg-background max-[900px]:flex-col">
-    <DashboardNavigation
-      {activePath}
-      {applicationId}
-      {instanceId}
-      {applicationName}
-      {applications}
-      {instances}
-      {instanceLoadError}
-      locale={state.locale.current}
-      userName={state.user?.display_name || state.user?.first_name || state.user?.email || m.dashboard_account()}
-      {showSearch}
-      {showCreate}
-      bind:searchQuery={state.searchQuery}
-      syncing={state.syncing}
-      darkTheme={state.darkTheme}
-      {onApplicationChange}
-      {onInstanceChange}
-      onCreate={() => dashboard.openCreate(createKind)}
-      onSync={dashboard.syncPlatform}
-      onTheme={dashboard.toggleTheme}
-      onLocale={dashboard.toggleLocale}
-      onLogout={dashboard.logout}
-    />
+    {#if !isEditorFullscreen}
+      <DashboardNavigation
+        {activePath}
+        {applicationId}
+        {instanceId}
+        {applicationName}
+        {applications}
+        {instances}
+        {instanceLoadError}
+        locale={state.locale.current}
+        userName={state.user?.display_name || state.user?.first_name || state.user?.email || m.dashboard_account()}
+        {showSearch}
+        {showCreate}
+        bind:searchQuery={state.searchQuery}
+        syncing={state.syncing}
+        darkTheme={state.darkTheme}
+        {onApplicationChange}
+        {onInstanceChange}
+        onCreate={() => dashboard.openCreate(createKind)}
+        onSync={dashboard.syncPlatform}
+        onTheme={dashboard.toggleTheme}
+        onLocale={dashboard.toggleLocale}
+        onLogout={dashboard.logout}
+      />
+    {/if}
 
     <main
-      class={activePath.startsWith("/editor/")
+      class={isEditorFullscreen
         ? "flex h-dvh min-w-0 flex-1 flex-col overflow-hidden"
         : "mx-auto flex min-h-dvh w-full max-w-[1600px] min-w-0 flex-1 flex-col px-6 py-5 max-[811px]:px-4 max-[811px]:py-4"}
     >

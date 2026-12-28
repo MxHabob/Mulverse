@@ -144,7 +144,7 @@ onMount(() => {
     const driftTimeline = gsap.timeline({ paused: true }).to(preFooterStage, {
       scale: 0.88,
       rotation: () => (document.documentElement.dir === "rtl" ? 2.5 : -2.5),
-      autoAlpha: 0.32,
+      autoAlpha: 0,
       ease: "none",
     });
 

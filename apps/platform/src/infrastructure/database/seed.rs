@@ -968,39 +968,62 @@ async fn seed_editorial_and_corporate(
         .await?;
     }
 
+    // Clean up any legacy non-hex seeded IDs (p1000000-*, t1000000-*, j1000000-*)
+    // that previously parsed as nil UUID 00000000-0000-0000-0000-000000000000.
+    entities::editorial_post_tags::Entity::delete_many()
+        .filter(
+            sea_orm::Condition::any()
+                .add(entities::editorial_post_tags::Column::PostId.starts_with("p1000000-"))
+                .add(entities::editorial_post_tags::Column::TagId.starts_with("t1000000-")),
+        )
+        .exec(db)
+        .await?;
+    entities::editorial_posts::Entity::delete_many()
+        .filter(entities::editorial_posts::Column::Id.starts_with("p1000000-"))
+        .exec(db)
+        .await?;
+    entities::media_tags::Entity::delete_many()
+        .filter(entities::media_tags::Column::Id.starts_with("t1000000-"))
+        .exec(db)
+        .await?;
+    entities::job_postings::Entity::delete_many()
+        .filter(entities::job_postings::Column::Id.starts_with("j1000000-"))
+        .exec(db)
+        .await?;
+
     let tags = [
         (
-            "t1000000-0000-0000-0000-000000000001",
+            "b1000000-0000-0000-0000-000000000001",
             "ai",
             "AI",
             "الذكاء الاصطناعي",
         ),
         (
-            "t1000000-0000-0000-0000-000000000002",
+            "b1000000-0000-0000-0000-000000000002",
             "infrastructure",
             "Infrastructure",
             "البنية التحتية",
         ),
         (
-            "t1000000-0000-0000-0000-000000000003",
+            "b1000000-0000-0000-0000-000000000003",
             "education",
             "Education",
             "التعليم",
         ),
         (
-            "t1000000-0000-0000-0000-000000000004",
+            "b1000000-0000-0000-0000-000000000004",
             "security",
             "Security",
             "الأمن السيبراني",
         ),
         (
-            "t1000000-0000-0000-0000-000000000005",
+            "b1000000-0000-0000-0000-000000000005",
             "design",
             "Design",
             "التصميم",
         ),
         (
-            "t1000000-0000-0000-0000-000000000006",
+            "b1000000-0000-0000-0000-000000000006",
             "enterprise",
             "Enterprise",
             "المؤسسات",
@@ -1040,7 +1063,7 @@ async fn seed_editorial_and_corporate(
 
     let seed_posts = [
         (
-            "p1000000-0000-0000-0000-000000000001",
+            "d1000000-0000-0000-0000-000000000001",
             "authen-first-middle-east-dataset-and-sdaia-talks",
             "announcement",
             "c1000000-0000-0000-0000-000000000002",
@@ -1075,12 +1098,12 @@ Recently, our team held constructive meetings with the **Saudi Data & AI Authori
             5,
             None::<&str>,
             vec![
-                "t1000000-0000-0000-0000-000000000001",
-                "t1000000-0000-0000-0000-000000000004",
+                "b1000000-0000-0000-0000-000000000001",
+                "b1000000-0000-0000-0000-000000000004",
             ],
         ),
         (
-            "p1000000-0000-0000-0000-000000000002",
+            "d1000000-0000-0000-0000-000000000002",
             "mulverse-at-leap-saudi-arabia",
             "event",
             "c1000000-0000-0000-0000-000000000006",
@@ -1111,12 +1134,12 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             4,
             None::<&str>,
             vec![
-                "t1000000-0000-0000-0000-000000000001",
-                "t1000000-0000-0000-0000-000000000006",
+                "b1000000-0000-0000-0000-000000000001",
+                "b1000000-0000-0000-0000-000000000006",
             ],
         ),
         (
-            "p1000000-0000-0000-0000-000000000003",
+            "d1000000-0000-0000-0000-000000000003",
             "digital-fingerprinting-media-provenance-research",
             "research",
             "c1000000-0000-0000-0000-000000000003",
@@ -1147,12 +1170,12 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             6,
             None::<&str>,
             vec![
-                "t1000000-0000-0000-0000-000000000001",
-                "t1000000-0000-0000-0000-000000000004",
+                "b1000000-0000-0000-0000-000000000001",
+                "b1000000-0000-0000-0000-000000000004",
             ],
         ),
         (
-            "p1000000-0000-0000-0000-000000000004",
+            "d1000000-0000-0000-0000-000000000004",
             "high-density-data-visualization-research",
             "research",
             "c1000000-0000-0000-0000-000000000003",
@@ -1179,12 +1202,12 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             5,
             None::<&str>,
             vec![
-                "t1000000-0000-0000-0000-000000000005",
-                "t1000000-0000-0000-0000-000000000001",
+                "b1000000-0000-0000-0000-000000000005",
+                "b1000000-0000-0000-0000-000000000001",
             ],
         ),
         (
-            "p1000000-0000-0000-0000-000000000005",
+            "d1000000-0000-0000-0000-000000000005",
             "mulverse-meridian-brand-identity",
             "announcement",
             "c1000000-0000-0000-0000-000000000007",
@@ -1211,8 +1234,8 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             4,
             None::<&str>,
             vec![
-                "t1000000-0000-0000-0000-000000000005",
-                "t1000000-0000-0000-0000-000000000006",
+                "b1000000-0000-0000-0000-000000000005",
+                "b1000000-0000-0000-0000-000000000006",
             ],
         ),
     ];
@@ -1308,7 +1331,7 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
 
     let seed_jobs = [
         (
-            "j1000000-0000-0000-0000-000000000001",
+            "e1000000-0000-0000-0000-000000000001",
             "staff-systems-engineer-rust",
             "Staff Systems Engineer (Rust & Distributed Control Planes)",
             "مهندس أنظمة أول (Rust والأنظمة الموزعة)",
@@ -1319,7 +1342,7 @@ LEAP reinforced our conviction that the region is not merely adopting global sof
             "تصميم وبناء خدمات التراخيص والهوية والمزامنة الطرفية عالية الأداء لمنظومة منتجات مولفيرس.",
         ),
         (
-            "j1000000-0000-0000-0000-000000000002",
+            "e1000000-0000-0000-0000-000000000002",
             "senior-product-designer-systems",
             "Senior Product Designer (Design Systems & Spatial UI)",
             "مصمم منتجات أول (أنظمة التصميم والواجهات التفاعلية)",

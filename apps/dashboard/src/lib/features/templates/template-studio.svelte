@@ -572,7 +572,9 @@ onMount(() => {
   {#if mode === "editorial"}
     <EditorialCanvas {postId} />
   {:else if isLoading}
-    <TemplateEditorSkeleton />
+    <div class="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+      {m.settings_template_marketplace_loading()}
+    </div>
   {:else if error}
     <div class="h-full w-full flex items-center justify-center bg-card">
       <ErrorState 
