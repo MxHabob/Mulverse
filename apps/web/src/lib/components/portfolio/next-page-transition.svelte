@@ -208,6 +208,7 @@ onMount(() => {
 <style>
 	.next-page-section {
 		position: relative;
+		z-index: 6;
 		display: flex;
 		min-height: clamp(20rem, 48svh, 38rem);
 		flex-direction: column;
@@ -215,7 +216,7 @@ onMount(() => {
 		overflow: hidden;
 		padding-block: clamp(3rem, 8svh, 6rem) clamp(2rem, 5svh, 4rem);
 		padding-inline: 0;
-		background: transparent;
+		background: var(--canvas);
 		box-shadow: none;
 		color: var(--foreground);
 	}

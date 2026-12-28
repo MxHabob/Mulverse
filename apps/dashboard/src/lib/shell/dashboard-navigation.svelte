@@ -151,26 +151,26 @@ const workspaceGroups = $derived.by(() => {
       ],
     },
     {
-      label: "Media & Corporate",
+      label: m.dashboard_nav_media_corporate(),
       items: [
         {
           href: "/editorial",
-          label: "Editorial Studio",
+          label: m.dashboard_nav_editorial_studio(),
           resource: "editorial",
         },
         {
           href: "/media-library",
-          label: "Media & Press Kit",
+          label: m.dashboard_nav_media_library(),
           resource: "media-library",
         },
         {
           href: "/careers",
-          label: "Careers & Talent",
+          label: m.dashboard_nav_careers(),
           resource: "careers",
         },
         {
           href: "/inquiries",
-          label: "Inquiries",
+          label: m.dashboard_nav_inquiries(),
           resource: "inquiries",
         },
       ],

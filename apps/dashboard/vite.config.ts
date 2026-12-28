@@ -10,6 +10,9 @@ export default defineConfig({
       adapter: adapter(),
     }),
   ],
+  ssr: {
+    noExternal: ["@mulverse/sdk"],
+  },
   server: {
     port: 3000,
     proxy: {

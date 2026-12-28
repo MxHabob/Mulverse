@@ -904,7 +904,7 @@ export function resourceCreateOptionsQueryOptions(
 export function licenseDetailsQueryOptions(id: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.licenseDetails(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id && id !== "00000000-0000-0000-0000-000000000000"),
     queryFn: () =>
       unwrap<LicenseDetails>(
         getLicenseDetails({ path: { id } }),
@@ -916,7 +916,7 @@ export function licenseDetailsQueryOptions(id: string) {
 export function licenseActivationsQueryOptions(id: string) {
   return queryOptions({
     queryKey: ["dashboard", "licenses", id, "activations"] as const,
-    enabled: Boolean(id),
+    enabled: Boolean(id && id !== "00000000-0000-0000-0000-000000000000"),
     queryFn: () =>
       unwrap<Activation[]>(
         listActivationsByLicense({ path: { id } }),
@@ -928,7 +928,7 @@ export function licenseActivationsQueryOptions(id: string) {
 export function planDetailsQueryOptions(id: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.planDetails(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id && id !== "00000000-0000-0000-0000-000000000000"),
     queryFn: () =>
       unwrap<ApplicationPlan>(
         getPlan({ path: { id } }),
@@ -2366,7 +2366,7 @@ export function editorialPostsQueryOptions() {
 export function editorialPostQueryOptions(id: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.editorialPost(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id && id !== "00000000-0000-0000-0000-000000000000"),
     queryFn: () =>
       unwrap<EditorialPost>(
         adminGetEditorialPost({ path: { id } }),
@@ -2378,7 +2378,7 @@ export function editorialPostQueryOptions(id: string) {
 export function editorialPostRevisionsQueryOptions(id: string) {
   return queryOptions({
     queryKey: dashboardQueryKeys.editorialPostRevisions(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id && id !== "00000000-0000-0000-0000-000000000000"),
     queryFn: () =>
       unwrap<EditorialPostRevision[]>(
         adminListEditorialPostRevisions({ path: { id } }),

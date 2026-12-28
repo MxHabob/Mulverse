@@ -323,22 +323,11 @@ async function setDefaultTemplate(id: string) {
 <div class="w-full">
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-4">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight text-foreground" style="font-family: MVText, MVArabic, sans-serif;">
-          {m.studio_header_title()}
-        </h1>
-        <p class="mt-0.5 text-xs text-muted-foreground">
-          {m.studio_header_subtitle()}
-        </p>
-      </div>
+      <h1 class="text-xl font-semibold tracking-tight text-foreground" style="font-family: MVText, MVArabic, sans-serif;">
+        {m.studio_header_title()}
+      </h1>
       <div class="flex flex-wrap items-center gap-3 shrink-0">
-        <Button variant="outline" size="sm" href="/editorial/new">
-          {m.editorial_studio_new_article()}
-        </Button>
-        <Button variant="ghost" size="sm" href="/editorial">
-          {m.editorial_studio_manage_articles()}
-        </Button>
-        <div class="w-full sm:w-72">
+        <div class="w-full sm:w-64">
           <SearchField
             bind:value={searchQuery}
             placeholder={m.settings_templates_search_placeholder()}

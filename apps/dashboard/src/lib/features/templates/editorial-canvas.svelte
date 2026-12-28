@@ -57,6 +57,7 @@ import {
   updateEditorialPostMutationOptions,
 } from "#lib/queries.js";
 import { uploadMediaToR2 } from "#lib/storage/r2-upload.js";
+import { l } from "./compat/i18n.ts";
 import * as m from "./compat/messages.ts";
 import {
   Select,
@@ -113,12 +114,21 @@ const saving = $derived(
 
 type RailPanel = "blocks" | "outline" | "media" | "seo" | "history" | null;
 let activeRailPanel = $state<RailPanel>("blocks");
-let isPropertiesOpen = $state(true);
+let isPropertiesOpen = $state(false);
 let studioMode = $state<"write" | "preview">("write");
 let activeLang = $state<"ar" | "en">("ar");
 let isDirty = $state(false);
 let hydratedPostId = $state("");
-let bodyTextarea = $state<HTMLTextAreaElement | null>(null);
+
+// WYSIWYG Prose Editor & Selection Range State
+let editorEl = $state<HTMLDivElement | null>(null);
+let savedRange = $state<Range | null>(null);
+let bubbleMenu = $state<{ visible: boolean; x: number; y: number }>({
+  visible: false,
+  x: 0,
+  y: 0,
+});
+let syncedEditorKey = "";
 
 // Form fields
 let slug = $state("");
@@ -218,9 +228,337 @@ $effect(() => {
     seoDescriptionAr = post.seo_description_ar ?? "";
     ogImageUrl = post.og_image_url ?? "";
     selectedTagIds = post.tag_ids ?? [];
+    syncedEditorKey = "";
     isDirty = false;
   }
 });
+
+const activeBody = $derived(activeLang === "ar" ? bodyAr : bodyEn);
+function setActiveBody(val: string): void {
+  isDirty = true;
+  if (activeLang === "ar") bodyAr = val;
+  else bodyEn = val;
+}
+
+// ── Markdown <-> WYSIWYG HTML ────────────────────────────────────────────────
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function formatInlineMarkdown(raw: string): string {
+  let out = escapeHtml(raw);
+  out = out.replace(
+    /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
+    '<img src="$2" alt="$1" />',
+  );
+  out = out.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
+  );
+  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+  return out;
+}
+
+function markdownToEditorHtml(md: string): string {
+  if (!md || !md.trim()) return "";
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  const out: string[] = [];
+  let inCode = false;
+  let codeLines: string[] = [];
+  let listType: "ul" | "ol" | null = null;
+
+  const closeList = () => {
+    if (listType) {
+      out.push(`</${listType}>`);
+      listType = null;
+    }
+  };
+
+  for (const line of lines) {
+    if (line.trimStart().startsWith("```")) {
+      closeList();
+      if (!inCode) {
+        inCode = true;
+        codeLines = [];
+      } else {
+        out.push(
+          `<pre dir="ltr"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`,
+        );
+        inCode = false;
+      }
+      continue;
+    }
+    if (inCode) {
+      codeLines.push(line);
+      continue;
+    }
+    const trimmed = line.trim();
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+    if (/^---+$/.test(trimmed)) {
+      closeList();
+      out.push("<hr />");
+      continue;
+    }
+    const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (heading) {
+      closeList();
+      const lvl = heading[1].length;
+      const text = formatInlineMarkdown(heading[2]);
+      out.push(lvl <= 2 ? `<h2>${text}</h2>` : `<h3>${text}</h3>`);
+      continue;
+    }
+    if (trimmed.startsWith("> ")) {
+      closeList();
+      out.push(`<blockquote>${formatInlineMarkdown(trimmed.slice(2))}</blockquote>`);
+      continue;
+    }
+    if (/^[-*]\s+/.test(trimmed)) {
+      if (listType !== "ul") {
+        closeList();
+        listType = "ul";
+        out.push("<ul>");
+      }
+      out.push(`<li>${formatInlineMarkdown(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
+      continue;
+    }
+    if (/^\d+\.\s+/.test(trimmed)) {
+      if (listType !== "ol") {
+        closeList();
+        listType = "ol";
+        out.push("<ol>");
+      }
+      out.push(`<li>${formatInlineMarkdown(trimmed.replace(/^\d+\.\s+/, ""))}</li>`);
+      continue;
+    }
+    closeList();
+    out.push(`<p>${formatInlineMarkdown(trimmed)}</p>`);
+  }
+  closeList();
+  return out.join("");
+}
+
+function inlineNodeToMarkdown(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return (node.textContent ?? "").replace(/\u00a0/g, " ");
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return "";
+  const el = node as HTMLElement;
+  const tag = el.tagName.toLowerCase();
+  if (tag === "br") return "\n";
+  if (tag === "img") {
+    const src = el.getAttribute("src") ?? "";
+    const alt = el.getAttribute("alt") ?? "";
+    return src ? `![${alt}](${src})` : "";
+  }
+  const inner = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("");
+  if (tag === "strong" || tag === "b") return inner ? `**${inner}**` : "";
+  if (tag === "em" || tag === "i") return inner ? `*${inner}*` : "";
+  if (tag === "code") return inner ? `\`${inner}\`` : "";
+  if (tag === "a") {
+    const href = el.getAttribute("href") ?? "";
+    return href ? `[${inner || href}](${href})` : inner;
+  }
+  return inner;
+}
+
+function blockNodeToMarkdown(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return (node.textContent ?? "").trim();
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return "";
+  const el = node as HTMLElement;
+  const tag = el.tagName.toLowerCase();
+  if (tag === "hr") return "---";
+  if (tag === "img") {
+    const src = el.getAttribute("src") ?? "";
+    const alt = el.getAttribute("alt") ?? "";
+    return src ? `![${alt}](${src})` : "";
+  }
+  if (tag === "pre") {
+    const code = (el.textContent ?? "").replace(/\n+$/, "");
+    return `\`\`\`ts\n${code}\n\`\`\``;
+  }
+  if (tag === "h1" || tag === "h2") {
+    const text = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("").trim();
+    return text ? `## ${text}` : "";
+  }
+  if (tag === "h3" || tag === "h4") {
+    const text = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("").trim();
+    return text ? `### ${text}` : "";
+  }
+  if (tag === "blockquote") {
+    const text = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("").trim();
+    return text
+      ? text
+          .split("\n")
+          .map((l) => `> ${l}`)
+          .join("\n")
+      : "";
+  }
+  if (tag === "ul") {
+    return Array.from(el.children)
+      .map((li) => `- ${Array.from(li.childNodes).map(inlineNodeToMarkdown).join("").trim()}`)
+      .filter((line) => line !== "-")
+      .join("\n");
+  }
+  if (tag === "ol") {
+    return Array.from(el.children)
+      .map(
+        (li, idx) =>
+          `${idx + 1}. ${Array.from(li.childNodes).map(inlineNodeToMarkdown).join("").trim()}`,
+      )
+      .filter((line) => !/^\d+\.\s*$/.test(line))
+      .join("\n");
+  }
+  return Array.from(el.childNodes).map(inlineNodeToMarkdown).join("").trim();
+}
+
+function serializeEditorToMarkdown(): string {
+  if (!editorEl) return activeBody;
+  return Array.from(editorEl.childNodes)
+    .map(blockNodeToMarkdown)
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+// Sync initial or language-switched markdown into contenteditable element
+$effect(() => {
+  const key = `${hydratedPostId || "new"}:${activeLang}:${studioMode}`;
+  if (editorEl && studioMode === "write" && syncedEditorKey !== key) {
+    syncedEditorKey = key;
+    editorEl.innerHTML = markdownToEditorHtml(activeBody);
+  }
+});
+
+// ── Selection Range & Tiptap-Style Commands ──────────────────────────────────
+
+function captureSelectionRange(): void {
+  if (typeof window === "undefined" || !editorEl) return;
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) {
+    bubbleMenu = { ...bubbleMenu, visible: false };
+    return;
+  }
+  const range = sel.getRangeAt(0);
+  if (!editorEl.contains(range.commonAncestorContainer)) {
+    bubbleMenu = { ...bubbleMenu, visible: false };
+    return;
+  }
+  savedRange = range.cloneRange();
+
+  if (range.collapsed) {
+    bubbleMenu = { ...bubbleMenu, visible: false };
+    return;
+  }
+
+  const rect = range.getBoundingClientRect();
+  if (rect.width > 0 || rect.height > 0) {
+    bubbleMenu = {
+      visible: true,
+      x: rect.left + rect.width / 2,
+      y: Math.max(56, rect.top - 10),
+    };
+  }
+}
+
+function restoreSelection(): boolean {
+  if (!editorEl) return false;
+  editorEl.focus();
+  const sel = window.getSelection();
+  if (!sel) return false;
+  if (savedRange && editorEl.contains(savedRange.commonAncestorContainer)) {
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
+    return true;
+  }
+  return true;
+}
+
+function syncFromEditor(): void {
+  setActiveBody(serializeEditorToMarkdown());
+}
+
+function execRichCommand(command: string, value?: string): void {
+  restoreSelection();
+  document.execCommand(command, false, value);
+  syncFromEditor();
+  captureSelectionRange();
+}
+
+function insertHtmlBlock(html: string): void {
+  restoreSelection();
+  document.execCommand("insertHTML", false, html);
+  syncFromEditor();
+  captureSelectionRange();
+}
+
+function toggleInlineCode(): void {
+  restoreSelection();
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  const text = range.toString();
+  if (text) {
+    insertHtmlBlock(`<code>${escapeHtml(text)}</code>&nbsp;`);
+  }
+}
+
+function insertLink(): void {
+  restoreSelection();
+  const sel = window.getSelection();
+  const selectedText = sel?.toString() || "";
+  const url = window.prompt("URL", "https://");
+  if (!url || !url.trim()) return;
+  const safeUrl = escapeHtml(url.trim());
+  const label = escapeHtml(selectedText || url.trim());
+  insertHtmlBlock(
+    `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}</a>&nbsp;`,
+  );
+}
+
+function handleEditorKeydown(e: KeyboardEvent): void {
+  if (e.key === " " && editorEl) {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return;
+    const range = sel.getRangeAt(0);
+    const node = range.startContainer;
+    if (node.nodeType !== Node.TEXT_NODE) return;
+    const textBefore = (node.textContent ?? "").slice(0, range.startOffset);
+
+    const shortcuts: Array<[string, () => void]> = [
+      ["##", () => execRichCommand("formatBlock", "<h2>")],
+      ["###", () => execRichCommand("formatBlock", "<h3>")],
+      [">", () => execRichCommand("formatBlock", "<blockquote>")],
+      ["-", () => execRichCommand("insertUnorderedList")],
+      ["1.", () => execRichCommand("insertOrderedList")],
+      ["---", () => insertHtmlBlock("<hr /><p><br /></p>")],
+    ];
+
+    const matched = shortcuts.find(([trigger]) => textBefore === trigger);
+    if (matched) {
+      e.preventDefault();
+      const clearRange = document.createRange();
+      clearRange.setStart(node, 0);
+      clearRange.setEnd(node, range.startOffset);
+      sel.removeAllRanges();
+      sel.addRange(clearRange);
+      document.execCommand("delete");
+      matched[1]();
+    }
+  }
+}
+
+// ── R2 Upload Mutations ──────────────────────────────────────────────────────
 
 const uploadCoverMutation = createMutation(() => ({
   mutationFn: (file: File) => uploadMediaToR2(file, "editorial"),
@@ -248,7 +586,7 @@ const uploadInlineImageMutation = createMutation(() => ({
       queryKey: ["dashboard", "media-assets"],
     });
     const alt = activeLang === "ar" ? asset.title_ar : asset.title_en;
-    insertMarkdownSnippet(`\n![${alt}](${asset.url})\n`);
+    insertHtmlBlock(`<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(alt)}" /><p><br /></p>`);
     dashboard.notify(m.editorial_msg_image_inserted(), "success");
   },
   onError: (err: unknown) => {
@@ -291,45 +629,6 @@ function toggleRail(panel: Exclude<RailPanel, null>): void {
   activeRailPanel = activeRailPanel === panel ? null : panel;
 }
 
-const activeBody = $derived(activeLang === "ar" ? bodyAr : bodyEn);
-function setActiveBody(val: string): void {
-  isDirty = true;
-  if (activeLang === "ar") bodyAr = val;
-  else bodyEn = val;
-}
-
-function insertMarkdownSnippet(
-  snippet: string,
-  wrapSelected?: [string, string],
-): void {
-  const el = bodyTextarea;
-  const current = activeBody;
-  if (!el) {
-    setActiveBody(current ? `${current}\n\n${snippet.trim()}` : snippet.trim());
-    return;
-  }
-  const start = el.selectionStart ?? current.length;
-  const end = el.selectionEnd ?? current.length;
-  const selected = current.slice(start, end);
-
-  let nextText: string;
-  let nextCursor: number;
-  if (wrapSelected && selected) {
-    const wrapped = `${wrapSelected[0]}${selected}${wrapSelected[1]}`;
-    nextText = current.slice(0, start) + wrapped + current.slice(end);
-    nextCursor = start + wrapped.length;
-  } else {
-    nextText = current.slice(0, start) + snippet + current.slice(end);
-    nextCursor = start + snippet.length;
-  }
-
-  setActiveBody(nextText);
-  queueMicrotask(() => {
-    el.focus();
-    el.setSelectionRange(nextCursor, nextCursor);
-  });
-}
-
 const outlineHeadings = $derived.by(() =>
   activeBody
     .split("\n")
@@ -347,125 +646,21 @@ const outlineHeadings = $derived.by(() =>
     ),
 );
 
+function scrollToOutlineHeading(text: string): void {
+  if (!editorEl) return;
+  const headings = Array.from(editorEl.querySelectorAll("h1, h2, h3, h4"));
+  const target = headings.find((h) => h.textContent?.trim() === text.trim());
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
 const wordCount = $derived.by(() => {
   const text = activeBody.trim();
   return text ? text.split(/\s+/).length : 0;
 });
 const charCount = $derived(activeBody.length);
 const readingMinutes = $derived(Math.max(1, Math.ceil(wordCount / 200)));
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function formatInlineMarkdown(raw: string): string {
-  let out = escapeHtml(raw);
-  out = out.replace(
-    /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
-    '<img src="$2" alt="$1" class="my-4 w-full rounded-xl object-cover" />',
-  );
-  out = out.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
-    '<a href="$2" class="underline underline-offset-4" target="_blank" rel="noopener noreferrer">$1</a>',
-  );
-  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  out = out.replace(
-    /`([^`]+)`/g,
-    '<code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.875em]">$1</code>',
-  );
-  return out;
-}
-
-function renderMarkdownPreview(md: string): string {
-  const lines = md.replace(/\r\n/g, "\n").split("\n");
-  const out: string[] = [];
-  let inCode = false;
-  let codeLines: string[] = [];
-  let listType: "ul" | "ol" | null = null;
-
-  const closeList = () => {
-    if (listType) {
-      out.push(`</${listType}>`);
-      listType = null;
-    }
-  };
-
-  for (const line of lines) {
-    if (line.trimStart().startsWith("```")) {
-      closeList();
-      if (!inCode) {
-        inCode = true;
-        codeLines = [];
-      } else {
-        out.push(
-          `<pre class="my-4 overflow-x-auto rounded-lg bg-zinc-950 p-4 font-mono text-xs text-zinc-100" dir="ltr"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`,
-        );
-        inCode = false;
-      }
-      continue;
-    }
-    if (inCode) {
-      codeLines.push(line);
-      continue;
-    }
-    const trimmed = line.trim();
-    if (!trimmed) {
-      closeList();
-      continue;
-    }
-    if (/^---+$/.test(trimmed)) {
-      closeList();
-      out.push('<hr class="my-6 border-border" />');
-      continue;
-    }
-    const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
-    if (heading) {
-      closeList();
-      const lvl = heading[1].length;
-      const text = formatInlineMarkdown(heading[2]);
-      out.push(
-        lvl <= 2
-          ? `<h2 class="pt-4 text-2xl font-semibold tracking-tight">${text}</h2>`
-          : `<h3 class="pt-2 text-lg font-semibold tracking-tight">${text}</h3>`,
-      );
-      continue;
-    }
-    if (trimmed.startsWith("> ")) {
-      closeList();
-      out.push(
-        `<blockquote class="my-4 border-s-2 border-primary ps-4 italic opacity-85">${formatInlineMarkdown(trimmed.slice(2))}</blockquote>`,
-      );
-      continue;
-    }
-    if (/^[-*]\s+/.test(trimmed)) {
-      if (listType !== "ul") {
-        closeList();
-        listType = "ul";
-        out.push('<ul class="my-3 list-disc space-y-1.5 ps-6">');
-      }
-      out.push(`<li>${formatInlineMarkdown(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
-      continue;
-    }
-    if (/^\d+\.\s+/.test(trimmed)) {
-      if (listType !== "ol") {
-        closeList();
-        listType = "ol";
-        out.push('<ol class="my-3 list-decimal space-y-1.5 ps-6">');
-      }
-      out.push(`<li>${formatInlineMarkdown(trimmed.replace(/^\d+\.\s+/, ""))}</li>`);
-      continue;
-    }
-    closeList();
-    out.push(`<p class="my-3 leading-7">${formatInlineMarkdown(trimmed)}</p>`);
-  }
-  closeList();
-  return out.join("\n");
-}
 
 const postTypeOptions = $derived([
   { value: "article", label: m.editorial_type_article() },
@@ -483,9 +678,10 @@ const statusOptions = $derived([
   { value: "archived", label: m.editorial_status_archived() },
 ]);
 
-const selectedCategoryLabel = $derived(
-  categories.find((c) => c.id === categoryId)?.name_en ?? "",
-);
+const selectedCategoryLabel = $derived.by(() => {
+  const cat = categories.find((c) => c.id === categoryId);
+  return cat ? l(cat.name_ar, cat.name_en) : "";
+});
 const selectedAuthorLabel = $derived.by(() => {
   const emp = employees.find((e) => e.id === authorEmployeeId);
   return emp
@@ -500,6 +696,9 @@ const selectedReviewerLabel = $derived.by(() => {
 });
 
 async function savePost(nextStatus?: string): Promise<void> {
+  if (studioMode === "write" && editorEl) {
+    setActiveBody(serializeEditorToMarkdown());
+  }
   const effectiveTitleEn = titleEn.trim() || titleAr.trim();
   if (!effectiveTitleEn) {
     dashboard.notify(m.editorial_err_title(), "error");
@@ -607,14 +806,20 @@ async function savePost(nextStatus?: string): Promise<void> {
           <Button
             variant={activeLang === "ar" ? "secondary" : "ghost"}
             size="xs"
-            onclick={() => (activeLang = "ar")}
+            onclick={() => {
+              if (studioMode === "write" && editorEl) setActiveBody(serializeEditorToMarkdown());
+              activeLang = "ar";
+            }}
           >
             {m.editorial_lang_ar()}
           </Button>
           <Button
             variant={activeLang === "en" ? "secondary" : "ghost"}
             size="xs"
-            onclick={() => (activeLang = "en")}
+            onclick={() => {
+              if (studioMode === "write" && editorEl) setActiveBody(serializeEditorToMarkdown());
+              activeLang = "en";
+            }}
           >
             {m.editorial_lang_en()}
           </Button>
@@ -624,20 +829,26 @@ async function savePost(nextStatus?: string): Promise<void> {
 
         {#if studioMode === "write"}
           {#each [
-            { label: m.editorial_elem_h2(), icon: Heading2, fn: () => insertMarkdownSnippet("\n## ") },
-            { label: m.editorial_elem_h3(), icon: Heading3, fn: () => insertMarkdownSnippet("\n### ") },
-            { label: "B", icon: Bold, fn: () => insertMarkdownSnippet("**text**", ["**", "**"]) },
-            { label: "I", icon: Italic, fn: () => insertMarkdownSnippet("*text*", ["*", "*"]) },
-            { label: m.editorial_elem_quote(), icon: Quote, fn: () => insertMarkdownSnippet("\n> ") },
-            { label: m.editorial_elem_list(), icon: List, fn: () => insertMarkdownSnippet("\n- ") },
-            { label: m.editorial_elem_olist(), icon: ListOrdered, fn: () => insertMarkdownSnippet("\n1. ") },
-            { label: m.editorial_elem_code(), icon: Code, fn: () => insertMarkdownSnippet("\n```ts\n\n```\n") },
-            { label: m.editorial_elem_link(), icon: Link2, fn: () => insertMarkdownSnippet("[title](https://)") },
+            { label: m.editorial_elem_h2(), icon: Heading2, fn: () => execRichCommand("formatBlock", "<h2>") },
+            { label: m.editorial_elem_h3(), icon: Heading3, fn: () => execRichCommand("formatBlock", "<h3>") },
+            { label: "B", icon: Bold, fn: () => execRichCommand("bold") },
+            { label: "I", icon: Italic, fn: () => execRichCommand("italic") },
+            { label: m.editorial_elem_quote(), icon: Quote, fn: () => execRichCommand("formatBlock", "<blockquote>") },
+            { label: m.editorial_elem_list(), icon: List, fn: () => execRichCommand("insertUnorderedList") },
+            { label: m.editorial_elem_olist(), icon: ListOrdered, fn: () => execRichCommand("insertOrderedList") },
+            { label: m.editorial_elem_code(), icon: Code, fn: toggleInlineCode },
+            { label: m.editorial_elem_link(), icon: Link2, fn: insertLink },
           ] as tool (tool.label)}
             {@const ToolIcon = tool.icon}
             <Tooltip>
               <TooltipTrigger>
-                <Button variant="ghost" size="icon-xs" onclick={tool.fn} aria-label={tool.label}>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onmousedown={(e: MouseEvent) => e.preventDefault()}
+                  onclick={tool.fn}
+                  aria-label={tool.label}
+                >
                   <ToolIcon size={14} />
                 </Button>
               </TooltipTrigger>
@@ -676,7 +887,11 @@ async function savePost(nextStatus?: string): Promise<void> {
             variant={studioMode === "preview" ? "secondary" : "ghost"}
             size="xs"
             class="gap-1"
-            onclick={() => (studioMode = "preview")}
+            onclick={() => {
+              if (editorEl) setActiveBody(serializeEditorToMarkdown());
+              bubbleMenu = { ...bubbleMenu, visible: false };
+              studioMode = "preview";
+            }}
           >
             <Eye size={12} />
             {m.editorial_mode_preview()}
@@ -715,6 +930,40 @@ async function savePost(nextStatus?: string): Promise<void> {
         </Button>
       </div>
     </header>
+
+    <!-- Floating Tiptap-Style Selection Bubble Menu -->
+    {#if bubbleMenu.visible && studioMode === "write"}
+      <div
+        class="bubble-menu"
+        style="left: {bubbleMenu.x}px; top: {bubbleMenu.y}px;"
+        role="toolbar"
+        tabindex="-1"
+        onmousedown={(e: MouseEvent) => e.preventDefault()}
+      >
+        <Button variant="ghost" size="icon-xs" onclick={() => execRichCommand("bold")} aria-label="Bold">
+          <Bold size={13} />
+        </Button>
+        <Button variant="ghost" size="icon-xs" onclick={() => execRichCommand("italic")} aria-label="Italic">
+          <Italic size={13} />
+        </Button>
+        <Button variant="ghost" size="icon-xs" onclick={toggleInlineCode} aria-label="Code">
+          <Code size={13} />
+        </Button>
+        <div class="mx-0.5 h-3.5 w-px bg-border"></div>
+        <Button variant="ghost" size="icon-xs" onclick={() => execRichCommand("formatBlock", "<h2>")} aria-label="H2">
+          <Heading2 size={13} />
+        </Button>
+        <Button variant="ghost" size="icon-xs" onclick={() => execRichCommand("formatBlock", "<h3>")} aria-label="H3">
+          <Heading3 size={13} />
+        </Button>
+        <Button variant="ghost" size="icon-xs" onclick={() => execRichCommand("formatBlock", "<blockquote>")} aria-label="Quote">
+          <Quote size={13} />
+        </Button>
+        <Button variant="ghost" size="icon-xs" onclick={insertLink} aria-label="Link">
+          <Link2 size={13} />
+        </Button>
+      </div>
+    {/if}
 
     <!-- Studio Main Body -->
     <div class="editor-main">
@@ -764,17 +1013,22 @@ async function savePost(nextStatus?: string): Promise<void> {
             {#if activeRailPanel === "blocks"}
               <div class="grid grid-cols-2 gap-2">
                 {#each [
-                  { label: m.editorial_elem_h2(), icon: Heading2, snippet: "\n## " },
-                  { label: m.editorial_elem_h3(), icon: Heading3, snippet: "\n### " },
-                  { label: m.editorial_elem_quote(), icon: Quote, snippet: "\n> " },
-                  { label: m.editorial_elem_list(), icon: List, snippet: "\n- " },
-                  { label: m.editorial_elem_olist(), icon: ListOrdered, snippet: "\n1. " },
-                  { label: m.editorial_elem_code(), icon: Code, snippet: "\n```ts\n\n```\n" },
-                  { label: m.editorial_elem_link(), icon: Link2, snippet: "[title](https://)" },
-                  { label: m.editorial_elem_divider(), icon: Minus, snippet: "\n---\n" },
+                  { label: m.editorial_elem_h2(), icon: Heading2, fn: () => execRichCommand("formatBlock", "<h2>") },
+                  { label: m.editorial_elem_h3(), icon: Heading3, fn: () => execRichCommand("formatBlock", "<h3>") },
+                  { label: m.editorial_elem_quote(), icon: Quote, fn: () => execRichCommand("formatBlock", "<blockquote>") },
+                  { label: m.editorial_elem_list(), icon: List, fn: () => execRichCommand("insertUnorderedList") },
+                  { label: m.editorial_elem_olist(), icon: ListOrdered, fn: () => execRichCommand("insertOrderedList") },
+                  { label: m.editorial_elem_code(), icon: Code, fn: () => insertHtmlBlock('<pre dir="ltr"><code>// code</code></pre><p><br /></p>') },
+                  { label: m.editorial_elem_link(), icon: Link2, fn: insertLink },
+                  { label: m.editorial_elem_divider(), icon: Minus, fn: () => insertHtmlBlock("<hr /><p><br /></p>") },
                 ] as el (el.label)}
                   {@const ElIcon = el.icon}
-                  <button type="button" class="element-tile" onclick={() => insertMarkdownSnippet(el.snippet)}>
+                  <button
+                    type="button"
+                    class="element-tile"
+                    onmousedown={(e: MouseEvent) => e.preventDefault()}
+                    onclick={el.fn}
+                  >
                     <ElIcon size={16} />
                     <span>{el.label}</span>
                   </button>
@@ -788,12 +1042,14 @@ async function savePost(nextStatus?: string): Promise<void> {
               {:else}
                 <div class="space-y-1 text-xs">
                   {#each outlineHeadings as h (h.key)}
-                    <div
-                      class="truncate rounded px-2 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    <button
+                      type="button"
+                      onclick={() => scrollToOutlineHeading(h.text)}
+                      class="block w-full truncate rounded px-2 py-1.5 text-start text-muted-foreground hover:bg-muted hover:text-foreground"
                       style="padding-inline-start: {h.level * 10}px"
                     >
                       {h.text}
-                    </div>
+                    </button>
                   {/each}
                 </div>
               {/if}
@@ -812,13 +1068,14 @@ async function savePost(nextStatus?: string): Promise<void> {
               <div class="space-y-2">
                 {#each assets as asset (asset.id)}
                   <div class="rounded-lg border border-border/70 bg-background p-2 text-xs">
-                    <div class="truncate font-medium">{asset.title_en}</div>
+                    <div class="truncate font-medium">{l(asset.title_ar, asset.title_en)}</div>
                     <div class="mt-1.5 flex items-center gap-1.5">
                       <Button
                         variant="outline"
                         size="xs"
                         class="flex-1"
-                        onclick={() => insertMarkdownSnippet(`\n![${asset.title_en}](${asset.url})\n`)}
+                        onmousedown={(e: MouseEvent) => e.preventDefault()}
+                        onclick={() => insertHtmlBlock(`<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(asset.title_en)}" /><p><br /></p>`)}
                       >
                         {m.editorial_insert_image()}
                       </Button>
@@ -884,18 +1141,18 @@ async function savePost(nextStatus?: string): Promise<void> {
 
       <!-- Center Editorial Paper Canvas -->
       <main class="canvas-area">
-        <div class="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
+        <div class="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
           <div
-            class="mx-auto w-full max-w-[780px] rounded-xl border border-border/70 bg-card p-6 shadow-sm sm:p-12"
+            class="mx-auto w-full max-w-[800px] rounded-xl bg-card px-6 py-8 shadow-sm sm:px-12 sm:py-10"
             dir={activeLang === "ar" ? "rtl" : "ltr"}
           >
             <!-- Cover Image Banner -->
-            <div class="mb-8">
+            <div class="mb-6">
               {#if ogImageUrl}
-                <div class="group relative overflow-hidden rounded-xl border border-border/60">
+                <div class="group relative overflow-hidden rounded-lg">
                   <img src={ogImageUrl} alt={titleEn || titleAr || m.editorial_untitled()} class="max-h-72 w-full object-cover" />
-                  <div class="absolute inset-x-0 bottom-0 flex items-center justify-end gap-2 bg-gradient-to-t from-black/70 to-transparent p-3 opacity-0 transition group-hover:opacity-100">
-                    <label class="cursor-pointer rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-black hover:bg-white">
+                  <div class="absolute inset-x-0 bottom-0 flex items-center justify-end gap-2 bg-background/80 p-3 opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
+                    <label class="cursor-pointer rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background transition hover:opacity-90">
                       {m.editorial_replace_cover()}
                       <input
                         type="file"
@@ -918,8 +1175,8 @@ async function savePost(nextStatus?: string): Promise<void> {
                   </div>
                 </div>
               {:else if studioMode === "write"}
-                <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/25 py-5 text-xs text-muted-foreground transition hover:bg-muted/50">
-                  <Upload size={14} />
+                <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-muted/50 px-3.5 py-2 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                  <Upload size={13} />
                   {uploadCoverMutation.isPending ? m.editorial_uploading_r2() : m.editorial_upload_cover_r2()}
                   <input
                     type="file"
@@ -939,21 +1196,21 @@ async function savePost(nextStatus?: string): Promise<void> {
                   bind:value={titleAr}
                   oninput={() => (isDirty = true)}
                   placeholder={m.editorial_title_placeholder()}
-                  class="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/45 sm:text-4xl"
+                  class="paper-field w-full border-0 bg-transparent text-3xl font-semibold tracking-tight placeholder:text-muted-foreground/45 sm:text-4xl"
                 />
                 <input
                   type="text"
                   bind:value={subtitleAr}
                   oninput={() => (isDirty = true)}
                   placeholder={m.editorial_subtitle_placeholder()}
-                  class="mt-3 w-full bg-transparent text-lg text-muted-foreground outline-none placeholder:text-muted-foreground/40"
+                  class="paper-field mt-3 w-full border-0 bg-transparent text-lg text-muted-foreground placeholder:text-muted-foreground/40"
                 />
                 <textarea
                   rows={2}
                   bind:value={excerptAr}
                   oninput={() => (isDirty = true)}
                   placeholder={m.editorial_excerpt_placeholder()}
-                  class="mt-4 w-full resize-none border-b border-border/60 bg-transparent pb-4 text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/40"
+                  class="paper-field mt-3 w-full resize-none border-0 bg-transparent pb-2 text-sm text-muted-foreground placeholder:text-muted-foreground/40"
                 ></textarea>
               {:else}
                 <input
@@ -961,32 +1218,46 @@ async function savePost(nextStatus?: string): Promise<void> {
                   bind:value={titleEn}
                   oninput={() => (isDirty = true)}
                   placeholder={m.editorial_title_placeholder()}
-                  class="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/45 sm:text-4xl"
+                  class="paper-field w-full border-0 bg-transparent text-3xl font-semibold tracking-tight placeholder:text-muted-foreground/45 sm:text-4xl"
                 />
                 <input
                   type="text"
                   bind:value={subtitleEn}
                   oninput={() => (isDirty = true)}
                   placeholder={m.editorial_subtitle_placeholder()}
-                  class="mt-3 w-full bg-transparent text-lg text-muted-foreground outline-none placeholder:text-muted-foreground/40"
+                  class="paper-field mt-3 w-full border-0 bg-transparent text-lg text-muted-foreground placeholder:text-muted-foreground/40"
                 />
                 <textarea
                   rows={2}
                   bind:value={excerptEn}
                   oninput={() => (isDirty = true)}
                   placeholder={m.editorial_excerpt_placeholder()}
-                  class="mt-4 w-full resize-none border-b border-border/60 bg-transparent pb-4 text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/40"
+                  class="paper-field mt-3 w-full resize-none border-0 bg-transparent pb-2 text-sm text-muted-foreground placeholder:text-muted-foreground/40"
                 ></textarea>
               {/if}
 
-              <textarea
-                bind:this={bodyTextarea}
-                value={activeBody}
-                oninput={(e) => setActiveBody(e.currentTarget.value)}
-                rows={24}
-                placeholder={m.editorial_body_placeholder()}
-                class="mt-6 min-h-[480px] w-full resize-y bg-transparent text-base leading-8 outline-none placeholder:text-muted-foreground/40"
-              ></textarea>
+              <!-- Tiptap-Style WYSIWYG ContentEditable Prose Canvas -->
+              <div
+                bind:this={editorEl}
+                contenteditable="true"
+                role="textbox"
+                aria-multiline="true"
+                tabindex="0"
+                data-placeholder={m.editorial_body_placeholder()}
+                class="prose-editor mt-4 min-h-[260px] w-full outline-none focus:outline-none"
+                oninput={() => {
+                  syncFromEditor();
+                  captureSelectionRange();
+                }}
+                onkeyup={captureSelectionRange}
+                onmouseup={captureSelectionRange}
+                onkeydown={handleEditorKeydown}
+                onblur={() => {
+                  setTimeout(() => {
+                    bubbleMenu = { ...bubbleMenu, visible: false };
+                  }, 150);
+                }}
+              ></div>
             {:else}
               <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
                 {(activeLang === "ar" ? titleAr || titleEn : titleEn || titleAr) || m.editorial_untitled()}
@@ -996,8 +1267,8 @@ async function savePost(nextStatus?: string): Promise<void> {
                   {activeLang === "ar" ? subtitleAr : subtitleEn}
                 </p>
               {/if}
-              <div class="mt-8 border-t border-border/60 pt-6 text-base">
-                {@html renderMarkdownPreview(activeBody)}
+              <div class="prose-editor mt-8 border-t border-border/60 pt-6">
+                {@html markdownToEditorHtml(activeBody)}
               </div>
             {/if}
           </div>
@@ -1058,7 +1329,7 @@ async function savePost(nextStatus?: string): Promise<void> {
                   </SelectTrigger>
                   <SelectContent>
                     {#each categories as cat (cat.id)}
-                      <SelectItem value={cat.id}>{cat.name_en}</SelectItem>
+                      <SelectItem value={cat.id}>{l(cat.name_ar, cat.name_en)}</SelectItem>
                     {/each}
                   </SelectContent>
                 </Select>
@@ -1134,7 +1405,7 @@ async function savePost(nextStatus?: string): Promise<void> {
                     class="rounded-full text-[11px]"
                     onclick={() => toggleTag(tag.id)}
                   >
-                    #{tag.name_en}
+                    #{l(tag.name_ar, tag.name_en)}
                   </Button>
                 {/each}
               </div>
@@ -1164,7 +1435,7 @@ async function savePost(nextStatus?: string): Promise<void> {
         <span>{readingMinutes} {m.editorial_min_read()}</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class={isDirty ? "text-amber-500" : "text-emerald-500"}>
+        <span class={isDirty ? "text-foreground" : "text-muted-foreground"}>
           {isDirty ? m.editorial_unsaved() : m.editorial_saved()}
         </span>
       </div>
@@ -1183,6 +1454,20 @@ async function savePost(nextStatus?: string): Promise<void> {
     background: var(--color-card);
     border-bottom: 1px solid var(--color-border);
     flex-shrink: 0;
+  }
+
+  .bubble-menu {
+    position: fixed;
+    z-index: var(--z-index-popover);
+    transform: translate(-50%, -100%);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-popover);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
   }
 
   .editor-main {
@@ -1268,7 +1553,7 @@ async function savePost(nextStatus?: string): Promise<void> {
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    background: var(--color-muted);
+    background: var(--color-background);
     overflow: hidden;
   }
 
@@ -1293,6 +1578,115 @@ async function savePost(nextStatus?: string): Promise<void> {
     font-size: 11px;
     color: var(--color-muted-foreground);
     flex-shrink: 0;
+  }
+
+  /* Tiptap-Grade Prose Styling */
+  .paper-field:focus,
+  .paper-field:focus-visible,
+  .prose-editor:focus,
+  .prose-editor:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .prose-editor {
+    font-size: 1.05rem;
+    line-height: 1.85;
+    color: var(--color-foreground);
+  }
+
+  .prose-editor:empty::before {
+    content: attr(data-placeholder);
+    color: var(--color-muted-foreground);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .prose-editor :global(h2) {
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 1.6rem 0 0.65rem;
+    line-height: 1.3;
+  }
+
+  .prose-editor :global(h3) {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 1.25rem 0 0.5rem;
+    line-height: 1.4;
+  }
+
+  .prose-editor :global(p) {
+    margin: 0.75rem 0;
+  }
+
+  .prose-editor :global(blockquote) {
+    margin: 1.1rem 0;
+    padding-inline-start: 1rem;
+    border-inline-start: 3px solid var(--color-primary);
+    opacity: 0.85;
+    font-style: italic;
+  }
+
+  .prose-editor :global(ul),
+  .prose-editor :global(ol) {
+    margin: 0.75rem 0;
+    padding-inline-start: 1.5rem;
+  }
+
+  .prose-editor :global(ul) {
+    list-style-type: disc;
+  }
+
+  .prose-editor :global(ol) {
+    list-style-type: decimal;
+  }
+
+  .prose-editor :global(code) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.875em;
+    background: var(--color-muted);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+  }
+
+  .prose-editor :global(pre) {
+    margin: 1.1rem 0;
+    padding: 1rem;
+    border-radius: 8px;
+    background: var(--color-muted);
+    border: 1px solid var(--color-border);
+    color: var(--color-foreground);
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .prose-editor :global(pre code) {
+    background: transparent;
+    padding: 0;
+  }
+
+  .prose-editor :global(img) {
+    margin: 1.25rem 0;
+    width: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+  }
+
+  .prose-editor :global(hr) {
+    margin: 1.75rem 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .prose-editor :global(a) {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   @media (max-width: 1024px) {

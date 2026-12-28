@@ -99,41 +99,8 @@ function getPageCount(template: any): number {
 </script>
 
 {#if loading}
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">
-    {#each Array(6) as _}
-      <Card class="flex flex-col h-full bg-card/40 border-border/40 rounded-2xl min-w-0">
-        <CardHeader class="p-3.5 pb-1.5">
-          <div class="flex items-start justify-between gap-2.5">
-            <Skeleton class="h-5 w-1/2 rounded" />
-            <Skeleton class="h-5 w-16 rounded" />
-          </div>
-        </CardHeader>
-        
-        <CardContent class="flex-grow px-4 pb-4 flex flex-col gap-3">
-          <Skeleton class="h-4 w-full rounded mt-1" />
-          <Skeleton class="h-4 w-3/4 rounded" />
-          
-          <div class="mt-auto pt-1 flex items-center gap-1.5">
-            <Skeleton class="h-5 w-14 rounded" />
-            <Skeleton class="h-5 w-20 rounded" />
-            <Skeleton class="h-5 w-10 rounded" />
-            <Skeleton class="h-3 w-6 rounded ms-auto" />
-          </div>
-        </CardContent>
-
-        <CardFooter
-          class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
-          onclick={(e: MouseEvent) => e.stopPropagation()}
-        >
-          <Skeleton class="h-7 w-7 rounded-md shrink-0" />
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-            <Skeleton class="h-7 w-7 rounded-md shrink-0" />
-            <Skeleton class="h-7 w-24 rounded-md shrink-0" />
-            <Skeleton class="h-7 w-7 rounded-md shrink-0" />
-          </div>
-        </CardFooter>
-      </Card>
-    {/each}
+  <div class="py-16 text-center text-sm text-muted-foreground">
+    {m.settings_template_marketplace_loading()}
   </div>
 {:else if templates.length === 0}
   <div class="flex flex-col items-center justify-center py-20 px-4 bg-card/20 border border-border/40 border-dashed rounded-[2rem] gap-5 mx-auto w-full max-w-3xl my-8">
