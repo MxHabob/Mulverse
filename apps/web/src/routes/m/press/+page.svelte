@@ -29,7 +29,9 @@ function copyHex(hex: string): void {
   if (typeof navigator !== "undefined" && navigator.clipboard) {
     void navigator.clipboard.writeText(hex);
     copiedHex = hex;
-    setTimeout(() => (copiedHex = ""), 1500);
+    setTimeout(() => {
+      copiedHex = "";
+    }, 1500);
   }
 }
 </script>
@@ -42,9 +44,12 @@ function copyHex(hex: string): void {
   path="/m/press"
 />
 
-<div class="mx-auto max-w-5xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>
-  <header class="border-b border-current/15 pb-10">
-    <a href="/m" class="font-mono text-xs uppercase tracking-wider opacity-60 hover:opacity-100">
+<div class="mx-auto min-h-[100svh] max-w-5xl px-4 py-24 sm:px-6 sm:py-28 md:py-32" dir={isAr ? "rtl" : "ltr"}>
+  <header class="border-b border-current/15 pb-8 sm:pb-10">
+    <a
+      href="/m"
+      class="inline-flex items-center gap-1.5 rounded-full border border-current/15 px-3.5 py-1.5 text-xs font-medium transition hover:border-current/40 hover:bg-current/[0.04]"
+    >
       {isAr ? "→ العودة إلى المركز الإعلامي" : "← Media Center"}
     </a>
     <h1 class="mt-4 text-4xl font-semibold tracking-tight md:text-6xl">
@@ -58,36 +63,38 @@ function copyHex(hex: string): void {
   </header>
 
   <!-- Official Press Assets -->
-  <section class="py-12 border-b border-current/15">
-    <h2 class="text-2xl font-semibold tracking-tight">
-      {isAr ? "الشعارات والمواد الرسمية" : "Official Brand Assets"}
-    </h2>
-    <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {#each assets as asset (asset.id)}
-        <div class="flex flex-col justify-between rounded-xl border border-current/15 p-5">
-          <div>
-            <div class="flex h-36 items-center justify-center overflow-hidden rounded-lg border border-current/10 bg-current/[0.03] p-4">
-              {#if asset.kind === "video"}
-                <span class="font-mono text-xs opacity-60">VIDEO ASSET</span>
-              {:else}
-                <img src={asset.url} alt={isAr ? asset.alt_ar || asset.title_ar : asset.alt_en || asset.title_en} class="max-h-28 w-auto object-contain" />
+  {#if assets.length > 0}
+    <section class="py-12 border-b border-current/15">
+      <h2 class="text-2xl font-semibold tracking-tight">
+        {isAr ? "الشعارات والمواد الرسمية" : "Official Brand Assets"}
+      </h2>
+      <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {#each assets as asset (asset.id)}
+          <div class="flex flex-col justify-between rounded-xl border border-current/15 p-5">
+            <div>
+              <div class="flex h-36 items-center justify-center overflow-hidden rounded-lg border border-current/10 bg-current/[0.03] p-4">
+                {#if asset.kind === "video"}
+                  <span class="font-mono text-xs opacity-60">VIDEO ASSET</span>
+                {:else}
+                  <img src={asset.url} alt={isAr ? asset.alt_ar || asset.title_ar : asset.alt_en || asset.title_en} class="max-h-28 w-auto object-contain" />
+                {/if}
+              </div>
+              <h3 class="mt-4 font-semibold text-sm">{isAr ? asset.title_ar : asset.title_en}</h3>
+              {#if asset.caption_en || asset.caption_ar}
+                <p class="mt-1 text-xs opacity-70">{isAr ? asset.caption_ar || asset.caption_en : asset.caption_en}</p>
               {/if}
             </div>
-            <h3 class="mt-4 font-semibold text-sm">{isAr ? asset.title_ar : asset.title_en}</h3>
-            {#if asset.caption_en || asset.caption_ar}
-              <p class="mt-1 text-xs opacity-70">{isAr ? asset.caption_ar || asset.caption_en : asset.caption_en}</p>
-            {/if}
+            <div class="mt-4 flex items-center justify-between border-t border-current/10 pt-3 font-mono text-xs">
+              <span class="opacity-60">{asset.mime_type}</span>
+              <a href={asset.url} download class="underline underline-offset-4">
+                {isAr ? "تحميل" : "Download"}
+              </a>
+            </div>
           </div>
-          <div class="mt-4 flex items-center justify-between border-t border-current/10 pt-3 font-mono text-xs">
-            <span class="opacity-60">{asset.mime_type}</span>
-            <a href={asset.url} download class="underline underline-offset-4">
-              {isAr ? "تحميل" : "Download"}
-            </a>
-          </div>
-        </div>
-      {/each}
-    </div>
-  </section>
+        {/each}
+      </div>
+    </section>
+  {/if}
 
   <!-- Brand Color Tokens -->
   <section class="py-12 border-b border-current/15">

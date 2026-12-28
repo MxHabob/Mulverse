@@ -1,13 +1,18 @@
 <script lang="ts">
 import { page } from "$app/state";
 import { onMount } from "svelte";
-import type { EditorialPost, MediaCategory, MediaTag } from "@mulverse/sdk";
+import type {
+  EditorialPost,
+  EditorialPostSummary,
+  MediaCategory,
+  MediaTag,
+} from "@mulverse/sdk";
 import SeoHead from "#lib/components/seo-head.svelte";
 import BlockRenderer from "#lib/components/media/block-renderer.svelte";
 import {
   getPublicCategories,
   getPublicPostBySlug,
-  getPublicPosts,
+  getPublicPostsPaginated,
   getPublicTags,
 } from "#lib/api/platform.js";
 import { siteConfig } from "#lib/app/config/site.js";
@@ -20,21 +25,21 @@ let loading = $state(true);
 let post = $state<EditorialPost | null>(null);
 let categories = $state<MediaCategory[]>([]);
 let tags = $state<MediaTag[]>([]);
-let related = $state<EditorialPost[]>([]);
+let related = $state<EditorialPostSummary[]>([]);
 let copied = $state(false);
 
 async function loadSlug(slug: string): Promise<void> {
   loading = true;
-  const [found, cats, tagList, allPosts] = await Promise.all([
+  const [found, cats, tagList, recent] = await Promise.all([
     getPublicPostBySlug(slug),
     getPublicCategories(),
     getPublicTags(),
-    getPublicPosts(),
+    getPublicPostsPaginated({ page: 1, per_page: 4 }),
   ]);
   post = found;
   categories = cats;
   tags = tagList;
-  related = allPosts.filter((p) => p.slug !== slug).slice(0, 3);
+  related = recent.items.filter((p) => p.slug !== slug).slice(0, 3);
   loading = false;
 }
 
@@ -77,7 +82,9 @@ function copyLink(): void {
   if (typeof navigator !== "undefined" && navigator.clipboard) {
     void navigator.clipboard.writeText(window.location.href);
     copied = true;
-    setTimeout(() => (copied = false), 2000);
+    setTimeout(() => {
+      copied = false;
+    }, 2000);
   }
 }
 </script>
@@ -92,63 +99,69 @@ function copyLink(): void {
   section={category ? category.name_en : null}
 />
 
-<article class="mx-auto max-w-3xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>
-  <a href="/m" class="font-mono text-xs uppercase tracking-wider opacity-60 hover:opacity-100">
-    {isAr ? "→ العودة إلى المركز الإعلامي" : "← Back to Media Center"}
-  </a>
-
+<article class="mx-auto min-h-[100svh] max-w-5xl px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32" dir={isAr ? "rtl" : "ltr"}>
   {#if loading}
-    <div class="py-16 text-sm opacity-60">{isAr ? "جاري التحميل..." : "Loading article..."}</div>
+    <div class="grid grid-cols-1 gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div class="space-y-4">
+        <div class="h-3 w-24 animate-pulse rounded bg-current/10"></div>
+        <div class="h-3 w-32 animate-pulse rounded bg-current/10"></div>
+        <div class="h-3 w-20 animate-pulse rounded bg-current/10"></div>
+      </div>
+      <div class="space-y-5">
+        <div class="h-10 w-3/4 animate-pulse rounded bg-current/10"></div>
+        <div class="h-4 w-full animate-pulse rounded bg-current/10"></div>
+        <div class="h-4 w-5/6 animate-pulse rounded bg-current/10"></div>
+        <div class="h-4 w-2/3 animate-pulse rounded bg-current/10"></div>
+      </div>
+    </div>
   {:else if !post}
     <div class="py-16 space-y-4">
-      <h1 class="text-3xl font-semibold">{isAr ? "المقال غير موجود" : "Article not found"}</h1>
-      <a href="/m" class="inline-block underline underline-offset-4">
-        {isAr ? "تصفح المركز الإعلامي" : "Browse Media Center"}
+      <h1 class="text-3xl font-medium">{isAr ? "المقال غير موجود" : "Article not found"}</h1>
+      <a href="/m" class="inline-block text-sm underline underline-offset-4">
+        {isAr ? "العودة إلى المركز الإعلامي" : "Back to Media Center"}
       </a>
     </div>
   {:else}
-    <header class="mt-6 border-b border-current/15 pb-8">
-      <div class="flex flex-wrap items-center gap-3 font-mono text-xs uppercase opacity-65">
-        {#if category}
-          <span>{isAr ? category.name_ar : category.name_en}</span>
-          <span>·</span>
-        {/if}
-        {#if post.published_at || post.created_at}
-          <span>
-            {new Date(post.published_at || post.created_at).toLocaleDateString(
-              isAr ? "ar-SA" : "en-US",
-              { year: "numeric", month: "long", day: "numeric" },
-            )}
-          </span>
-          <span>·</span>
-        {/if}
-        <span>{post.reading_time_minutes} {isAr ? "دقائق قراءة" : "min read"}</span>
-      </div>
-
-      <h1 class="mt-4 text-3xl font-semibold tracking-tight md:text-5xl">
-        {isAr ? post.title_ar : post.title_en}
-      </h1>
-
-      {#if post.subtitle_en || post.subtitle_ar}
-        <p class="mt-4 text-lg leading-relaxed opacity-75">
-          {isAr ? post.subtitle_ar || post.subtitle_en : post.subtitle_en}
-        </p>
-      {/if}
-
-      <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap gap-1.5">
-          {#each postTags as tag (tag.id)}
-            <span class="rounded-md border border-current/15 px-2.5 py-0.5 font-mono text-[11px] opacity-75">
-              #{isAr ? tag.name_ar : tag.name_en}
-            </span>
-          {/each}
+    <div class="grid grid-cols-1 gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <!-- Sticky Side Metadata & Share Rail -->
+      <aside class="flex flex-col gap-4 border-b border-current/10 pb-6 lg:sticky lg:top-[calc(var(--nav-height)+2rem)] lg:self-start lg:border-b-0 lg:pb-0">
+        <div>
+          <a
+            href="/m"
+            class="inline-flex items-center gap-1.5 rounded-full border border-current/15 px-3.5 py-1.5 text-xs font-medium transition hover:border-current/40 hover:bg-current/[0.04]"
+          >
+            {isAr ? "→ المركز الإعلامي" : "← Media Center"}
+          </a>
         </div>
 
-        <div class="flex items-center gap-2 font-mono text-xs">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs opacity-65 lg:flex-col lg:items-start lg:gap-2 lg:border-t lg:border-current/10 lg:pt-5">
+          {#if category}
+            <div class="font-medium opacity-100">{isAr ? category.name_ar : category.name_en}</div>
+          {/if}
+          {#if post.published_at || post.created_at}
+            <div>
+              {new Date(post.published_at || post.created_at).toLocaleDateString(
+                isAr ? "ar-SA" : "en-US",
+                { year: "numeric", month: "long", day: "numeric" },
+              )}
+            </div>
+          {/if}
+          <div>{post.reading_time_minutes} {isAr ? "دقائق قراءة" : "min read"}</div>
+        </div>
+
+        {#if postTags.length > 0}
+          <div class="mt-5 flex flex-wrap gap-1.5 border-t border-current/10 pt-4">
+            {#each postTags as tag (tag.id)}
+              <span class="text-[11px] opacity-60">#{isAr ? tag.name_ar : tag.name_en}</span>
+            {/each}
+          </div>
+        {/if}
+
+        <div class="flex flex-wrap items-center gap-2 text-xs lg:border-t lg:border-current/10 lg:pt-4">
           <button
             type="button"
             onclick={copyLink}
-            class="rounded-full border border-current/20 px-3 py-1 transition hover:border-current"
+            class="rounded-full border border-current/15 px-3 py-1 transition hover:border-current/40 hover:bg-current/[0.04]"
           >
             {copied ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ الرابط" : "Copy link")}
           </button>
@@ -156,7 +169,7 @@ function copyLink(): void {
             href="https://twitter.com/intent/tweet?url={encodeURIComponent(shareUrl)}&text={encodeURIComponent(title)}"
             target="_blank"
             rel="noopener noreferrer"
-            class="rounded-full border border-current/20 px-3 py-1 transition hover:border-current"
+            class="rounded-full border border-current/15 px-3 py-1 transition hover:border-current/40 hover:bg-current/[0.04]"
           >
             X
           </a>
@@ -164,40 +177,55 @@ function copyLink(): void {
             href="https://www.linkedin.com/sharing/share-offsite/?url={encodeURIComponent(shareUrl)}"
             target="_blank"
             rel="noopener noreferrer"
-            class="rounded-full border border-current/20 px-3 py-1 transition hover:border-current"
+            class="rounded-full border border-current/15 px-3 py-1 transition hover:border-current/40 hover:bg-current/[0.04]"
           >
             LinkedIn
           </a>
         </div>
-      </div>
-    </header>
+      </aside>
 
-    <div class="py-10">
-      <BlockRenderer
-        bodyJson={isAr ? post.body_json_ar || post.body_json_en : post.body_json_en}
-        dir={isAr ? "rtl" : "ltr"}
-      />
-    </div>
+      <!-- Main Article Content -->
+      <div class="min-w-0">
+        <header class="border-b border-current/10 pb-8">
+          <h1 class="text-3xl font-medium tracking-tight md:text-5xl">
+            {isAr ? post.title_ar : post.title_en}
+          </h1>
 
-    {#if related.length > 0}
-      <section class="border-t border-current/15 pt-10">
-        <h2 class="font-mono text-xs uppercase tracking-wider opacity-60">
-          {isAr ? "اقرأ أيضاً" : "More from MULVERSE Media Center"}
-        </h2>
-        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {#each related as rel (rel.id)}
-            <a
-              href="/m/{rel.slug}"
-              class="rounded-xl border border-current/15 p-4 transition hover:border-current/45"
-            >
-              <div class="font-mono text-[10px] uppercase opacity-55">{rel.post_type}</div>
-              <div class="mt-2 font-medium text-sm line-clamp-2">
-                {isAr ? rel.title_ar : rel.title_en}
-              </div>
-            </a>
-          {/each}
+          {#if post.subtitle_en || post.subtitle_ar}
+            <p class="mt-4 text-lg leading-relaxed opacity-70">
+              {isAr ? post.subtitle_ar || post.subtitle_en : post.subtitle_en}
+            </p>
+          {/if}
+        </header>
+
+        <div class="py-10">
+          <BlockRenderer
+            bodyJson={isAr ? post.body_json_ar || post.body_json_en : post.body_json_en}
+            dir={isAr ? "rtl" : "ltr"}
+          />
         </div>
-      </section>
-    {/if}
+
+        {#if related.length > 0}
+          <section class="border-t border-current/10 pt-10">
+            <h2 class="text-xs font-medium opacity-55">
+              {isAr ? "اقرأ أيضاً" : "Related"}
+            </h2>
+            <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {#each related as rel (rel.id)}
+                <a
+                  href="/m/{rel.slug}"
+                  class="rounded-xl bg-current/[0.03] p-4 transition hover:bg-current/[0.06]"
+                >
+                  <div class="text-[11px] opacity-55">{rel.post_type}</div>
+                  <div class="mt-1.5 text-sm font-medium line-clamp-2">
+                    {isAr ? rel.title_ar : rel.title_en}
+                  </div>
+                </a>
+              {/each}
+            </div>
+          </section>
+        {/if}
+      </div>
+    </div>
   {/if}
 </article>

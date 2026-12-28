@@ -16,8 +16,10 @@ import {
   Send,
   Sparkles,
   Tag as TagIcon,
+  Upload,
   UserCheck,
 } from "@lucide/svelte";
+import { uploadMediaToR2 } from "#lib/storage/r2-upload.js";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Input } from "@mulverse/ui/components/ui/input";
 import { Textarea } from "@mulverse/ui/components/ui/textarea";
@@ -58,6 +60,31 @@ const postQuery = createQuery(() => editorialPostQueryOptions(postId ?? ""));
 const revisionsQuery = createQuery(() =>
   editorialPostRevisionsQueryOptions(postId ?? ""),
 );
+
+const uploadCoverMutation = createMutation(() => ({
+  mutationFn: (file: File) => uploadMediaToR2(file, "editorial"),
+  onSuccess: (asset) => {
+    coverAssetId = asset.id;
+    ogImageUrl = asset.url;
+    void queryClient.invalidateQueries({ queryKey: ["dashboard", "media-assets"] });
+    dashboard.notify("Image uploaded to Cloudflare R2", "success");
+  },
+  onError: (err: unknown) => {
+    dashboard.notify(
+      err instanceof Error ? err.message : "R2 upload failed",
+      "error",
+    );
+  },
+}));
+
+function handleCoverUpload(event: Event): void {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (file) {
+    uploadCoverMutation.mutate(file);
+    input.value = "";
+  }
+}
 
 const createPostMutation = createMutation(() =>
   createEditorialPostMutationOptions(queryClient),
@@ -547,8 +574,22 @@ async function savePost(nextStatus?: string): Promise<void> {
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <label class="text-xs text-muted-foreground">Cover Media Asset</label>
+            <div class="flex items-center justify-between gap-2">
+              <label for="cover-asset-select" class="text-xs text-muted-foreground">Cover Media Asset</label>
+              <label class="inline-flex cursor-pointer items-center gap-1 rounded border border-border px-2 py-0.5 text-[11px] font-medium hover:bg-muted">
+                <Upload size={11} />
+                {uploadCoverMutation.isPending ? "Uploading..." : "Upload to R2"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  class="sr-only"
+                  disabled={uploadCoverMutation.isPending}
+                  onchange={handleCoverUpload}
+                />
+              </label>
+            </div>
             <select
+              id="cover-asset-select"
               class="h-9 rounded-md border border-input bg-background px-2.5 text-sm"
               bind:value={coverAssetId}
             >
@@ -557,6 +598,13 @@ async function savePost(nextStatus?: string): Promise<void> {
                 <option value={asset.id}>{asset.title_en} ({asset.kind})</option>
               {/each}
             </select>
+            {#if ogImageUrl}
+              <img
+                src={ogImageUrl}
+                alt="Cover preview"
+                class="mt-1 h-28 w-full rounded-md border border-border object-cover"
+              />
+            {/if}
           </div>
 
           <div class="flex flex-col gap-1.5">

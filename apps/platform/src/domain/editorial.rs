@@ -88,6 +88,40 @@ pub struct EditorialPost {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct EditorialPostSummary {
+    pub id: Uuid,
+    pub slug: String,
+    pub post_type: String,
+    pub category_id: Uuid,
+    pub status: String,
+    pub featured: bool,
+    pub title_en: String,
+    pub title_ar: String,
+    pub subtitle_en: Option<String>,
+    pub subtitle_ar: Option<String>,
+    pub excerpt_en: Option<String>,
+    pub excerpt_ar: Option<String>,
+    pub cover_asset_id: Option<Uuid>,
+    pub product_slug: Option<String>,
+    pub og_image_url: Option<String>,
+    pub reading_time_minutes: i32,
+    pub published_at: Option<DateTime<Utc>>,
+    pub tag_ids: Vec<Uuid>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct PaginatedEditorialPostsResponse {
+    pub items: Vec<EditorialPostSummary>,
+    pub total: u64,
+    pub page: u64,
+    pub per_page: u64,
+    pub total_pages: u64,
+    pub has_next: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct EditorialPostRevision {
     pub id: Uuid,
     pub post_id: Uuid,
@@ -183,6 +217,17 @@ pub trait EditorialRepository: Send + Sync {
         tag_slug: Option<&str>,
         search: Option<&str>,
     ) -> crate::error::Result<Vec<EditorialPost>>;
+    async fn list_posts_paginated(
+        &self,
+        published_only: bool,
+        category_slug: Option<&str>,
+        post_type: Option<&str>,
+        tag_slug: Option<&str>,
+        search: Option<&str>,
+        sort: Option<&str>,
+        page: u64,
+        per_page: u64,
+    ) -> crate::error::Result<PaginatedEditorialPostsResponse>;
     async fn find_post_by_id(&self, id: Uuid) -> crate::error::Result<Option<EditorialPost>>;
     async fn find_post_by_slug(&self, slug: &str) -> crate::error::Result<Option<EditorialPost>>;
     async fn create_post(&self, post: &EditorialPost) -> crate::error::Result<()>;

@@ -2357,14 +2357,7 @@ export function editorialPostsQueryOptions() {
     queryKey: dashboardQueryKeys.editorialPosts(),
     queryFn: () =>
       unwrap<EditorialPost[]>(
-        adminListEditorialPosts({
-          path: {
-            category: null,
-            post_type: null,
-            tag: null,
-            search: null,
-          },
-        }),
+        adminListEditorialPosts(),
         "Could not load editorial posts.",
       ),
   });

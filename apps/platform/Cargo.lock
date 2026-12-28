@@ -1298,6 +1298,8 @@ dependencies = [
  "chrono",
  "ed25519-dalek",
  "futures-util",
+ "hex",
+ "hmac",
  "rand 0.8.8",
  "reqwest",
  "sea-orm",

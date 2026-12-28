@@ -33,11 +33,23 @@ async fn main() {
 
     tracing::info!("Database initialized and migrations applied");
 
-    let storage_service: Arc<dyn StorageService> = Arc::new(
-        LocalStorageService::new(&config.artifact_storage_dir)
-            .await
-            .expect("Failed to initialize local artifact storage"),
-    );
+    let storage_service: Arc<dyn StorageService> = match config.r2.clone() {
+        Some(r2_cfg) => {
+            tracing::info!("Using Cloudflare R2 object storage (bucket: {})", r2_cfg.bucket);
+            Arc::new(
+                mulverse_platform::infrastructure::storage::R2StorageService::new(r2_cfg)
+                    .expect("Failed to initialize Cloudflare R2 storage"),
+            )
+        }
+        None => {
+            tracing::info!("Using local filesystem artifact storage ({})", config.artifact_storage_dir);
+            Arc::new(
+                LocalStorageService::new(&config.artifact_storage_dir)
+                    .await
+                    .expect("Failed to initialize local artifact storage"),
+            )
+        }
+    };
 
     // Signing service
     let signing_service = Arc::new(

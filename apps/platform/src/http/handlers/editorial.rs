@@ -10,13 +10,25 @@ use crate::domain::editorial::*;
 use crate::error::{AppError, Result};
 use crate::http::middleware::auth::AuthUser;
 use crate::http::state::AppState;
+use crate::infrastructure::storage::PresignedUpload;
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct PresignMediaUploadRequest {
+    pub file_name: String,
+    pub content_type: Option<String>,
+    pub folder: Option<String>,
+}
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PublicPostsQuery {
     pub category: Option<String>,
     pub post_type: Option<String>,
     pub tag: Option<String>,
     pub search: Option<String>,
+    pub sort: Option<String>,
+    pub page: Option<u64>,
+    pub per_page: Option<u64>,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -94,6 +106,37 @@ pub async fn list_public_posts(
                 query.post_type.as_deref(),
                 query.tag.as_deref(),
                 query.search.as_deref(),
+            )
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/public/media/posts/paginated",
+    operation_id = "list_public_media_posts_paginated",
+    tag = "public-media",
+    params(PublicPostsQuery),
+    responses((status = 200, description = "Paginated published editorial posts", body = PaginatedEditorialPostsResponse))
+)]
+pub async fn list_public_posts_paginated(
+    State(state): State<AppState>,
+    Query(query): Query<PublicPostsQuery>,
+) -> Result<Json<PaginatedEditorialPostsResponse>> {
+    let page = query.page.unwrap_or(1).max(1);
+    let per_page = query.per_page.unwrap_or(12).clamp(1, 50);
+    Ok(Json(
+        state
+            .editorial_service
+            .list_posts_paginated(
+                true,
+                query.category.as_deref(),
+                query.post_type.as_deref(),
+                query.tag.as_deref(),
+                query.search.as_deref(),
+                query.sort.as_deref(),
+                page,
+                per_page,
             )
             .await?,
     ))
@@ -428,6 +471,46 @@ pub async fn admin_list_media_assets(
 ) -> Result<Json<Vec<MediaAsset>>> {
     require_platform_perm(&state, &auth, "editorial", "read").await?;
     Ok(Json(state.editorial_service.list_assets(false).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/media-assets/presign-upload",
+    operation_id = "admin_presign_media_upload",
+    tag = "editorial",
+    security(("bearer_auth" = [])),
+    request_body = PresignMediaUploadRequest,
+    responses((status = 200, description = "Presigned R2 upload URL", body = PresignedUpload))
+)]
+pub async fn admin_presign_media_upload(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Json(req): Json<PresignMediaUploadRequest>,
+) -> Result<Json<PresignedUpload>> {
+    require_platform_perm(&state, &auth, "editorial", "write").await?;
+    let clean_name = req
+        .file_name
+        .trim()
+        .replace(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-' && c != '_', "-");
+    if clean_name.is_empty() {
+        return Err(AppError::validation("Invalid file_name"));
+    }
+    let folder = req
+        .folder
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.contains(".."))
+        .unwrap_or("media");
+    let object_key = format!("{folder}/{}-{}", Uuid::new_v4(), clean_name);
+    let content_type = req
+        .content_type
+        .as_deref()
+        .unwrap_or("application/octet-stream");
+    let presigned = state
+        .storage_service
+        .presign_upload(&object_key, content_type, 900)
+        .await?;
+    Ok(Json(presigned))
 }
 
 #[utoipa::path(

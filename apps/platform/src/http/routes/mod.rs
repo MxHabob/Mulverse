@@ -93,6 +93,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/media/categories", get(editorial::list_public_categories))
         .route("/media/tags", get(editorial::list_public_tags))
         .route("/media/posts", get(editorial::list_public_posts))
+        .route(
+            "/media/posts/paginated",
+            get(editorial::list_public_posts_paginated),
+        )
         .route("/media/posts/{slug}", get(editorial::get_public_post))
         .route(
             "/media/press-assets",
@@ -413,6 +417,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/editorial/posts/{id}/revisions",
             get(editorial::admin_list_post_revisions),
+        )
+        .route(
+            "/media-assets/presign-upload",
+            post(editorial::admin_presign_media_upload),
         )
         .route(
             "/media-assets",

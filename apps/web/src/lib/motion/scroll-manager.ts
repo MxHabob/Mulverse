@@ -41,9 +41,9 @@ export function initScrollManager(
   instance = new Lenis({
     smoothWheel: true,
     syncTouch: true,
-    syncTouchLerp: 0.1,
-    touchInertiaExponent: 1.55,
-    touchMultiplier: 1,
+    syncTouchLerp: 0.13,
+    touchInertiaExponent: 1.7,
+    touchMultiplier: 1.22,
     lerp: 0.1,
     respectReducedMotion: prefersReducedMotion(),
     wrapper,

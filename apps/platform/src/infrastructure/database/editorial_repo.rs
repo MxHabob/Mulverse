@@ -5,8 +5,8 @@ use crate::infrastructure::database::entities::{
     job_applications, job_postings, media_assets, media_categories, media_tags,
 };
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
-    TransactionTrait,
+    ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, PaginatorTrait,
+    QueryFilter, QueryOrder, Set, TransactionTrait,
 };
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -430,6 +430,161 @@ impl EditorialRepository for PgEditorialRepository {
         }
 
         Ok(posts)
+    }
+
+    async fn list_posts_paginated(
+        &self,
+        published_only: bool,
+        category_slug: Option<&str>,
+        post_type: Option<&str>,
+        tag_slug: Option<&str>,
+        search: Option<&str>,
+        sort: Option<&str>,
+        page: u64,
+        per_page: u64,
+    ) -> Result<PaginatedEditorialPostsResponse> {
+        let page = page.max(1);
+        let per_page = per_page.clamp(1, 50);
+
+        let mut query = editorial_posts::Entity::find();
+        if published_only {
+            query = query.filter(editorial_posts::Column::Status.eq("published"));
+        }
+        if let Some(pt) = post_type.filter(|s| !s.trim().is_empty()) {
+            query = query.filter(editorial_posts::Column::PostType.eq(pt.trim()));
+        }
+        if let Some(cat_slug) = category_slug.filter(|s| !s.trim().is_empty()) {
+            if let Some(cat) = media_categories::Entity::find()
+                .filter(media_categories::Column::Slug.eq(cat_slug.trim()))
+                .one(&self.db)
+                .await?
+            {
+                query = query.filter(editorial_posts::Column::CategoryId.eq(cat.id));
+            } else {
+                return Ok(PaginatedEditorialPostsResponse {
+                    items: Vec::new(),
+                    total: 0,
+                    page,
+                    per_page,
+                    total_pages: 0,
+                    has_next: false,
+                });
+            }
+        }
+
+        if let Some(ts) = tag_slug.filter(|s| !s.trim().is_empty()) {
+            let Some(tag) = media_tags::Entity::find()
+                .filter(media_tags::Column::Slug.eq(ts.trim()))
+                .one(&self.db)
+                .await?
+            else {
+                return Ok(PaginatedEditorialPostsResponse {
+                    items: Vec::new(),
+                    total: 0,
+                    page,
+                    per_page,
+                    total_pages: 0,
+                    has_next: false,
+                });
+            };
+            let tagged_post_ids: Vec<String> = editorial_post_tags::Entity::find()
+                .filter(editorial_post_tags::Column::TagId.eq(tag.id))
+                .all(&self.db)
+                .await?
+                .into_iter()
+                .map(|r| r.post_id)
+                .collect();
+            if tagged_post_ids.is_empty() {
+                return Ok(PaginatedEditorialPostsResponse {
+                    items: Vec::new(),
+                    total: 0,
+                    page,
+                    per_page,
+                    total_pages: 0,
+                    has_next: false,
+                });
+            }
+            query = query.filter(editorial_posts::Column::Id.is_in(tagged_post_ids));
+        }
+
+        if let Some(q) = search.map(str::trim).filter(|s| !s.is_empty()) {
+            query = query.filter(
+                Condition::any()
+                    .add(editorial_posts::Column::TitleEn.contains(q))
+                    .add(editorial_posts::Column::TitleAr.contains(q))
+                    .add(editorial_posts::Column::ExcerptEn.contains(q))
+                    .add(editorial_posts::Column::ExcerptAr.contains(q)),
+            );
+        }
+
+        if sort == Some("oldest") {
+            query = query
+                .order_by_asc(editorial_posts::Column::PublishedAt)
+                .order_by_asc(editorial_posts::Column::CreatedAt);
+        } else {
+            query = query
+                .order_by_desc(editorial_posts::Column::PublishedAt)
+                .order_by_desc(editorial_posts::Column::CreatedAt);
+        }
+
+        let paginator = query.paginate(&self.db, per_page);
+        let counts = paginator.num_items_and_pages().await?;
+        let total = counts.number_of_items;
+        let total_pages = counts.number_of_pages;
+        let rows = paginator.fetch_page(page.saturating_sub(1)).await?;
+
+        let post_ids: Vec<String> = rows.iter().map(|r| r.id.clone()).collect();
+        let mut tags_map: HashMap<String, Vec<Uuid>> = HashMap::new();
+        if !post_ids.is_empty() {
+            let post_tags = editorial_post_tags::Entity::find()
+                .filter(editorial_post_tags::Column::PostId.is_in(post_ids))
+                .all(&self.db)
+                .await?;
+            for pt in post_tags {
+                if let Ok(tid) = Uuid::parse_str(&pt.tag_id) {
+                    tags_map.entry(pt.post_id).or_default().push(tid);
+                }
+            }
+        }
+
+        let items = rows
+            .into_iter()
+            .map(|row| {
+                let tag_ids = tags_map.remove(&row.id).unwrap_or_default();
+                let full = post_into_domain(row, tag_ids);
+                EditorialPostSummary {
+                    id: full.id,
+                    slug: full.slug,
+                    post_type: full.post_type,
+                    category_id: full.category_id,
+                    status: full.status,
+                    featured: full.featured,
+                    title_en: full.title_en,
+                    title_ar: full.title_ar,
+                    subtitle_en: full.subtitle_en,
+                    subtitle_ar: full.subtitle_ar,
+                    excerpt_en: full.excerpt_en,
+                    excerpt_ar: full.excerpt_ar,
+                    cover_asset_id: full.cover_asset_id,
+                    product_slug: full.product_slug,
+                    og_image_url: full.og_image_url,
+                    reading_time_minutes: full.reading_time_minutes,
+                    published_at: full.published_at,
+                    tag_ids: full.tag_ids,
+                    created_at: full.created_at,
+                    updated_at: full.updated_at,
+                }
+            })
+            .collect();
+
+        Ok(PaginatedEditorialPostsResponse {
+            items,
+            total,
+            page,
+            per_page,
+            total_pages,
+            has_next: page < total_pages,
+        })
     }
 
     async fn find_post_by_id(&self, id: Uuid) -> Result<Option<EditorialPost>> {

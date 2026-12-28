@@ -8,17 +8,17 @@
 
 @layer tokens {
   :root {
-    --brand-primary: #3857ff;
+    --brand-primary: #3857FF;
     --brand-secondary: #111216;
     --brand-background: #050507;
     --brand-foreground: #ffffff;
-    --brand-paper: #fafafa;
-    --brand-success: #10b981;
-    --brand-warning: #f59e0b;
-    --brand-grid: #23252d;
-    --brand-neutral: #e6e8ec;
+    --brand-paper: #FAFAFA;
+    --brand-success: #10B981;
+    --brand-warning: #F59E0B;
+    --brand-grid: #23252D;
+    --brand-neutral: #E6E8EC;
     --brand-text: #050507;
-    --brand-accent-ember: #ff4d2d;
-    --brand-accent-violet: #a855f7;
+    --brand-accent-ember: #FF4D2D;
+    --brand-accent-violet: #A855F7;
   }
 }

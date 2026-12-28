@@ -386,6 +386,31 @@ impl EditorialService {
             .await
     }
 
+    pub async fn list_posts_paginated(
+        &self,
+        published_only: bool,
+        category_slug: Option<&str>,
+        post_type: Option<&str>,
+        tag_slug: Option<&str>,
+        search: Option<&str>,
+        sort: Option<&str>,
+        page: u64,
+        per_page: u64,
+    ) -> Result<PaginatedEditorialPostsResponse> {
+        self.repo
+            .list_posts_paginated(
+                published_only,
+                category_slug,
+                post_type,
+                tag_slug,
+                search,
+                sort,
+                page,
+                per_page,
+            )
+            .await
+    }
+
     pub async fn get_post_by_id(&self, id: Uuid) -> Result<EditorialPost> {
         self.repo
             .find_post_by_id(id)

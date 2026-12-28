@@ -79,19 +79,14 @@ async function handleApply(event: SubmitEvent): Promise<void> {
   path="/c/careers"
 />
 
-<div class="mx-auto max-w-5xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>
-  <header class="border-b border-current/15 pb-10">
-    <p class="font-mono text-xs uppercase tracking-[0.2em] opacity-60">
-      {isAr ? "الشركة · الوظائف والمواهب" : "Company · Careers"}
+<div class="mx-auto max-w-4xl px-6 pb-24 pt-28 md:pt-36" dir={isAr ? "rtl" : "ltr"}>
+  <header class="mx-auto max-w-2xl text-center">
+    <p class="text-xs font-medium opacity-55">
+      {isAr ? "الشركة" : "Company"}
     </p>
-    <h1 class="mt-4 text-4xl font-semibold tracking-tight md:text-6xl">
-      {isAr ? "ابنِ المستقبل التقني معنا." : "Build what matters next."}
+    <h1 class="mt-3 text-4xl font-medium tracking-tight md:text-6xl">
+      {isAr ? "الوظائف" : "Careers"}
     </h1>
-    <p class="mt-4 max-w-2xl text-base leading-relaxed opacity-75">
-      {isAr
-        ? "نبحث عن مهندسين ومصممين وباحثين يشاركوننا الشغف بالدقة الهندسية والأثر الحقيقي."
-        : "We hire engineers, designers, and researchers who care deeply about systems craft and real-world impact."}
-    </p>
   </header>
 
   <div class="mt-8 flex flex-wrap items-center gap-2">

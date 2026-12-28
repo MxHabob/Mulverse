@@ -1,128 +1,93 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import type { EditorialPost } from "@mulverse/sdk";
+import type { EditorialPostSummary } from "@mulverse/sdk";
 import SeoHead from "#lib/components/seo-head.svelte";
-import { getPublicPosts } from "#lib/api/platform.js";
+import { getPublicPostsPaginated } from "#lib/api/platform.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 
 const locale = $derived(getLocale());
 const isAr = $derived(locale === "ar");
 
 let loading = $state(true);
-let papers = $state<EditorialPost[]>([]);
-
-const tracks = [
-  {
-    code: "R-01",
-    titleEn: "Applied Bilingual Intelligence",
-    titleAr: "الذكاء التطبيقي ثنائي اللغة",
-    descEn:
-      "Deterministic Arabic-English semantic alignment, curriculum synthesis, and auditable human-in-the-loop workflows.",
-    descAr:
-      "مواءمة دلالية حتمية بين العربية والإنجليزية وتوليد المناهج والعمليات القابلة للتدقيق البشري.",
-  },
-  {
-    code: "R-02",
-    titleEn: "Cryptographic & Sovereign Runtimes",
-    titleAr: "الأنظمة التشفيرية والتشغيل السيادي",
-    descEn:
-      "Ed25519 offline entitlement verification, clock-skew resilience, and zero-trust multi-tenant control planes in Rust.",
-    descAr:
-      "تحقق محلي للصلاحيات عبر Ed25519، ومقاومة انحراف التوقيت، ونواة تحكم عديمة الثقة بلغة Rust.",
-  },
-  {
-    code: "R-03",
-    titleEn: "Spatial & High-Density Interfaces",
-    titleAr: "الواجهات المكانية وعالية الكثافة",
-    descEn:
-      "WebGL volumetric rendering, fluid motion physics, and precision typographic systems for complex operational tools.",
-    descAr:
-      "تصيير ثلاثي الأبعاد عبر الويب وفيزياء حركة سلسة وأنظمة طباعية دقيقة للأدوات المؤسسية.",
-  },
-];
+let papers = $state<EditorialPostSummary[]>([]);
 
 onMount(async () => {
-  const all = await getPublicPosts();
-  papers = all.filter(
-    (p) => p.post_type === "research" || p.post_type === "engineering",
-  );
+  const res = await getPublicPostsPaginated({
+    page: 1,
+    per_page: 24,
+    post_type: "research",
+  });
+  papers = res.items;
   loading = false;
 });
 </script>
 
 <SeoHead
-  title={isAr ? "الأبحاث والابتكار | مولفيرس" : "Research & Innovation | MULVERSE"}
+  title={isAr ? "الأبحاث | مولفيرس" : "Research | MULVERSE"}
   description={isAr
-    ? "أبحاث مولفيرس في الذكاء الاصطناعي التطبيقي، الأنظمة الموزعة، والتشفير."
-    : "MULVERSE Research explores applied bilingual AI, sovereign cryptographic runtimes, and high-craft systems engineering."}
+    ? "أبحاث مولفيرس والمنشورات التقنية."
+    : "MULVERSE research publications and engineering notes."}
   path="/r"
 />
 
-<div class="mx-auto max-w-6xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>
-  <header class="border-b border-current/15 pb-12">
-    <p class="font-mono text-xs uppercase tracking-[0.2em] opacity-60">
-      {isAr ? "مولفيرس · الأبحاث" : "MULVERSE · Research"}
-    </p>
-    <h1 class="mt-4 text-4xl font-semibold tracking-tight md:text-6xl">
-      {isAr
-        ? "أبحاث عملية لأنظمة موثوقة."
-        : "Advancing reliable intelligence and systems engineering."}
-    </h1>
-    <p class="mt-5 max-w-3xl text-lg leading-relaxed opacity-75">
-      {isAr
-        ? "تركّز أبحاثنا على تحويل الابتكار التقني إلى بنية برمجية حتمية وآمنة وقابلة للتدقيق في المؤسسات."
-        : "Our research bridges frontier engineering and real-world institutional reliability—where every model output and system state is verifiable."}
-    </p>
-  </header>
-
-  <section class="grid grid-cols-1 gap-6 py-14 md:grid-cols-3">
-    {#each tracks as track (track.code)}
-      <div class="rounded-xl border border-current/15 p-6">
-        <span class="font-mono text-xs opacity-50">{track.code}</span>
-        <h2 class="mt-3 text-xl font-semibold tracking-tight">
-          {isAr ? track.titleAr : track.titleEn}
-        </h2>
-        <p class="mt-3 text-sm leading-relaxed opacity-75">
-          {isAr ? track.descAr : track.descEn}
-        </p>
-      </div>
-    {/each}
-  </section>
-
-  <section class="border-t border-current/15 pt-12">
-    <div class="flex items-center justify-between gap-4">
-      <h2 class="text-2xl font-semibold tracking-tight">
-        {isAr ? "أحدث الأوراق والمقالات البحثية" : "Latest Research & Engineering"}
-      </h2>
-      <a href="/m" class="font-mono text-xs underline underline-offset-4 opacity-75 hover:opacity-100">
-        {isAr ? "عرض كل المركز الإعلامي ←" : "All Media Center →"}
+<div class="mx-auto flex min-h-[100svh] max-w-6xl flex-col px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32 lg:px-8" dir={isAr ? "rtl" : "ltr"}>
+  {#if loading}
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {#each [1, 2, 3, 4, 5, 6] as item (item)}
+        <div class="space-y-3 rounded-xl bg-current/[0.025] p-6">
+          <div class="h-3 w-20 animate-pulse rounded bg-current/10"></div>
+          <div class="h-5 w-3/4 animate-pulse rounded bg-current/10"></div>
+          <div class="h-3 w-full animate-pulse rounded bg-current/10"></div>
+        </div>
+      {/each}
+    </div>
+  {:else if papers.length === 0}
+    <div class="flex flex-1 flex-col items-center justify-center gap-5 py-12 text-center">
+      <p class="text-sm opacity-60">
+        {isAr ? "لا توجد أبحاث منشورة حالياً." : "No research publications yet."}
+      </p>
+      <a
+        href="/m"
+        class="inline-flex items-center gap-2 rounded-full border border-current/15 px-5 py-2 text-xs font-medium transition hover:border-current/40 hover:bg-current/[0.04]"
+      >
+        {isAr ? "استعراض المركز الإعلامي" : "Explore Media Center"}
+      </a>
+    </div>
+  {:else}
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-current/10 pb-6">
+      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl md:text-5xl">
+        {isAr ? "الأبحاث" : "Research"}
+      </h1>
+      <a
+        href="/m"
+        class="inline-flex items-center gap-2 rounded-full border border-current/15 px-4 py-2 text-xs font-medium transition hover:border-current/40 hover:bg-current/[0.04]"
+      >
+        {isAr ? "المركز الإعلامي ←" : "Media Center →"}
       </a>
     </div>
 
-    {#if loading}
-      <p class="mt-6 text-sm opacity-60">{isAr ? "جاري التحميل..." : "Loading publications..."}</p>
-    {:else}
-      <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-        {#each papers as paper (paper.id)}
-          <a
-            href="/m/{paper.slug}"
-            class="rounded-xl border border-current/15 p-6 transition hover:border-current/45"
-          >
-            <div class="flex items-center justify-between font-mono text-xs uppercase opacity-60">
+    <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {#each papers as paper (paper.id)}
+        <a
+          href="/m/{paper.slug}"
+          class="group flex flex-col justify-between rounded-xl bg-current/[0.025] p-6 transition hover:bg-current/[0.055]"
+        >
+          <div>
+            <div class="flex items-center justify-between text-xs opacity-55">
               <span>{paper.post_type}</span>
               <span>{paper.reading_time_minutes} {isAr ? "د" : "min"}</span>
             </div>
-            <h3 class="mt-3 text-xl font-semibold tracking-tight">
+            <h2 class="mt-3 text-xl font-medium tracking-tight group-hover:opacity-75">
               {isAr ? paper.title_ar : paper.title_en}
-            </h3>
+            </h2>
             {#if paper.excerpt_en || paper.excerpt_ar}
-              <p class="mt-2.5 text-sm leading-relaxed opacity-75">
+              <p class="mt-2.5 text-sm leading-relaxed opacity-65 line-clamp-3">
                 {isAr ? paper.excerpt_ar || paper.excerpt_en : paper.excerpt_en}
               </p>
             {/if}
-          </a>
-        {/each}
-      </div>
-    {/if}
-  </section>
+          </div>
+        </a>
+      {/each}
+    </div>
+  {/if}
 </div>

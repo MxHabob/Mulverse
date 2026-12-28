@@ -1,5 +1,4 @@
 import {
-  adminCreateMediaAsset,
   adminDeleteMediaAsset,
   adminListMediaAssets,
   type MediaAsset,
@@ -9,6 +8,7 @@ import {
   createQuery,
   useQueryClient,
 } from "@tanstack/svelte-query";
+import { uploadMediaToR2 } from "#lib/storage/r2-upload.js";
 import { extractErrorMessage } from "./api.ts";
 
 export type LocalDocumentAsset = MediaAsset & {
@@ -53,9 +53,7 @@ export function useDocuments(_filter?: unknown) {
     queryFn: async () => {
       const res = await adminListMediaAssets();
       if (res.error) {
-        throw new Error(
-          extractErrorMessage(res.error, "Failed to load assets"),
-        );
+        throw new Error(extractErrorMessage(res.error, "Failed to load assets"));
       }
       const items = (res.data ?? []).map(toAssetView);
       return {
@@ -73,36 +71,14 @@ export function useDocuments(_filter?: unknown) {
 export function useUploadFile() {
   const qc = useQueryClient();
   return createMutation(() => ({
-    mutationFn: async (
-      input: File | { file: File; [key: string]: unknown },
-    ) => {
+    mutationFn: async (input: File | { file: File; [key: string]: unknown }) => {
       const file = input instanceof File ? input : input.file;
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result ?? ""));
-        reader.onerror = () => reject(new Error("Failed to read file"));
-        reader.readAsDataURL(file);
-      });
-      const res = await adminCreateMediaAsset({
-        body: {
-          title_ar: file.name,
-          title_en: file.name,
-          kind: "image",
-          mime_type: file.type || "image/png",
-          url: dataUrl,
-          file_size_bytes: file.size,
-          is_press_asset: false,
-        },
-      });
-      if (res.error || !res.data) {
-        throw new Error(
-          extractErrorMessage(res.error, "Failed to upload asset"),
-        );
-      }
-      return toAssetView(res.data);
+      const asset = await uploadMediaToR2(file, "studio");
+      return toAssetView(asset);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["mulverse-editor-assets"] });
+      qc.invalidateQueries({ queryKey: ["dashboard", "media-assets"] });
     },
   }));
 }
@@ -113,9 +89,7 @@ export function useDeleteDocument() {
     mutationFn: async (id: string) => {
       const res = await adminDeleteMediaAsset({ path: { id } });
       if (res.error) {
-        throw new Error(
-          extractErrorMessage(res.error, "Failed to delete asset"),
-        );
+        throw new Error(extractErrorMessage(res.error, "Failed to delete asset"));
       }
     },
     onSuccess: () => {

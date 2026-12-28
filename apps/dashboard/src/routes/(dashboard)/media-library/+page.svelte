@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
-import { Image, Plus, Sparkles, Trash2, Video } from "@lucide/svelte";
+import { Image, Plus, Sparkles, Trash2, Upload, Video } from "@lucide/svelte";
 import type { MediaAsset } from "@mulverse/sdk";
 import { Button } from "@mulverse/ui/components/ui/button";
 import { Input } from "@mulverse/ui/components/ui/input";
@@ -19,6 +19,7 @@ import {
   mediaAssetsQueryOptions,
   updateMediaAssetMutationOptions,
 } from "#lib/queries.js";
+import { uploadMediaToR2 } from "#lib/storage/r2-upload.js";
 
 const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
 const queryClient = useQueryClient();
@@ -33,6 +34,14 @@ const updateAssetMutation = createMutation(() =>
 const deleteAssetMutation = createMutation(() =>
   deleteMediaAssetMutationOptions(queryClient),
 );
+const uploadToR2Mutation = createMutation(() => ({
+  mutationFn: (file: File) => uploadMediaToR2(file, "media-library"),
+  onSuccess: () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["dashboard", "media-assets"],
+    });
+  },
+}));
 
 const assets = $derived(assetsQuery.data ?? []);
 const loading = $derived(assetsQuery.isPending);
@@ -97,6 +106,27 @@ async function togglePressKit(asset: MediaAsset): Promise<void> {
   }
 }
 
+async function handleR2Upload(event: Event): Promise<void> {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  try {
+    const asset = await uploadToR2Mutation.mutateAsync(file);
+    url = asset.url;
+    mimeType = asset.mime_type;
+    if (!titleEn.trim()) titleEn = asset.title_en;
+    if (!titleAr.trim()) titleAr = asset.title_ar;
+    dashboard.notify("Uploaded to Cloudflare R2.", "success");
+  } catch (err) {
+    dashboard.notify(
+      err instanceof Error ? err.message : "Failed to upload file to R2.",
+      "error",
+    );
+  } finally {
+    input.value = "";
+  }
+}
+
 async function deleteAsset(id: string): Promise<void> {
   try {
     await deleteAssetMutation.mutateAsync(id);
@@ -118,10 +148,23 @@ async function deleteAsset(id: string): Promise<void> {
         Register official logos, product screenshots, videos, and press kit assets.
       </p>
     </div>
-    <Button size="sm" onclick={() => (showCreate = !showCreate)} class="gap-1.5">
-      <Plus size={14} />
-      Register Media Asset
-    </Button>
+    <div class="flex items-center gap-2">
+      <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">
+        <Upload size={14} />
+        {uploadToR2Mutation.isPending ? "Uploading..." : "Upload to R2"}
+        <input
+          type="file"
+          accept="image/*,video/*,.svg,.pdf"
+          class="hidden"
+          disabled={uploadToR2Mutation.isPending}
+          onchange={handleR2Upload}
+        />
+      </label>
+      <Button size="sm" onclick={() => (showCreate = !showCreate)} class="gap-1.5">
+        <Plus size={14} />
+        Register Media Asset
+      </Button>
+    </div>
   </div>
 
   {#if showCreate}
@@ -131,7 +174,7 @@ async function deleteAsset(id: string): Promise<void> {
     >
       <Input placeholder="Title (EN)" bind:value={titleEn} required />
       <Input placeholder="العنوان (AR)" dir="rtl" bind:value={titleAr} />
-      <Input placeholder="Asset URL (/brand/... or https://...)" dir="ltr" bind:value={url} required />
+      <Input placeholder="R2 Asset URL (https://...)" dir="ltr" bind:value={url} required />
       <Input placeholder="Alt text (EN)" bind:value={altEn} />
       <select class="h-9 rounded-md border border-input bg-background px-2.5 text-sm" bind:value={kind}>
         <option value="image">Image</option>

@@ -1,5 +1,10 @@
+pub mod r2;
+
+pub use r2::R2StorageService;
+
 use axum::body::Body;
 use futures_util::StreamExt;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use tokio::fs;
@@ -7,7 +12,17 @@ use tokio::io::AsyncWriteExt;
 
 use crate::error::{AppError, Result};
 
-const MAX_ARTIFACT_SIZE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+pub(crate) const MAX_ARTIFACT_SIZE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct PresignedUpload {
+    pub upload_url: String,
+    pub object_key: String,
+    pub public_url: Option<String>,
+    pub method: String,
+    pub expires_in_secs: u64,
+    pub backend: String,
+}
 
 pub struct SavedArtifact {
     pub storage_path: String,
@@ -28,6 +43,25 @@ pub trait StorageService: Send + Sync {
     async fn delete_artifact(&self, storage_path: &str) -> Result<()>;
     async fn discard_uncommitted_upload(&self, storage_path: &str) -> Result<()>;
     fn public_url(&self, storage_path: &str) -> Result<Option<String>>;
+
+    async fn presign_upload(
+        &self,
+        _object_key: &str,
+        _content_type: &str,
+        _expires_secs: u64,
+    ) -> Result<PresignedUpload> {
+        Err(AppError::validation(
+            "Direct presigned uploads require Cloudflare R2 storage backend",
+        ))
+    }
+
+    async fn presign_download(&self, storage_path: &str, _expires_secs: u64) -> Result<Option<String>> {
+        self.public_url(storage_path)
+    }
+
+    fn backend_name(&self) -> &'static str {
+        "local"
+    }
 }
 
 pub struct LocalStorageService {

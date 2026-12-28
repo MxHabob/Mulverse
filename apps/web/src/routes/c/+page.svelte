@@ -76,22 +76,20 @@ const sections = [
   path="/c"
 />
 
-<div class="mx-auto max-w-6xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>
-  <header class="border-b border-current/15 pb-12">
-    <p class="font-mono text-xs uppercase tracking-[0.2em] opacity-60">
-      {isAr ? "مؤسسة مولفيرس" : "MULVERSE · Corporate"}
+<div class="mx-auto max-w-5xl px-6 pb-24 pt-28 md:pt-36" dir={isAr ? "rtl" : "ltr"}>
+  <header class="mx-auto max-w-2xl text-center">
+    <p class="text-xs font-medium opacity-55">
+      {isAr ? "الشركة" : "Company"}
     </p>
-    <h1 class="mt-4 text-4xl font-semibold tracking-tight md:text-6xl">
-      {isAr
-        ? "نبني أنظمة تقنية متكاملة تدوم."
-        : "Building enduring software infrastructure for global institutions."}
+    <h1 class="mt-3 text-4xl font-medium tracking-tight md:text-6xl">
+      {isAr ? "عن مولفيرس" : "About"}
     </h1>
-    <p class="mt-5 max-w-3xl text-lg leading-relaxed opacity-75">
-      {mulverse.vision}
+    <p class="mt-4 text-base leading-relaxed opacity-65">
+      {mulverse.tagline}
     </p>
   </header>
 
-  <section class="grid grid-cols-1 gap-4 py-12 sm:grid-cols-3 border-b border-current/15">
+  <section class="mt-16 grid grid-cols-1 gap-4 sm:grid-cols-3 border-y border-current/10 py-8">
     <div class="rounded-xl border border-current/15 p-6">
       <div class="font-mono text-xs uppercase opacity-60">{isAr ? "المنتجات" : "Active Products"}</div>
       <div class="mt-2 text-3xl font-semibold">{projects.length}</div>
