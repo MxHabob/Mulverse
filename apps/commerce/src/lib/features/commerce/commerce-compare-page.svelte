@@ -549,7 +549,7 @@ function refreshAll(): void {
               </div>
             {:else}
               <div class="grid gap-1.5">
-                <div class="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                <div class="flex items-center gap-1.5 font-semibold text-status-signal">
                   <AlertTriangle size={14} />
                   <span>
                     {locale === 'ar'

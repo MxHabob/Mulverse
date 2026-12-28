@@ -449,7 +449,7 @@ onMount(loadHub);
     <Card class="border-[var(--dash-hairline)] bg-[var(--dash-surface-elevated)]">
       <CardContent class="p-4">
         <div class="text-xs text-muted-foreground">{isAr ? 'المعتمد للمتجر' : 'Approved for Store'}</div>
-        <div class="mt-1 font-mono text-xl font-bold text-emerald-500">
+        <div class="mt-1 font-mono text-xl font-bold text-status-verified">
           {data?.stats.approvedProductsCount ?? 0} / {data?.stats.totalProducts ?? 150}
         </div>
         <div class="mt-1 text-[11px] text-muted-foreground">
@@ -464,9 +464,9 @@ onMount(loadHub);
       </CardContent>
     </Card>
 
-    <Card class="border-emerald-500/30 bg-emerald-500/[0.04]">
+    <Card class="border-status-verified-fill/30 bg-status-verified-fill/[0.04]">
       <CardContent class="flex h-full flex-col justify-between gap-2 p-4">
-        <div class="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+        <div class="text-xs font-medium text-status-verified">
           {isAr ? 'النشر والتحديث التلقائي للمتجر' : 'Curate & Export Clean Store'}
         </div>
         <div class="flex flex-col gap-1.5">
@@ -648,10 +648,10 @@ onMount(loadHub);
               </div>
               <div class="flex justify-between text-sm font-bold">
                 <span>{isAr ? 'سعر البيع للعميل' : 'Customer Price'}</span>
-                <span class="font-mono text-emerald-500">{fmtYer(sim.active)}</span>
+                <span class="font-mono text-status-verified">{fmtYer(sim.active)}</span>
               </div>
               <div class="flex items-center justify-between pt-0.5">
-                <span class="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                <span class="font-mono text-[11px] text-status-verified">
                   {isAr ? 'صافي الربح:' : 'Profit:'} +{fmtYer(sim.profit)} ({fmtUsd(sim.profit / (Number(fxUsdYer) || 550))})
                 </span>
                 {#if sim.savings > 0}
@@ -736,7 +736,7 @@ onMount(loadHub);
                       <Badge variant="secondary" class="font-mono text-[10px]">API</Badge>
                     {/if}
                     {#if row.approvedCount > 0}
-                      <Badge class="bg-emerald-600 text-[10px] text-white">
+                      <Badge class="bg-status-verified-fill text-[10px] text-[color:var(--brand-background)]">
                         {isAr ? `معتمد (${row.approvedCount})` : `Approved (${row.approvedCount})`}
                       </Badge>
                     {/if}
@@ -787,7 +787,7 @@ onMount(loadHub);
                             </span>
                             <Badge variant="outline" class="text-[10px]">{item.supplierAccountLabel}</Badge>
                             {#if item.sanitized.warrantyKind !== 'none'}
-                              <Badge variant="secondary" class="text-[10px] text-emerald-600 dark:text-emerald-400">
+                              <Badge variant="secondary" class="text-[10px] text-status-verified">
                                 <ShieldCheck size={11} class="me-1" />
                                 {isAr ? item.sanitized.warrantyLabelAr : item.sanitized.warrantyLabelEn}
                               </Badge>
@@ -821,7 +821,7 @@ onMount(loadHub);
                               {isAr ? `الرسمي (${item.quote.officialMarkupPercent}%):` : `Official (${item.quote.officialMarkupPercent}%):`}
                               {fmtYer(item.quote.officialPriceYer)}
                             </span>
-                            <span class="font-mono text-emerald-600 dark:text-emerald-400">
+                            <span class="font-mono text-status-verified">
                               {isAr ? 'ربحكم الصافي:' : 'Net Profit:'} +{fmtYer(item.quote.netProfitYer)} ({fmtUsd(item.quote.netProfitUsd)})
                             </span>
                             <button
@@ -868,7 +868,7 @@ onMount(loadHub);
                           onclick={() => toggleApproval(item, row.slug)}
                         >
                           {#if item.isApproved}
-                            <Check size={13} class="me-1 text-emerald-500" />
+                            <Check size={13} class="me-1 text-status-verified" />
                             {isAr ? 'معتمد ✓' : 'Approved ✓'}
                           {:else}
                             {isAr ? 'اعتماد للمتجر' : 'Approve for Store'}
@@ -898,7 +898,7 @@ onMount(loadHub);
             : (data?.unmatchedOffers ?? [])}
 
     {#if activeSection === 'new-products'}
-      <Card class="border-amber-500/30 bg-amber-500/[0.04]">
+      <Card class="border-status-signal-fill/30 bg-status-signal-fill/[0.04]">
         <CardContent class="py-3 text-xs text-muted-foreground">
           {isAr
             ? `هذه المنتجات وصلت من مفاتيح الموردين ولم تتطابق مع أي من المنتجات الـ ${data?.stats.totalProducts ?? 150} الحالية — لا تُنشر للمتجر تلقائيًا وتبقى هنا لمراجعتكم فقط.`
@@ -934,7 +934,7 @@ onMount(loadHub);
                 </div>
 
                 {#if item.sanitized.supplierDiscountPercent}
-                  <Badge class="bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <Badge class="bg-status-signal-fill/15 text-status-signal">
                     -{item.sanitized.supplierDiscountPercent}% {isAr ? 'خصم مورد' : 'Supplier'}
                   </Badge>
                 {:else if item.sanitized.isCombo}
@@ -971,7 +971,7 @@ onMount(loadHub);
                     {item.quote.wholesaleOriginal} {item.quote.wholesaleCurrency} →
                     <strong class="text-foreground">{fmtYer(item.quote.sellPriceYer)}</strong>
                   </div>
-                  <div class="text-emerald-600 dark:text-emerald-400">
+                  <div class="text-status-verified">
                     {isAr ? 'صافي الربح:' : 'Profit:'} +{fmtYer(item.quote.netProfitYer)}
                   </div>
                 </div>

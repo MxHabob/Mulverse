@@ -737,7 +737,7 @@ describe("signed tamper-proof order link verification", () => {
     });
     assert.ok(waMsg.includes(`*رقم الطلب:* #${orderId}`));
     assert.equal(resolveAdminSupplierDisplay("mulverse-NL"), "@Novasubglo_bot");
-    assert.equal(resolveAdminSupplierDisplay("mulverse-RE"), "@Rainnystorebot");
+    assert.equal(resolveAdminSupplierDisplay("mulverse-DL"), "@SHOPDUYLO_BOT");
   });
 });
 

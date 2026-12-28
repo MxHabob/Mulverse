@@ -58,7 +58,7 @@ export type TelegramWebhookUpdate = {
 };
 
 const SUPPLIER_NAME_BY_CODE: Readonly<Record<string, string>> = {
-  "mulverse-RE": "@Rainnystorebot",
+  "mulverse-DL": "@SHOPDUYLO_BOT",
   "mulverse-HP": "@PremiKeyBot",
   "mulverse-CO3": "Canboso #3",
   "mulverse-NL": "@Novasubglo_bot",

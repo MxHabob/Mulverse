@@ -3,19 +3,22 @@
    ========================================================================== */
 @import "./fonts.css";
 @import "./primitives.css";
+@import "./semantic.css";
+@import "./typography.css";
 
 @layer tokens {
   :root {
-    --brand-primary: oklch(0.55 0.235 264);
-    --brand-secondary: oklch(0.12 0 0);
-    --brand-background: oklch(0 0 0);
-    --brand-foreground: oklch(1 0 0);
-    --brand-neutral: oklch(0.86 0 0);
-    --brand-text: oklch(0.08 0 0);
-    --brand-accent-ember: oklch(0.66 0.22 28);
-    --brand-accent-violet: oklch(0.63 0.23 302);
+    --brand-primary: #3857FF;
+    --brand-secondary: #111216;
+    --brand-background: #050507;
+    --brand-foreground: #FFFFFF;
+    --brand-paper: #FAFAFA;
+    --brand-success: #10B981;
+    --brand-warning: #F59E0B;
+    --brand-grid: #23252D;
+    --brand-neutral: #E6E8EC;
+    --brand-text: #050507;
+    --brand-accent-ember: #FF4D2D;
+    --brand-accent-violet: #A855F7;
   }
 }
-
-@import "./semantic.css";
-@import "./typography.css";

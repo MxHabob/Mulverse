@@ -239,7 +239,7 @@ onMount(() => {
 		justify-content: center;
 		overflow: hidden;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--layout-column-gap);
+		border-radius: var(--radius-none);
 		background:
 			radial-gradient(
 				ellipse at 70% 30%,
@@ -307,7 +307,7 @@ onMount(() => {
 		.portrait {
 			grid-row: 1;
 			grid-column: 1 / -1;
-			border-radius: calc(var(--layout-column-gap) * 0.5);
+			border-radius: var(--radius-none);
 		}
 
 		.about-quote {

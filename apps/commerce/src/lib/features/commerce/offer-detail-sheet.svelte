@@ -158,8 +158,8 @@ function handleCurate(): void {
 
       <div class="flex-1 space-y-5 overflow-y-auto p-5">
         {#if item.offer.is_excluded}
-          <div class="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/8 p-3.5 text-xs">
-            <AlertTriangle size={16} class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div class="flex items-start gap-2.5 rounded-xl border border-status-signal-fill/40 bg-status-signal-fill/8 p-3.5 text-xs">
+            <AlertTriangle size={16} class="mt-0.5 shrink-0 text-status-signal" />
             <div class="grid gap-0.5">
               <strong class="text-foreground">
                 {locale === 'ar' ? 'عرض مستبعد من الكتالوج التجاري' : 'Excluded from Commercial Catalog'}

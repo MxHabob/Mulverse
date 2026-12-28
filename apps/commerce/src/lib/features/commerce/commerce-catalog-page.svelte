@@ -1415,8 +1415,8 @@ function refreshAll(): void {
 
                         <div class="flex flex-wrap items-center gap-2">
                           {#if pkgItem.pricing_preview}
-                            <div class="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs">
-                              <strong class="font-mono text-emerald-700 dark:text-emerald-300" dir="ltr">
+                            <div class="flex flex-wrap items-center gap-2 rounded-lg border border-status-verified-fill/30 bg-status-verified-fill/10 px-2.5 py-1 text-xs">
+                              <strong class="font-mono text-status-verified" dir="ltr">
                                 {pkgItem.pricing_preview.sell_price} {pkgItem.pricing_preview.display_currency}
                               </strong>
                               <span class="text-[11px] text-muted-foreground" dir="ltr">
@@ -2385,8 +2385,8 @@ function refreshAll(): void {
         {#if mapLoading}
           <MulverseLoader variant="section" size="sm" label={locale === 'ar' ? 'جارٍ فحص التكرارات واقتراح المنتجات المطابقة...' : 'Checking existing catalog to prevent duplicates...'} />
         {:else if mapSuggestions && mapSuggestions.candidates.length > 0}
-          <div class="grid gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-            <div class="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+          <div class="grid gap-2 rounded-xl border border-status-verified-fill/40 bg-status-verified-fill/10 p-3">
+            <div class="flex items-center gap-1.5 font-semibold text-status-verified">
               <Sparkles size={13} />
               <span>
                 {locale === 'ar'

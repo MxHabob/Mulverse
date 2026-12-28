@@ -300,8 +300,8 @@ function refreshAll(): void {
           </div>
 
           {#if (preview?.blocked_packages.length ?? 0) > 0}
-            <div class="grid gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3.5 text-xs">
-              <div class="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+            <div class="grid gap-2 rounded-xl border border-status-signal-fill/40 bg-status-signal-fill/5 p-3.5 text-xs">
+              <div class="flex items-center gap-1.5 font-semibold text-status-signal">
                 <AlertTriangle size={14} />
                 <span>{tr(m.commerce_blocked_packages_title)} ({formatNumber(preview?.blocked_packages.length ?? 0, locale)})</span>
               </div>
@@ -319,14 +319,14 @@ function refreshAll(): void {
           {#if (preview?.changes.length ?? 0) === 0}
             <div class="flex items-start gap-2 rounded-lg border border-border/70 p-3 text-xs text-muted-foreground">
               {#if preview?.active_version}
-                <CheckCircle2 size={14} class="mt-0.5 shrink-0 text-emerald-500" />
+                <CheckCircle2 size={14} class="mt-0.5 shrink-0 text-status-verified" />
                 <span>
                   {locale === 'ar'
                     ? `المسودة مطابقة للإصدار المنشور حالياً (v${preview.active_version}) بدون فروق أسعار أو توفر.`
                     : `Draft catalog matches the currently published snapshot (v${preview.active_version}) with zero package deltas.`}
                 </span>
               {:else}
-                <AlertTriangle size={14} class="mt-0.5 shrink-0 text-amber-500" />
+                <AlertTriangle size={14} class="mt-0.5 shrink-0 text-status-signal" />
                 <span>
                   {locale === 'ar'
                     ? 'لم يُنشر أي إصدار للمتجر بعد، ولا توجد باقات جاهزة في المسودة حالياً. أنشئ منتجاً وباقة مربوطة بمورّد من صفحة الكتالوج أولاً.'
@@ -516,7 +516,7 @@ function refreshAll(): void {
                             {/each}
                           </div>
                           {#if pkg.reliability_note_ar || pkg.reliability_note_en}
-                            <span class="text-[10.5px] text-emerald-700 dark:text-emerald-300">
+                            <span class="text-[10.5px] text-status-verified">
                               {previewLang === 'ar' ? (pkg.reliability_note_ar || pkg.reliability_note_en) : (pkg.reliability_note_en || pkg.reliability_note_ar)}
                             </span>
                           {/if}
@@ -541,7 +541,7 @@ function refreshAll(): void {
                               {locale === 'ar' ? 'المصدر: تسعير يدوي' : 'Source: Manual Pricing'}
                             {/if}
                           </span>
-                          <span class="dash-nums font-mono text-emerald-700 dark:text-emerald-300" dir="ltr">
+                          <span class="dash-nums font-mono text-status-verified" dir="ltr">
                             {locale === 'ar' ? 'التكلفة المحملة:' : 'Landed:'} {wsPkg.pricing_preview.landed_cost} · {locale === 'ar' ? 'صافي الربح:' : 'Net Profit:'} {wsPkg.pricing_preview.net_profit} {wsPkg.pricing_preview.display_currency} ({wsPkg.pricing_preview.actual_margin_percent}%) · FX {wsPkg.pricing_preview.fx_rate_used}
                           </span>
                         </div>

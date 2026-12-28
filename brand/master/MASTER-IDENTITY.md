@@ -31,40 +31,42 @@ MULVERSE's Master Identity fuses **Scandinavian / Swedish functional minimalism*
 
 ## 3. Master Color System (60-30-10 Architecture)
 
+Edit the color `$value` fields in `brand/tokens/mulverse.tokens.json`, then run `bun run colors` from `packages/identity`. Run `bun run test` there to check color conversions, generated files and contrast.
+
 ### 60% Primary Space / Neutral Canvas
 | Color Name | HEX | RGB | HSL | OKLCH | Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Void Black** | `#050507` | `rgb(5, 5, 7)` | `hsl(240, 17%, 2%)` | `oklch(0.11 0.005 264)` | Primary dark canvas & cosmic space |
-| **Nordic Paper** | `#FAFAFA` | `rgb(250, 250, 250)` | `hsl(0, 0%, 98%)` | `oklch(0.985 0 0)` | Primary light canvas & print background |
+| **Void Black** | `#050507` | `rgb(5, 5, 7)` | `hsl(240, 17%, 2%)` | `oklch(0.11633 0.00616 285.40299)` | Primary dark canvas & cosmic space |
+| **Nordic Paper** | `#FAFAFA` | `rgb(250, 250, 250)` | `hsl(0, 0%, 98%)` | `oklch(0.9851 0 0)` | Primary light canvas & print background |
 
 ### 30% Supporting Structure & Neutrals
 | Color Name | HEX | RGB | HSL | OKLCH | Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Obsidian Slate** | `#111216` | `rgb(17, 18, 22)` | `hsl(228, 13%, 8%)` | `oklch(0.18 0.008 264)` | Elevated dark cards & surfaces |
-| **Graphite Grid** | `#23252D` | `rgb(35, 37, 45)` | `hsl(228, 13%, 16%)` | `oklch(0.26 0.012 264)` | 1px structural hairlines & borders |
-| **Mist Ash** | `#8C909C` | `rgb(140, 144, 156)` | `hsl(225, 8%, 58%)` | `oklch(0.65 0.015 264)` | Secondary labels, captions, telemetry |
-| **Frost Stone** | `#E6E8EC` | `rgb(230, 232, 236)` | `hsl(220, 14%, 91%)` | `oklch(0.93 0.005 264)` | Light-mode borders & surface dividers |
+| **Obsidian Slate** | `#111216` | `rgb(17, 18, 22)` | `hsl(228, 13%, 8%)` | `oklch(0.18292 0.00832 274.43043)` | Elevated dark cards & surfaces |
+| **Graphite Grid** | `#23252D` | `rgb(35, 37, 45)` | `hsl(228, 13%, 16%)` | `oklch(0.26587 0.01518 274.25919)` | 1px structural hairlines & borders |
+| **Mist Ash** | `#8C909C` | `rgb(140, 144, 156)` | `hsl(225, 7%, 58%)` | `oklch(0.65395 0.01837 271.12794)` | Secondary labels, captions, telemetry |
+| **Frost Stone** | `#E6E8EC` | `rgb(230, 232, 236)` | `hsl(220, 14%, 91%)` | `oklch(0.93061 0.00581 264.53141)` | Light-mode borders & surface dividers |
 
 ### 10% Focal Signals & Atmospheric Accents
 | Color Name | HEX | RGB | HSL | OKLCH | Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Singularity Cobalt** | `#3857FF` | `rgb(56, 87, 255)` | `hsl(231, 100%, 61%)` | `oklch(0.55 0.235 264)` | Primary brand accent, focus rings, CTAs |
-| **Horizon Ember** | `#FF4D2D` | `rgb(255, 77, 45)` | `hsl(9, 100%, 59%)` | `oklch(0.66 0.22 28)` | Atmospheric horizon glow & high-priority alerts |
-| **Nebula Violet** | `#A855F7` | `rgb(168, 85, 247)` | `hsl(271, 91%, 65%)` | `oklch(0.63 0.23 302)` | Multiverse portal & AI intelligence highlights |
+| **Singularity Cobalt** | `#3857FF` | `rgb(56, 87, 255)` | `hsl(231, 100%, 61%)` | `oklch(0.54857 0.24908 268.16659)` | Primary brand accent, focus rings, CTAs |
+| **Horizon Ember** | `#FF4D2D` | `rgb(255, 77, 45)` | `hsl(9, 100%, 59%)` | `oklch(0.66954 0.21917 32.48138)` | Atmospheric horizon glow & high-priority alerts |
+| **Nebula Violet** | `#A855F7` | `rgb(168, 85, 247)` | `hsl(271, 91%, 65%)` | `oklch(0.62685 0.23254 303.90043)` | Multiverse portal & AI intelligence highlights |
 
 ### Semantic Colors
 | State | Name | HEX | RGB | HSL | OKLCH |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Success** | Verified Emerald | `#10B981` | `rgb(16, 185, 129)` | `hsl(160, 84%, 39%)` | `oklch(0.70 0.15 162)` |
-| **Warning** | Caution Amber | `#F59E0B` | `rgb(245, 158, 11)` | `hsl(38, 92%, 50%)` | `oklch(0.77 0.16 70)` |
-| **Error** | Critical Crimson | `#EF4444` | `rgb(239, 68, 68)` | `hsl(0, 84%, 60%)` | `oklch(0.64 0.21 25)` |
-| **Info** | Telemetry Cyan | `#06B6D4` | `rgb(6, 182, 212)` | `hsl(189, 94%, 43%)` | `oklch(0.72 0.13 210)` |
+| **Success** | Verified Emerald | `#10B981` | `rgb(16, 185, 129)` | `hsl(160, 84%, 39%)` | `oklch(0.69587 0.14907 162.47961)` |
+| **Warning** | Caution Amber | `#F59E0B` | `rgb(245, 158, 11)` | `hsl(38, 92%, 50%)` | `oklch(0.76859 0.16466 70.08039)` |
+| **Error** | Critical Crimson | `#EF4444` | `rgb(239, 68, 68)` | `hsl(0, 84%, 60%)` | `oklch(0.63683 0.20785 25.33132)` |
+| **Info** | Telemetry Cyan | `#06B6D4` | `rgb(6, 182, 212)` | `hsl(189, 94%, 43%)` | `oklch(0.71484 0.12574 215.22091)` |
 
 ### Contrast & Accessibility
-- `#FFFFFF` on `#050507`: **19.9:1** (WCAG AAA)
-- `#050507` on `#FAFAFA`: **19.1:1** (WCAG AAA)
-- `#8C909C` on `#050507`: **6.2:1** (WCAG AA/AAA)
-- `#FFFFFF` on `#3857FF`: **5.4:1** (WCAG AA)
+- `#FFFFFF` on `#050507`: **20.36:1** (WCAG AAA)
+- `#050507` on `#FAFAFA`: **19.51:1** (WCAG AAA)
+- `#8C909C` on `#050507`: **6.39:1** (WCAG AA)
+- `#FFFFFF` on `#3857FF`: **5.28:1** (WCAG AA)
 
 ---
 

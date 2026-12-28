@@ -1,3 +1,5 @@
+import { MULVERSE_TYPOGRAPHY } from "./typography.js";
+
 /**
  * MULVERSE Design Tokens — Layered Token Architecture
  * 1. Primitive Tokens (raw scales: spacing, sizing, radii, z-index, motion, breakpoints, raw colors)
@@ -7,22 +9,22 @@
 
 export const primitiveTokens = {
   colors: {
-    black: { hex: "#050507", oklch: "oklch(0.11 0.005 264)" },
+    black: { hex: "#050507", oklch: "oklch(0.11633 0.00616 285.40299)" },
     pureBlack: { hex: "#000000", oklch: "oklch(0 0 0)" },
     white: { hex: "#FFFFFF", oklch: "oklch(1 0 0)" },
-    paper: { hex: "#FAFAFA", oklch: "oklch(0.985 0 0)" },
-    slate950: { hex: "#111216", oklch: "oklch(0.18 0.008 264)" },
-    slate900: { hex: "#1A1B20", oklch: "oklch(0.22 0.01 264)" },
-    slate800: { hex: "#23252D", oklch: "oklch(0.26 0.012 264)" },
-    slate400: { hex: "#8C909C", oklch: "oklch(0.65 0.015 264)" },
-    slate200: { hex: "#E6E8EC", oklch: "oklch(0.93 0.005 264)" },
-    cobalt500: { hex: "#3857FF", oklch: "oklch(0.55 0.235 264)" },
-    ember500: { hex: "#FF4D2D", oklch: "oklch(0.66 0.22 28)" },
-    violet500: { hex: "#A855F7", oklch: "oklch(0.63 0.23 302)" },
-    emerald500: { hex: "#10B981", oklch: "oklch(0.70 0.15 162)" },
-    amber500: { hex: "#F59E0B", oklch: "oklch(0.77 0.16 70)" },
-    crimson500: { hex: "#EF4444", oklch: "oklch(0.64 0.21 25)" },
-    cyan500: { hex: "#06B6D4", oklch: "oklch(0.72 0.13 210)" },
+    paper: { hex: "#FAFAFA", oklch: "oklch(0.9851 0 0)" },
+    slate950: { hex: "#111216", oklch: "oklch(0.18292 0.00832 274.43043)" },
+    slate900: { hex: "#1A1B20", oklch: "oklch(0.22324 0.00982 276.6124)" },
+    slate800: { hex: "#23252D", oklch: "oklch(0.26587 0.01518 274.25919)" },
+    slate400: { hex: "#8C909C", oklch: "oklch(0.65395 0.01837 271.12794)" },
+    slate200: { hex: "#E6E8EC", oklch: "oklch(0.93061 0.00581 264.53141)" },
+    cobalt500: { hex: "#3857FF", oklch: "oklch(0.54857 0.24908 268.16659)" },
+    ember500: { hex: "#FF4D2D", oklch: "oklch(0.66954 0.21917 32.48138)" },
+    violet500: { hex: "#A855F7", oklch: "oklch(0.62685 0.23254 303.90043)" },
+    emerald500: { hex: "#10B981", oklch: "oklch(0.69587 0.14907 162.47961)" },
+    amber500: { hex: "#F59E0B", oklch: "oklch(0.76859 0.16466 70.08039)" },
+    crimson500: { hex: "#EF4444", oklch: "oklch(0.63683 0.20785 25.33132)" },
+    cyan500: { hex: "#06B6D4", oklch: "oklch(0.71484 0.12574 215.22091)" },
   },
   spacing: {
     unit: "0.25rem",
@@ -90,19 +92,19 @@ export const brandTokens = {
   },
   palette: {
     primary: primitiveTokens.colors.cobalt500,
-    secondary: { hex: "#1E1E1E", oklch: "oklch(0.12 0 0)" },
-    background: primitiveTokens.colors.pureBlack,
+    secondary: primitiveTokens.colors.slate950,
+    background: primitiveTokens.colors.black,
+    paper: primitiveTokens.colors.paper,
     foreground: primitiveTokens.colors.white,
-    neutral: { hex: "#D1D1D1", oklch: "oklch(0.86 0 0)" },
-    text: { hex: "#141414", oklch: "oklch(0.08 0 0)" },
+    neutral: primitiveTokens.colors.slate200,
+    text: primitiveTokens.colors.black,
     accentEmber: primitiveTokens.colors.ember500,
     accentViolet: primitiveTokens.colors.violet500,
   },
   typography: {
-    fontSansEn: '"Mulverse Sans", system-ui, -apple-system, sans-serif',
-    fontSansAr: '"Mulverse Sans", system-ui, sans-serif',
-    fontMono:
-      "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    fontSansEn: MULVERSE_TYPOGRAPHY.families.sansEn,
+    fontSansAr: MULVERSE_TYPOGRAPHY.families.sansAr,
+    fontMono: MULVERSE_TYPOGRAPHY.families.mono,
   },
 } as const;
 
@@ -128,6 +130,10 @@ export const semanticTokenKeys = [
   "--ring",
   "--radius",
   "--radius-control",
+  "--canvas",
+  "--structure",
+  "--focus-ink",
+  "--focus-halo",
   "--surface",
   "--surface-elevated",
   "--surface-subtle",
@@ -135,7 +141,9 @@ export const semanticTokenKeys = [
   "--hairline",
   "--hairline-strong",
   "--status-verified",
+  "--status-verified-fill",
   "--status-signal",
+  "--status-signal-fill",
   "--brand-accent",
 ] as const;
 

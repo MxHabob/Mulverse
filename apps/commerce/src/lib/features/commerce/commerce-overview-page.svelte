@@ -1029,7 +1029,7 @@ function refreshAll(): void {
                       </div>
                     {/if}
                     {#if acc.rate_limit_until && new Date(acc.rate_limit_until) > new Date()}
-                      <div class="flex flex-wrap items-center gap-2 text-[11px] text-amber-600 dark:text-amber-400">
+                      <div class="flex flex-wrap items-center gap-2 text-[11px] text-status-signal">
                         <span>
                           {locale === 'ar'
                             ? `حد معدل حتى ${formatShortDate(acc.rate_limit_until, locale)}`

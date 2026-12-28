@@ -28,10 +28,10 @@ export type TypographyRoleSpec = {
 
 export const MULVERSE_TYPOGRAPHY = {
   families: {
-    sansEn: '"Mulverse Sans", system-ui, -apple-system, sans-serif',
-    sansAr: '"Mulverse Sans", system-ui, sans-serif',
-    sansBilingual: '"Mulverse Sans", system-ui, -apple-system, sans-serif',
-    mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    sansEn: '"Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif',
+    sansAr: '"IBM Plex Sans Arabic", "Inter Variable", system-ui, sans-serif',
+    sansBilingual: '"Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif',
+    mono: '"JetBrains Mono Variable", ui-monospace, monospace',
   },
   roles: {
     display: {

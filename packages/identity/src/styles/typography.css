@@ -1,7 +1,12 @@
 /* ==========================================================================
    MULVERSE Typographic Identity System
-   Optically calibrated bilingual typography (Instrument Sans + Vazirmatn).
+   Optically calibrated bilingual typography (Inter Variable + IBM Plex Sans Arabic).
    ========================================================================== */
+
+:root:lang(ar),
+:root[dir="rtl"] {
+  --font-sans: "IBM Plex Sans Arabic", "Inter Variable", system-ui, sans-serif;
+}
 
 @layer base {
   html {

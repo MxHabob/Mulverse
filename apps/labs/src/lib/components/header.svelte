@@ -237,17 +237,29 @@ onMount(() => {
     </Button>
     <Button
       variant="ghost"
-      class="inline-flex [direction:ltr] items-center gap-1.5 !border-0 !bg-transparent px-0 py-1 text-[1em] font-medium leading-none tracking-[0.04em] text-foreground transition-opacity duration-[var(--duration-fast)] hover:opacity-[0.62] focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-[5px]"
+      class="inline-flex size-9 items-center justify-center !border-0 !bg-transparent p-0 text-foreground"
       type="button"
       aria-label={themeSwitchLabel}
-      aria-pressed={isDark}
+      title={themeSwitchLabel}
       onclick={onToggleTheme}
     >
-      {isDark ? "W" : "B"}
-      <span
-        class="size-2 flex-[0_0_auto] rounded-full border border-current bg-background transition-colors duration-[var(--duration-normal)]"
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
         aria-hidden="true"
-      ></span>
+      >
+        {#if isDark}
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+        {:else}
+          <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" />
+        {/if}
+      </svg>
     </Button>
   </div>
 </header>

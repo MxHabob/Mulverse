@@ -1,4 +1,5 @@
 <script lang="ts">
+import { MULVERSE_MARK } from "@mulverse/identity";
 import { goto } from "$app/navigation";
 import { onMount } from "svelte";
 import { Moon, Sun } from "@lucide/svelte";
@@ -131,8 +132,13 @@ async function handleMfa(event: SubmitEvent): Promise<void> {
   <title>{copy.title} · Mulverse</title>
 </svelte:head>
 
-<main class="flex min-h-screen flex-col items-center justify-center bg-transparent px-4 py-8">
-  <div class="dash-glass-ledger relative w-full max-w-[420px] overflow-hidden rounded-[1.75rem]">
+<main class="sign-in">
+  <div class="brand-panel" aria-hidden="true">
+    <svg viewBox={MULVERSE_MARK.viewBox} fill="currentColor">
+      <path d={MULVERSE_MARK.path} />
+    </svg>
+  </div>
+  <div class="dash-glass-ledger relative w-full max-w-[420px] overflow-hidden rounded-none">
     <span class="dash-glass-sheen pointer-events-none absolute inset-x-0 top-0 h-28" aria-hidden="true"></span>
     <div class="relative px-8 pt-8 pb-7">
       <div class="mb-6 flex flex-col items-center text-center">
@@ -237,7 +243,7 @@ async function handleMfa(event: SubmitEvent): Promise<void> {
               required
             />
           </div>
-          <Button type="submit" class="mulverse-ink-pill mt-1 h-10 w-full rounded-full border border-foreground bg-foreground text-background hover:bg-foreground" loading={pending} loadingLabel={copy.signingIn}>
+          <Button type="submit" class="mt-1 h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90" loading={pending} loadingLabel={copy.signingIn}>
             {copy.continueLabel}
           </Button>
         </form>
@@ -255,17 +261,79 @@ async function handleMfa(event: SubmitEvent): Promise<void> {
       <div class="flex items-center gap-1.5">
         <button
           type="button"
-          class="dash-glass-pill inline-flex size-7 items-center justify-center rounded-full text-foreground"
+          class="dash-glass-pill inline-flex size-7 items-center justify-center rounded-none text-foreground"
           aria-label={darkTheme ? m.dashboard_switch_to_light() : m.dashboard_switch_to_dark()}
           title={darkTheme ? m.dashboard_switch_to_light() : m.dashboard_switch_to_dark()}
           onclick={toggleTheme}
         >
           {#if darkTheme}<Sun size={12.5} />{:else}<Moon size={12.5} />{/if}
         </button>
-        <button type="button" class="dash-glass-pill rounded-full px-3 py-1 font-medium text-foreground" onclick={toggleLocale}>
+        <button type="button" class="dash-glass-pill rounded-none px-3 py-1 font-medium text-foreground" onclick={toggleLocale}>
           {locale === 'en' ? 'العربية' : 'English'}
         </button>
       </div>
     </div>
   </div>
 </main>
+
+<style>
+  .sign-in {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    min-height: 100svh;
+    justify-items: center;
+    align-items: center;
+    background-color: var(--canvas);
+  }
+
+  .brand-panel {
+    position: relative;
+    align-self: stretch;
+    width: 100%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    color: var(--primary);
+    background:
+      radial-gradient(ellipse closest-side, var(--focus-halo), transparent 66%),
+      var(--structure);
+  }
+
+  .brand-panel svg {
+    position: absolute;
+    width: min(70%, 37svh);
+    filter: drop-shadow(0 16px 36px color-mix(in srgb, var(--primary) 24%, transparent));
+  }
+
+  .sign-in .dash-glass-ledger {
+    width: min(420px, 100% - 2rem);
+    margin-block: 2rem;
+  }
+
+  @media (max-width: 48rem) {
+    .sign-in {
+      grid-template-columns: 1fr;
+      align-content: center;
+      isolation: isolate;
+      position: relative;
+    }
+
+    .brand-panel {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(
+        ellipse 95% 58% at 50% 50%,
+        var(--structure) 60%,
+        var(--focus-halo) 69%,
+        var(--primary) 70%,
+        var(--structure) 74%,
+        var(--canvas) 80%
+      );
+    }
+
+    .brand-panel svg {
+      display: none;
+    }
+  }
+</style>
