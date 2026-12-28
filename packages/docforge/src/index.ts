@@ -36,6 +36,13 @@ export {
   registerFormatter,
   resolvePath,
 } from "./expression";
+export type { SupportedFontOption } from "./fonts";
+// ── Supported Engine Fonts ───────────────────────────────────
+export {
+  DEFAULT_FONT_FAMILY,
+  resolveSupportedFontFamily,
+  SUPPORTED_FONT_FAMILIES,
+} from "./fonts";
 // ── Model Types ──────────────────────────────────────────────
 export type {
   AssetReference,
@@ -124,47 +131,16 @@ export {
   diffDocuments,
   serializeDocument,
 } from "./serialization";
-
-export type { PageDimensions } from "./utils";
-// ── Utilities ────────────────────────────────────────────────
-export {
-  containsArabic,
-  darken,
-  detectDirection,
-  formatArabicNumber,
-  generateNodeId,
-  generateUUID,
-  getPageDimensions,
-  getPrintableArea,
-  hexToRgb,
-  lighten,
-  mmToPt,
-  mmToPx,
-  PAGE_SIZES,
-  SHEET_SIZES,
-  isSheetSize,
-  ptToMm,
-  ptToPx,
-  pxToMm,
-  pxToPt,
-  rgbToHex,
-  toArabicNumerals,
-  toArabicOrdinal,
-  toWesternNumerals,
-  withOpacity,
-} from "./utils";
-export type { ValidationIssue, ValidationResult } from "./validation";
-// ── Validation ───────────────────────────────────────────────
-export { validateDocument } from "./validation";
-
-// ── Supported Engine Fonts ───────────────────────────────────
-export {
-  DEFAULT_FONT_FAMILY,
-  resolveSupportedFontFamily,
-  SUPPORTED_FONT_FAMILIES,
-} from "./fonts";
-export type { SupportedFontOption } from "./fonts";
-
+export type {
+  ExpandedCanvasColumn,
+  ResolvedCellAlignment,
+  TableColumnDivider,
+  TableColumnEntry,
+  TableColumnPosition,
+  TableRowMetrics,
+  TableStylePreset,
+  TableStylePresetId,
+} from "./table";
 // ── Table Layout, Resize & Presets ───────────────────────────
 export {
   applyColumnResizeDelta,
@@ -181,13 +157,34 @@ export {
   summarizeColumnWidths,
   TABLE_STYLE_PRESETS,
 } from "./table";
-export type {
-  ExpandedCanvasColumn,
-  ResolvedCellAlignment,
-  TableColumnDivider,
-  TableColumnEntry,
-  TableColumnPosition,
-  TableRowMetrics,
-  TableStylePreset,
-  TableStylePresetId,
-} from "./table";
+export type { PageDimensions } from "./utils";
+// ── Utilities ────────────────────────────────────────────────
+export {
+  containsArabic,
+  darken,
+  detectDirection,
+  formatArabicNumber,
+  generateNodeId,
+  generateUUID,
+  getPageDimensions,
+  getPrintableArea,
+  hexToRgb,
+  isSheetSize,
+  lighten,
+  mmToPt,
+  mmToPx,
+  PAGE_SIZES,
+  ptToMm,
+  ptToPx,
+  pxToMm,
+  pxToPt,
+  rgbToHex,
+  SHEET_SIZES,
+  toArabicNumerals,
+  toArabicOrdinal,
+  toWesternNumerals,
+  withOpacity,
+} from "./utils";
+export type { ValidationIssue, ValidationResult } from "./validation";
+// ── Validation ───────────────────────────────────────────────
+export { validateDocument } from "./validation";

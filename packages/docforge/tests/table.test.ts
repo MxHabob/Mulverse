@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   DEFAULT_FONT_FAMILY,
-  SUPPORTED_FONT_FAMILIES,
   resolveSupportedFontFamily,
+  SUPPORTED_FONT_FAMILIES,
 } from "../src/fonts";
+import type { TableColumn } from "../src/model";
 import {
   applyColumnResizeDelta,
   computeTableColumnDividers,
@@ -15,7 +16,6 @@ import {
   resolveTableColumnWidths,
   summarizeColumnWidths,
 } from "../src/table";
-import type { TableColumn } from "../src/model";
 
 describe("@docforge/core fonts", () => {
   test("exposes only engine-embedded fonts", () => {

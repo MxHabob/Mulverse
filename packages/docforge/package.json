@@ -24,6 +24,7 @@
     "./canvas": "./src/canvas/index.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.3.8",
     "@mulverse/tsconfig": "workspace:*",
     "typescript": "^6.0.3"
   }
