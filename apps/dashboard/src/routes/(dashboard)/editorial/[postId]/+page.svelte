@@ -1,6 +1,6 @@
 <script lang="ts">
 import { page } from "$app/state";
-import PostEditor from "#lib/features/editorial/post-editor.svelte";
+import TemplateStudio from "#lib/features/templates/template-studio.svelte";
 </script>
 
-<PostEditor postId={page.params.postId} />
+<TemplateStudio mode="editorial" postId={page.params.postId} />

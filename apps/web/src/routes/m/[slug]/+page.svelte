@@ -124,7 +124,7 @@ function copyLink(): void {
   {:else}
     <div class="grid grid-cols-1 gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
       <!-- Sticky Side Metadata & Share Rail -->
-      <aside class="flex flex-col gap-4 border-b border-current/10 pb-6 lg:sticky lg:top-[calc(var(--nav-height)+2rem)] lg:self-start lg:border-b-0 lg:pb-0">
+      <aside class="flex flex-col gap-4 border-b border-current/10 pb-6 lg:sticky lg:top-[calc(var(--nav-height,5rem)+2rem)] lg:self-start lg:border-b-0 lg:pb-0">
         <div>
           <a
             href="/m"

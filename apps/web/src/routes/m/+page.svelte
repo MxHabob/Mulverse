@@ -6,6 +6,7 @@ import {
   getPublicCategories,
   getPublicPostsPaginated,
 } from "#lib/api/platform.js";
+import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 
 const locale = $derived(getLocale());
@@ -90,24 +91,40 @@ function goToPage(target: number): void {
     return;
   }
   void fetchPage(target);
-  if (typeof window !== "undefined") {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  scrollToSection(0);
 }
 
 const categoryMap = $derived(new Map(categories.map((c) => [c.id, c])));
-const visibleCategories = $derived(
-  categories.filter((cat) => posts.some((p) => p.category_id === cat.id)),
-);
+const uniquePosts = $derived.by(() => {
+  const seen = new Set<string>();
+  return posts.filter((p) => {
+    if (!p?.id || seen.has(p.id)) return false;
+    seen.add(p.id);
+    return true;
+  });
+});
+const visibleCategories = $derived.by(() => {
+  const seen = new Set<string>();
+  return categories.filter((cat) => {
+    if (!cat?.id || seen.has(cat.id)) return false;
+    if (!uniquePosts.some((p) => p.category_id === cat.id)) return false;
+    seen.add(cat.id);
+    return true;
+  });
+});
 const hasAnyContent = $derived(
   total > 0 || Boolean(activeCategory) || Boolean(searchQuery.trim()),
 );
 
 const featuredPost = $derived(
-  page === 1 ? (posts.find((p) => p.featured) ?? posts[0] ?? null) : null,
+  page === 1
+    ? (uniquePosts.find((p) => p.featured) ?? uniquePosts[0] ?? null)
+    : null,
 );
 const gridPosts = $derived(
-  featuredPost ? posts.filter((p) => p.id !== featuredPost.id) : posts,
+  featuredPost
+    ? uniquePosts.filter((p) => p.id !== featuredPost.id)
+    : uniquePosts,
 );
 const secondaryPost = $derived(featuredPost ? (gridPosts[0] ?? null) : null);
 const restPosts = $derived(featuredPost ? gridPosts.slice(1) : gridPosts);
@@ -166,8 +183,8 @@ function formatDate(iso: string | null | undefined): string {
       {isAr ? "لا توجد منشورات حالياً." : "No publications yet."}
     </div>
   {:else}
-    <!-- OpenAI-style Sticky Horizontal Tabs & Controls -->
-    <div class="sticky top-[var(--nav-height)] z-20 -mx-4 mt-6 flex flex-col gap-3 bg-background/85 px-4 py-3 backdrop-blur-md transition-colors sm:-mx-6 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <!-- OpenAI-style Horizontal Tabs & Controls -->
+    <div class="mt-6 flex flex-col gap-3 border-b border-current/10 pb-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-center gap-4 overflow-x-auto whitespace-nowrap pb-1 text-sm sm:gap-6 sm:pb-0">
         <button
           type="button"
@@ -262,7 +279,7 @@ function formatDate(iso: string | null | undefined): string {
       </div>
     {:else if viewMode === "list"}
       <div class="mt-8 divide-y divide-current/10 border-t border-current/10">
-        {#each posts as post (post.id)}
+        {#each uniquePosts as post (post.id)}
           {@const cat = categoryMap.get(post.category_id)}
           <a
             href="/m/{post.slug}"
@@ -416,5 +433,27 @@ function formatDate(iso: string | null | undefined): string {
         </button>
       </nav>
     {/if}
+  {/if}
+
+  {#if !initialLoading}
+    <div class="mt-auto border-t border-current/10 pt-8">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs opacity-65">
+        <a href="/c/vision" class="transition hover:opacity-100">
+          {isAr ? "الرؤية والميثاق" : "Vision & Charter"}
+        </a>
+        <a href="/c/security" class="transition hover:opacity-100">
+          {isAr ? "الأمن والموثوقية" : "Security & Trust"}
+        </a>
+        <a href="/c/careers" class="transition hover:opacity-100">
+          {isAr ? "الوظائف" : "Careers"}
+        </a>
+        <a href="/m/press" class="transition hover:opacity-100">
+          {isAr ? "المكتبة الصحفية" : "Press Kit"}
+        </a>
+        <a href="/c/contact" class="transition hover:opacity-100">
+          {isAr ? "التواصل" : "Contact"}
+        </a>
+      </div>
+    </div>
   {/if}
 </div>

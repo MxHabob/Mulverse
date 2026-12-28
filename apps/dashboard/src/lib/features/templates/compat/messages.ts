@@ -108,12 +108,12 @@ const DICT: Record<string, [string, string]> = {
   settings_templates_create_btn: ["إنشاء قالب جديد", "Create Template"],
   settings_templates_default_badge: ["افتراضي", "Default"],
   settings_templates_empty: [
-    "لم يتم العثور على أي قوالب مستندات",
-    "No document templates found",
+    "لا توجد تصاميم أو قوالب حالياً",
+    "No designs or templates yet",
   ],
   settings_templates_empty_desc: [
-    "ابدأ بإنشاء أول قالب مستندات لتخصيص الطباعة والإخراج.",
-    "Get started by creating your first document template.",
+    "ابدأ بإنشاء تصميم إعلاني أو قالب جديد، أو افتح محرر المقالات لكتابة مقال.",
+    "Create your first ad design or template, or open the Article Studio to write an article.",
   ],
   settings_templates_filter_doc_all: ["كل الأنواع", "All Doc Types"],
   settings_templates_filter_entity_all: ["كل الكيانات", "All Entities"],
@@ -293,11 +293,101 @@ const DICT: Record<string, [string, string]> = {
     "تم نسخ القالب بنجاح",
     "Template duplicated successfully",
   ],
-  template_cat_academic: ["أكاديمي", "Academic"],
+  template_cat_ads: ["الإعلانات والحملات", "Ads & Campaigns"],
   template_cat_all: ["الكل", "All"],
-  template_cat_exam: ["الامتحانات والكنترول", "Exams and Control"],
-  template_cat_finance: ["مالي ومحاسبي", "Financial"],
-  template_cat_organizational: ["تنظيمي وإداري", "Organizational"],
+  template_cat_articles: ["المقالات والنشرات", "Articles & Editorial"],
+  template_cat_brand: ["الهوية والبانرات", "Brand & Banners"],
+  template_cat_corporate: ["المستندات المؤسسية", "Corporate & Legal"],
+  editorial_studio_new_article: ["محرر المقالات", "Article Studio"],
+  editorial_studio_manage_articles: ["إدارة المقالات", "Manage Articles"],
+  studio_header_title: ["استوديو التصميم والمحرر", "Design & Editorial Studio"],
+  studio_header_subtitle: [
+    "تصميم الإعلانات والبانرات والقوالب وكتابة المقالات لمولفيرس",
+    "Design Mulverse ads, banners, templates, and write editorial articles",
+  ],
+  editorial_untitled: ["مقال بدون عنوان", "Untitled Article"],
+  editorial_loading: ["جارٍ تحميل محرر المقالات...", "Loading Editorial Studio..."],
+  editorial_mode_write: ["كتابة", "Write"],
+  editorial_mode_preview: ["معاينة", "Preview"],
+  editorial_lang_ar: ["العربية", "Arabic"],
+  editorial_lang_en: ["English", "English"],
+  editorial_btn_save: ["حفظ المسودة", "Save Draft"],
+  editorial_btn_publish: ["نشر", "Publish"],
+  editorial_panel_blocks: ["العناصر", "Elements"],
+  editorial_panel_media: ["الوسائط", "R2 Media"],
+  editorial_panel_outline: ["الفهرس", "Outline"],
+  editorial_panel_seo: ["السيو", "SEO"],
+  editorial_panel_history: ["السجل", "History"],
+  editorial_panel_blocks_title: ["إدراج عناصر المقال", "Insert Article Elements"],
+  editorial_panel_media_title: ["مكتبة وسائط Cloudflare R2", "Cloudflare R2 Media"],
+  editorial_panel_outline_title: ["فهرس العناوين", "Article Outline"],
+  editorial_panel_seo_title: ["تحسين محركات البحث", "SEO & OpenGraph"],
+  editorial_panel_history_title: ["سجل المراجعات", "Revision History"],
+  editorial_elem_h2: ["عنوان رئيسي", "Heading 2"],
+  editorial_elem_h3: ["عنوان فرعي", "Heading 3"],
+  editorial_elem_quote: ["اقتباس", "Quote"],
+  editorial_elem_list: ["قائمة نقطية", "Bullet List"],
+  editorial_elem_olist: ["قائمة مرقمة", "Numbered List"],
+  editorial_elem_code: ["كتلة كود", "Code Block"],
+  editorial_elem_link: ["رابط", "Link"],
+  editorial_elem_divider: ["فاصل", "Divider"],
+  editorial_upload_r2: ["رفع صورة إلى R2", "Upload Image to R2"],
+  editorial_uploading_r2: ["جارٍ الرفع إلى R2...", "Uploading to R2..."],
+  editorial_upload_cover_r2: ["رفع صورة الغلاف إلى R2", "Upload Cover Image to R2"],
+  editorial_replace_cover: ["تغيير الغلاف", "Replace Cover"],
+  editorial_remove_cover: ["إزالة", "Remove"],
+  editorial_insert_image: ["إدراج", "Insert"],
+  editorial_set_cover: ["تعيين كغلاف", "Set Cover"],
+  editorial_title_placeholder: ["عنوان المقال...", "Article title..."],
+  editorial_subtitle_placeholder: ["عنوان فرعي مختصر (اختياري)...", "Optional subtitle..."],
+  editorial_excerpt_placeholder: ["مقتطف يظهر في البطاقات والبحث...", "Short excerpt for cards and search..."],
+  editorial_body_placeholder: [
+    "اكتب المقال الطويل بصيغة Markdown هنا... يمكنك استخدام ## للعناوين، > للاقتباسات، ``` للأكواد، وإدراج الصور مباشرة من R2.",
+    "Write your long-form article in Markdown... Use ## for headings, > for quotes, ``` for code blocks, and insert images from R2.",
+  ],
+  editorial_properties_title: ["خصائص المقال", "Article Properties"],
+  editorial_prop_slug: ["الرابط المختصر (Slug)", "URL Slug"],
+  editorial_prop_auto: ["توليد تلقائي", "Auto"],
+  editorial_prop_type: ["نوع المنشور", "Post Type"],
+  editorial_prop_category: ["التصنيف", "Category"],
+  editorial_prop_status: ["الحالة", "Status"],
+  editorial_prop_featured: ["مقال مميز", "Featured"],
+  editorial_prop_product: ["المنتج المرتبط", "Linked Product"],
+  editorial_prop_author: ["الكاتب", "Author"],
+  editorial_prop_reviewer: ["المراجع", "Reviewer"],
+  editorial_prop_unassigned: ["— غير محدد —", "— Unassigned —"],
+  editorial_prop_tags: ["الوسوم", "Tags"],
+  editorial_prop_revision_note: ["ملخص التعديل", "Revision Note"],
+  editorial_prop_revision_placeholder: ["ما الذي تغير في هذه النسخة؟", "What changed in this revision?"],
+  editorial_seo_title_en: ["عنوان SEO (EN)", "SEO Title (EN)"],
+  editorial_seo_title_ar: ["عنوان SEO (AR)", "SEO Title (AR)"],
+  editorial_seo_desc_en: ["وصف SEO (EN)", "Meta Description (EN)"],
+  editorial_seo_desc_ar: ["وصف SEO (AR)", "Meta Description (AR)"],
+  editorial_outline_empty: ["أضف عناوين ## أو ### ليظهر الفهرس تلقائياً.", "Add ## or ### headings to build the outline."],
+  editorial_revisions_empty: ["لا توجد مراجعات مسجلة بعد.", "No revisions recorded yet."],
+  editorial_status_draft: ["مسودة", "Draft"],
+  editorial_status_review: ["قيد المراجعة", "In Review"],
+  editorial_status_published: ["منشور", "Published"],
+  editorial_status_archived: ["مؤرشف", "Archived"],
+  editorial_type_article: ["مقال", "Article"],
+  editorial_type_announcement: ["إعلان", "Announcement"],
+  editorial_type_research: ["بحث", "Research"],
+  editorial_type_engineering: ["هندسة تقنية", "Engineering"],
+  editorial_type_event: ["فعالية", "Event"],
+  editorial_type_case_study: ["دراسة حالة", "Case Study"],
+  editorial_words: ["كلمة", "words"],
+  editorial_chars: ["حرف", "chars"],
+  editorial_min_read: ["دقيقة قراءة", "min read"],
+  editorial_unsaved: ["تعديلات غير محفوظة", "Unsaved changes"],
+  editorial_saved: ["محفوظ", "Saved"],
+  editorial_err_title: ["العنوان مطلوب.", "Title is required."],
+  editorial_err_category: ["يرجى اختيار التصنيف.", "Please select a category."],
+  editorial_err_save: ["تعذّر حفظ المقال.", "Failed to save article."],
+  editorial_err_upload: ["فشل الرفع إلى R2.", "R2 upload failed."],
+  editorial_msg_saved: ["تم حفظ المقال بنجاح.", "Article saved."],
+  editorial_msg_created: ["تم إنشاء المقال بنجاح.", "Article created."],
+  editorial_msg_cover_updated: ["تم تحديث صورة الغلاف.", "Cover image updated."],
+  editorial_msg_image_inserted: ["تم رفع الصورة إلى R2 وإدراجها.", "Image uploaded to R2 & inserted."],
   template_category_basic: ['basic", التسمية: "أساسي', 'basic", label: "Basic'],
   template_category_data: ['data", التسمية: "بيانات', 'data", label: "Data'],
   template_category_flow: ["تدفق", "Flow"],
@@ -1477,16 +1567,193 @@ export const template_card_duplicate = (params?: Record<string, unknown>) =>
   formatMsg("template_card_duplicate", params);
 export const template_card_duplicated = (params?: Record<string, unknown>) =>
   formatMsg("template_card_duplicated", params);
-export const template_cat_academic = (params?: Record<string, unknown>) =>
-  formatMsg("template_cat_academic", params);
+export const template_cat_ads = (params?: Record<string, unknown>) =>
+  formatMsg("template_cat_ads", params);
 export const template_cat_all = (params?: Record<string, unknown>) =>
   formatMsg("template_cat_all", params);
-export const template_cat_exam = (params?: Record<string, unknown>) =>
-  formatMsg("template_cat_exam", params);
-export const template_cat_finance = (params?: Record<string, unknown>) =>
-  formatMsg("template_cat_finance", params);
-export const template_cat_organizational = (params?: Record<string, unknown>) =>
-  formatMsg("template_cat_organizational", params);
+export const template_cat_articles = (params?: Record<string, unknown>) =>
+  formatMsg("template_cat_articles", params);
+export const template_cat_brand = (params?: Record<string, unknown>) =>
+  formatMsg("template_cat_brand", params);
+export const template_cat_corporate = (params?: Record<string, unknown>) =>
+  formatMsg("template_cat_corporate", params);
+export const editorial_studio_new_article = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_studio_new_article", params);
+export const editorial_studio_manage_articles = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_studio_manage_articles", params);
+export const studio_header_title = (params?: Record<string, unknown>) =>
+  formatMsg("studio_header_title", params);
+export const studio_header_subtitle = (params?: Record<string, unknown>) =>
+  formatMsg("studio_header_subtitle", params);
+export const editorial_untitled = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_untitled", params);
+export const editorial_loading = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_loading", params);
+export const editorial_mode_write = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_mode_write", params);
+export const editorial_mode_preview = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_mode_preview", params);
+export const editorial_lang_ar = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_lang_ar", params);
+export const editorial_lang_en = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_lang_en", params);
+export const editorial_btn_save = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_btn_save", params);
+export const editorial_btn_publish = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_btn_publish", params);
+export const editorial_panel_blocks = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_blocks", params);
+export const editorial_panel_media = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_media", params);
+export const editorial_panel_outline = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_outline", params);
+export const editorial_panel_seo = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_seo", params);
+export const editorial_panel_history = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_history", params);
+export const editorial_panel_blocks_title = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_blocks_title", params);
+export const editorial_panel_media_title = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_media_title", params);
+export const editorial_panel_outline_title = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_panel_outline_title", params);
+export const editorial_panel_seo_title = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_panel_seo_title", params);
+export const editorial_panel_history_title = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_panel_history_title", params);
+export const editorial_elem_h2 = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_h2", params);
+export const editorial_elem_h3 = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_h3", params);
+export const editorial_elem_quote = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_quote", params);
+export const editorial_elem_list = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_list", params);
+export const editorial_elem_olist = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_olist", params);
+export const editorial_elem_code = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_code", params);
+export const editorial_elem_link = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_link", params);
+export const editorial_elem_divider = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_elem_divider", params);
+export const editorial_upload_r2 = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_upload_r2", params);
+export const editorial_uploading_r2 = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_uploading_r2", params);
+export const editorial_upload_cover_r2 = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_upload_cover_r2", params);
+export const editorial_replace_cover = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_replace_cover", params);
+export const editorial_remove_cover = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_remove_cover", params);
+export const editorial_insert_image = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_insert_image", params);
+export const editorial_set_cover = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_set_cover", params);
+export const editorial_title_placeholder = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_title_placeholder", params);
+export const editorial_subtitle_placeholder = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_subtitle_placeholder", params);
+export const editorial_excerpt_placeholder = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_excerpt_placeholder", params);
+export const editorial_body_placeholder = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_body_placeholder", params);
+export const editorial_properties_title = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_properties_title", params);
+export const editorial_prop_slug = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_slug", params);
+export const editorial_prop_auto = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_auto", params);
+export const editorial_prop_type = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_type", params);
+export const editorial_prop_category = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_category", params);
+export const editorial_prop_status = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_status", params);
+export const editorial_prop_featured = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_featured", params);
+export const editorial_prop_product = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_product", params);
+export const editorial_prop_author = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_author", params);
+export const editorial_prop_reviewer = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_reviewer", params);
+export const editorial_prop_unassigned = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_unassigned", params);
+export const editorial_prop_tags = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_prop_tags", params);
+export const editorial_prop_revision_note = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_prop_revision_note", params);
+export const editorial_prop_revision_placeholder = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_prop_revision_placeholder", params);
+export const editorial_seo_title_en = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_seo_title_en", params);
+export const editorial_seo_title_ar = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_seo_title_ar", params);
+export const editorial_seo_desc_en = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_seo_desc_en", params);
+export const editorial_seo_desc_ar = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_seo_desc_ar", params);
+export const editorial_outline_empty = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_outline_empty", params);
+export const editorial_revisions_empty = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_revisions_empty", params);
+export const editorial_status_draft = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_status_draft", params);
+export const editorial_status_review = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_status_review", params);
+export const editorial_status_published = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_status_published", params);
+export const editorial_status_archived = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_status_archived", params);
+export const editorial_type_article = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_type_article", params);
+export const editorial_type_announcement = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_type_announcement", params);
+export const editorial_type_research = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_type_research", params);
+export const editorial_type_engineering = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_type_engineering", params);
+export const editorial_type_event = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_type_event", params);
+export const editorial_type_case_study = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_type_case_study", params);
+export const editorial_words = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_words", params);
+export const editorial_chars = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_chars", params);
+export const editorial_min_read = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_min_read", params);
+export const editorial_unsaved = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_unsaved", params);
+export const editorial_saved = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_saved", params);
+export const editorial_err_title = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_err_title", params);
+export const editorial_err_category = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_err_category", params);
+export const editorial_err_save = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_err_save", params);
+export const editorial_err_upload = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_err_upload", params);
+export const editorial_msg_saved = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_msg_saved", params);
+export const editorial_msg_created = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_msg_created", params);
+export const editorial_msg_cover_updated = (params?: Record<string, unknown>) =>
+  formatMsg("editorial_msg_cover_updated", params);
+export const editorial_msg_image_inserted = (
+  params?: Record<string, unknown>,
+) => formatMsg("editorial_msg_image_inserted", params);
 export const template_category_basic = (params?: Record<string, unknown>) =>
   formatMsg("template_category_basic", params);
 export const template_category_data = (params?: Record<string, unknown>) =>
