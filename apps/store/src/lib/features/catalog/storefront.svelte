@@ -351,11 +351,7 @@ function submitHeroSearch(): void {
 
 <style>
 	.catalog-intro {
-		background: linear-gradient(
-			to top,
-			var(--structure) 0 min(7svh, 3.5rem),
-			transparent min(7svh, 3.5rem)
-		);
+		background: transparent;
 	}
 
 	.catalog-orbits {
@@ -363,9 +359,6 @@ function submitHeroSearch(): void {
 		grid-template-columns: minmax(0, 1fr);
 		align-items: center;
 		min-height: 29svh;
-		background:
-			radial-gradient(ellipse 32% 108% at 0% 100%, var(--primary), transparent 88%),
-			radial-gradient(ellipse 32% 108% at 100% 100%, var(--primary), transparent 88%),
-			var(--structure);
+		background: transparent;
 	}
 </style>
