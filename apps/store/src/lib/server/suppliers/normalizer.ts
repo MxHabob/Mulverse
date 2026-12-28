@@ -2310,7 +2310,9 @@ export function normalizeAndSanitizeOffer(
   }
 
   // 4. Detect API signal across BOTH title AND full description (guarding negated mentions)
-  const descHasNegatedApi = /\b(?:not|no|without)\s+(?:an?\s+)?api\b/i.test(desc);
+  const descHasNegatedApi = /\b(?:not|no|without)\s+(?:an?\s+)?api\b/i.test(
+    desc,
+  );
   const hasApiSignal =
     !forceNonApi &&
     (offer.product_classification === "api_proxy_service" ||
@@ -2529,7 +2531,8 @@ export function normalizeAndSanitizeOffer(
     credit,
   });
 
-  const supplierDescription = tier === "Trial" ? null : buildSupplierDescription(desc);
+  const supplierDescription =
+    tier === "Trial" ? null : buildSupplierDescription(desc);
 
   const usageGuide = buildUsageGuide({
     brandNameAr,

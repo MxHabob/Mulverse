@@ -63,7 +63,13 @@ type LocalApprovedPackage = {
   deal_badge_en?: string | null;
   supplier_code?: string | null;
   is_free_trial?: boolean;
-  offer_kind?: "subscription" | "trial" | "api_credit" | "code" | "topup" | "manual";
+  offer_kind?:
+    | "subscription"
+    | "trial"
+    | "api_credit"
+    | "code"
+    | "topup"
+    | "manual";
   provider_name?: string | null;
   content_source?: "supplier" | "generated" | "editorial";
   bulk_discounts?: Array<{
@@ -401,9 +407,7 @@ function mapLocalPackageToSubscription(
     status: pkg.available ? "active" : "unavailable",
     featured: Boolean(pkg.featured),
     dataOrigin: "confirmed",
-    offerKind:
-      pkg.offer_kind ??
-      (pkg.is_free_trial ? "trial" : "subscription"),
+    offerKind: pkg.offer_kind ?? (pkg.is_free_trial ? "trial" : "subscription"),
     providerName: pkg.provider_name?.trim() || undefined,
     contentSource: pkg.content_source,
     supplierCode: pkg.supplier_code?.trim() || undefined,

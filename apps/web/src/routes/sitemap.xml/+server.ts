@@ -6,7 +6,15 @@ export const prerender = true;
 
 const paths = [
   "/",
-  "/about",
+  "/r",
+  "/c",
+  "/c/about",
+  "/c/vision",
+  "/c/security",
+  "/c/careers",
+  "/c/contact",
+  "/m",
+  "/m/press",
   "/p",
   ...projects.flatMap((product) => [
     `/p/${product.id}`,

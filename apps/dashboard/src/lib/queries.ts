@@ -99,6 +99,31 @@ import {
   updateTrialDeviceCustomer,
   updateTrialDeviceStatus,
   updateUser,
+  createPermission,
+  deletePermission,
+  listCompanyRolePermissions,
+  setCompanyRolePermissions,
+  getEditorialOverview,
+  adminListMediaCategories,
+  adminListMediaTags,
+  adminListEditorialPosts,
+  adminGetEditorialPost,
+  adminCreateEditorialPost,
+  adminUpdateEditorialPost,
+  adminDeleteEditorialPost,
+  adminListEditorialPostRevisions,
+  adminListMediaAssets,
+  adminCreateMediaAsset,
+  adminUpdateMediaAsset,
+  adminDeleteMediaAsset,
+  adminListJobPostings,
+  adminCreateJobPosting,
+  adminUpdateJobPosting,
+  adminDeleteJobPosting,
+  adminListJobApplications,
+  adminUpdateJobApplication,
+  adminListContactInquiries,
+  adminUpdateContactInquiry,
   type Application,
   type ApplicationDeployment,
   type Activation,
@@ -169,6 +194,24 @@ import {
   type UpdateTrialCustomerRequest,
   type UpdateTrialStatusRequest,
   type UpdateUserRequest,
+  type CreatePermissionRequest,
+  type EditorialOverviewDto,
+  type EditorialPost,
+  type EditorialPostRevision,
+  type MediaCategory,
+  type MediaTag,
+  type MediaAsset,
+  type CreateEditorialPostRequest,
+  type UpdateEditorialPostRequest,
+  type CreateMediaAssetRequest,
+  type UpdateMediaAssetRequest,
+  type JobPosting,
+  type JobApplication,
+  type CreateJobPostingRequest,
+  type UpdateJobPostingRequest,
+  type UpdateJobApplicationRequest,
+  type ContactInquiry,
+  type UpdateContactInquiryRequest,
 } from "@mulverse/sdk";
 import { queryOptions, type QueryClient } from "@tanstack/svelte-query";
 import { extractErrorMessage } from "./api";
@@ -194,6 +237,7 @@ export type DashboardResource =
   | "audit"
   | "settings"
   | "overview"
+  | "editor"
   | "company";
 
 export type DashboardRecord = Record<string, unknown>;
@@ -226,6 +270,20 @@ export const dashboardQueryKeys = {
     ["dashboard", "fleet", applicationId ?? "all"] as const,
   deployments: () => ["dashboard", "deployments"] as const,
   companyRoles: () => ["dashboard", "company-roles"] as const,
+  companyRolePermissions: (roleId: string) =>
+    ["dashboard", "company-roles", roleId, "permissions"] as const,
+  editorialOverview: () => ["dashboard", "editorial", "overview"] as const,
+  editorialCategories: () => ["dashboard", "editorial", "categories"] as const,
+  editorialTags: () => ["dashboard", "editorial", "tags"] as const,
+  editorialPosts: () => ["dashboard", "editorial", "posts"] as const,
+  editorialPost: (id: string) =>
+    ["dashboard", "editorial", "posts", id] as const,
+  editorialPostRevisions: (id: string) =>
+    ["dashboard", "editorial", "posts", id, "revisions"] as const,
+  mediaAssets: () => ["dashboard", "media-assets"] as const,
+  jobPostings: () => ["dashboard", "careers", "jobs"] as const,
+  jobApplications: () => ["dashboard", "careers", "applications"] as const,
+  contactInquiries: () => ["dashboard", "inquiries"] as const,
   departmentResources: (departmentId: string) =>
     ["dashboard", "company-departments", departmentId, "resources"] as const,
   applicationKeyOptions: (applicationId: string) =>
@@ -2189,4 +2247,412 @@ export function fleetOverviewQueryOptions(
         "Could not load fleet overview.",
       ),
   });
+}
+
+// ─── Permissions & Role Permissions ──────────────────────────────────────────
+
+export function createPermissionMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (input: CreatePermissionRequest) =>
+      unwrap<Permission>(
+        createPermission({ body: input }),
+        "Could not create permission.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.companyRoles(),
+      }),
+  };
+}
+
+export function deletePermissionMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<unknown>(
+        deletePermission({ path: { id } }),
+        "Could not delete permission.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.companyRoles(),
+      }),
+  };
+}
+
+export function companyRolePermissionsQueryOptions(roleId: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.companyRolePermissions(roleId),
+    enabled: Boolean(roleId),
+    queryFn: () =>
+      unwrap<Permission[]>(
+        listCompanyRolePermissions({ path: { id: roleId } }),
+        "Could not load role permissions.",
+      ),
+  });
+}
+
+export function setCompanyRolePermissionsMutationOptions(
+  queryClient: QueryClient,
+) {
+  return {
+    mutationFn: ({
+      roleId,
+      permissionIds,
+    }: {
+      roleId: string;
+      permissionIds: string[];
+    }) =>
+      unwrap<Permission[]>(
+        setCompanyRolePermissions({
+          path: { id: roleId },
+          body: { permission_ids: permissionIds },
+        }),
+        "Could not update role permissions.",
+      ),
+    onSuccess: (_data: Permission[], variables: { roleId: string }) => {
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.companyRolePermissions(variables.roleId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.companyRoles(),
+      });
+    },
+  };
+}
+
+// ─── Editorial Studio & Media Library ────────────────────────────────────────
+
+export function editorialOverviewQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.editorialOverview(),
+    queryFn: () =>
+      unwrap<EditorialOverviewDto>(
+        getEditorialOverview(),
+        "Could not load editorial overview.",
+      ),
+  });
+}
+
+export function editorialCategoriesQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.editorialCategories(),
+    queryFn: () =>
+      unwrap<MediaCategory[]>(
+        adminListMediaCategories(),
+        "Could not load media categories.",
+      ),
+  });
+}
+
+export function editorialTagsQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.editorialTags(),
+    queryFn: () =>
+      unwrap<MediaTag[]>(adminListMediaTags(), "Could not load media tags."),
+  });
+}
+
+export function editorialPostsQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.editorialPosts(),
+    queryFn: () =>
+      unwrap<EditorialPost[]>(
+        adminListEditorialPosts(),
+        "Could not load editorial posts.",
+      ),
+  });
+}
+
+export function editorialPostQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.editorialPost(id),
+    enabled: Boolean(id),
+    queryFn: () =>
+      unwrap<EditorialPost>(
+        adminGetEditorialPost({ path: { id } }),
+        "Could not load editorial post.",
+      ),
+  });
+}
+
+export function editorialPostRevisionsQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.editorialPostRevisions(id),
+    enabled: Boolean(id),
+    queryFn: () =>
+      unwrap<EditorialPostRevision[]>(
+        adminListEditorialPostRevisions({ path: { id } }),
+        "Could not load post revisions.",
+      ),
+  });
+}
+
+export function createEditorialPostMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (input: CreateEditorialPostRequest) =>
+      unwrap<EditorialPost>(
+        adminCreateEditorialPost({ body: input }),
+        "Could not create editorial post.",
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialPosts(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialOverview(),
+      });
+    },
+  };
+}
+
+export function updateEditorialPostMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateEditorialPostRequest;
+    }) =>
+      unwrap<EditorialPost>(
+        adminUpdateEditorialPost({ path: { id }, body: input }),
+        "Could not update editorial post.",
+      ),
+    onSuccess: (updated: EditorialPost) => {
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialPosts(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialPost(updated.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialPostRevisions(updated.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialOverview(),
+      });
+    },
+  };
+}
+
+export function deleteEditorialPostMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<unknown>(
+        adminDeleteEditorialPost({ path: { id } }),
+        "Could not delete editorial post.",
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialPosts(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.editorialOverview(),
+      });
+    },
+  };
+}
+
+export function mediaAssetsQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.mediaAssets(),
+    queryFn: () =>
+      unwrap<MediaAsset[]>(
+        adminListMediaAssets(),
+        "Could not load media assets.",
+      ),
+  });
+}
+
+export function createMediaAssetMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (input: CreateMediaAssetRequest) =>
+      unwrap<MediaAsset>(
+        adminCreateMediaAsset({ body: input }),
+        "Could not create media asset.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.mediaAssets(),
+      }),
+  };
+}
+
+export function updateMediaAssetMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateMediaAssetRequest;
+    }) =>
+      unwrap<MediaAsset>(
+        adminUpdateMediaAsset({ path: { id }, body: input }),
+        "Could not update media asset.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.mediaAssets(),
+      }),
+  };
+}
+
+export function deleteMediaAssetMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<unknown>(
+        adminDeleteMediaAsset({ path: { id } }),
+        "Could not delete media asset.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.mediaAssets(),
+      }),
+  };
+}
+
+// ─── Careers & Inquiries ─────────────────────────────────────────────────────
+
+export function jobPostingsQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.jobPostings(),
+    queryFn: () =>
+      unwrap<JobPosting[]>(
+        adminListJobPostings(),
+        "Could not load job postings.",
+      ),
+  });
+}
+
+export function createJobPostingMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (input: CreateJobPostingRequest) =>
+      unwrap<JobPosting>(
+        adminCreateJobPosting({ body: input }),
+        "Could not create job posting.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.jobPostings(),
+      }),
+  };
+}
+
+export function updateJobPostingMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateJobPostingRequest;
+    }) =>
+      unwrap<JobPosting>(
+        adminUpdateJobPosting({ path: { id }, body: input }),
+        "Could not update job posting.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.jobPostings(),
+      }),
+  };
+}
+
+export function deleteJobPostingMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: (id: string) =>
+      unwrap<unknown>(
+        adminDeleteJobPosting({ path: { id } }),
+        "Could not delete job posting.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.jobPostings(),
+      }),
+  };
+}
+
+export function jobApplicationsQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.jobApplications(),
+    queryFn: () =>
+      unwrap<JobApplication[]>(
+        adminListJobApplications({ path: { job_posting_id: null } }),
+        "Could not load job applications.",
+      ),
+  });
+}
+
+export function updateJobApplicationMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateJobApplicationRequest;
+    }) =>
+      unwrap<JobApplication>(
+        adminUpdateJobApplication({ path: { id }, body: input }),
+        "Could not update job application.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.jobApplications(),
+      }),
+  };
+}
+
+export function companyEmployeesQueryOptions() {
+  return queryOptions({
+    queryKey: ["dashboard", "company-employees"] as const,
+    queryFn: () =>
+      unwrap<Employee[]>(
+        listCompanyEmployees(),
+        "Could not load company employees.",
+      ),
+  });
+}
+
+export function companyDepartmentsQueryOptions() {
+  return queryOptions({
+    queryKey: ["dashboard", "company-departments"] as const,
+    queryFn: () =>
+      unwrap<Department[]>(
+        listCompanyDepartments(),
+        "Could not load company departments.",
+      ),
+  });
+}
+
+export function contactInquiriesQueryOptions() {
+  return queryOptions({
+    queryKey: dashboardQueryKeys.contactInquiries(),
+    queryFn: () =>
+      unwrap<ContactInquiry[]>(
+        adminListContactInquiries(),
+        "Could not load contact inquiries.",
+      ),
+  });
+}
+
+export function updateContactInquiryMutationOptions(queryClient: QueryClient) {
+  return {
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateContactInquiryRequest;
+    }) =>
+      unwrap<ContactInquiry>(
+        adminUpdateContactInquiry({ path: { id }, body: input }),
+        "Could not update contact inquiry.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueryKeys.contactInquiries(),
+      }),
+  };
 }

@@ -6,6 +6,7 @@ use crate::application::applications::*;
 use crate::application::catalog::*;
 use crate::application::customers::*;
 use crate::application::deployments::*;
+use crate::application::editorial::*;
 use crate::application::employees::*;
 use crate::application::entitlements::*;
 use crate::application::licenses::*;
@@ -24,12 +25,14 @@ use crate::domain::audit::*;
 use crate::domain::catalog::*;
 use crate::domain::customers::*;
 use crate::domain::deployments::*;
+use crate::domain::editorial::*;
 use crate::domain::employees::*;
 use crate::domain::entitlements::*;
 use crate::domain::licenses::*;
 use crate::domain::rbac::*;
 use crate::domain::releases::*;
 use crate::domain::signing::*;
+use crate::domain::templates::*;
 use crate::domain::users::*;
 use crate::http::handlers::*;
 
@@ -58,6 +61,10 @@ use crate::http::handlers::*;
         company::create_role,
         company::update_role,
         company::delete_role,
+        company::list_role_permissions,
+        company::set_role_permissions,
+        company::grant_role_permission,
+        company::revoke_role_permission,
         institution_directory::search_orbis_institutions,
         application_keys::claim_key,
         public::public_activate,
@@ -98,6 +105,8 @@ use crate::http::handlers::*;
         employees::get_employee,
         employees::update_employee,
         rbac::list_roles,
+        rbac::create_permission,
+        rbac::delete_permission,
         rbac::create_role,
         rbac::update_role,
         rbac::delete_role,
@@ -195,7 +204,52 @@ use crate::http::handlers::*;
         releases::list_artifacts,
         audit::list_recent_audit,
         audit::list_application_audit,
-        audit::list_org_audit
+        audit::list_org_audit,
+        editorial::list_public_categories,
+        editorial::list_public_tags,
+        editorial::list_public_posts,
+        editorial::list_public_posts_paginated,
+        editorial::get_public_post,
+        editorial::list_public_press_assets,
+        editorial::list_public_jobs,
+        editorial::get_public_job,
+        editorial::submit_public_job_application,
+        editorial::submit_public_contact_inquiry,
+        editorial::get_editorial_overview,
+        editorial::admin_list_categories,
+        editorial::admin_create_category,
+        editorial::admin_list_tags,
+        editorial::admin_create_tag,
+        editorial::admin_list_posts,
+        editorial::admin_create_post,
+        editorial::admin_get_post,
+        editorial::admin_update_post,
+        editorial::admin_delete_post,
+        editorial::admin_list_post_revisions,
+        editorial::admin_list_media_assets,
+        editorial::admin_presign_media_upload,
+        editorial::admin_create_media_asset,
+        editorial::admin_update_media_asset,
+        editorial::admin_delete_media_asset,
+        editorial::admin_list_jobs,
+        editorial::admin_create_job,
+        editorial::admin_update_job,
+        editorial::admin_delete_job,
+        editorial::admin_list_job_applications,
+        editorial::admin_update_job_application,
+        editorial::admin_list_inquiries,
+        editorial::admin_update_inquiry,
+        templates::admin_list_templates,
+        templates::admin_create_template,
+        templates::admin_get_template,
+        templates::admin_update_template,
+        templates::admin_delete_template,
+        templates::admin_publish_template,
+        templates::admin_archive_template,
+        templates::admin_restore_template,
+        templates::admin_set_default_template,
+        templates::admin_list_template_versions,
+        templates::admin_restore_template_version
     ),
     components(
         schemas(
@@ -216,7 +270,7 @@ use crate::http::handlers::*;
             Department, DepartmentStatus, DepartmentResources, CreateDepartmentRequest, UpdateDepartmentRequest,
             UpdateDepartmentResourcesRequest, Employee, EmploymentType, EmploymentStatus, CreateEmployeeRequest, UpdateEmployeeRequest,
             Role, Permission, CustomerMembership, MembershipStatus, CustomerInvitation, InvitationStatus,
-            CreateRoleRequest, UpdateRoleRequest, InviteMemberRequest, InviteMemberResponse,
+            CreateRoleRequest, UpdateRoleRequest, CreatePermissionRequest, SetRolePermissionsRequest, InviteMemberRequest, InviteMemberResponse,
             AssignMemberRoleRequest, rbac::AcceptInvitationRequest,
             company::CreateCompanyRoleRequest,
             company::OrganizationOverview,
@@ -242,7 +296,17 @@ use crate::http::handlers::*;
             customers::FleetSummary,
             customers::FleetApplicationSummary,
             customers::FleetInstallationItem,
-            customers::FleetCustomerItem
+            customers::FleetCustomerItem,
+            MediaCategory, MediaTag, MediaAsset, EditorialPost, EditorialPostSummary, PaginatedEditorialPostsResponse, EditorialPostRevision,
+            crate::http::handlers::editorial::PresignMediaUploadRequest,
+            crate::infrastructure::storage::PresignedUpload,
+            JobPosting, JobApplication, ContactInquiry, EditorialOverviewDto,
+            CreateCategoryRequest, CreateTagRequest, CreateMediaAssetRequest, UpdateMediaAssetRequest,
+            CreateEditorialPostRequest, UpdateEditorialPostRequest,
+            CreateJobPostingRequest, UpdateJobPostingRequest,
+            SubmitJobApplicationRequest, UpdateJobApplicationRequest,
+            SubmitContactInquiryRequest, UpdateContactInquiryRequest,
+            DesignTemplate, DesignTemplateVersion, CreateDesignTemplateRequest, UpdateDesignTemplateRequest
         )
     ),
     modifiers(&ReleaseSecurityAddon),

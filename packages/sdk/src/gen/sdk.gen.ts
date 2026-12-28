@@ -64,6 +64,18 @@ import type {
   ListApplicationAuditResponse,
   ListOrgAuditData,
   ListOrgAuditResponse,
+  AdminListJobApplicationsData,
+  AdminListJobApplicationsResponse,
+  AdminUpdateJobApplicationData,
+  AdminUpdateJobApplicationResponse,
+  AdminListJobPostingsData,
+  AdminListJobPostingsResponse,
+  AdminCreateJobPostingData,
+  AdminCreateJobPostingResponse,
+  AdminDeleteJobPostingData,
+  AdminDeleteJobPostingResponse,
+  AdminUpdateJobPostingData,
+  AdminUpdateJobPostingResponse,
   ListCompanyDepartmentsData,
   ListCompanyDepartmentsResponse,
   CreateCompanyDepartmentData,
@@ -94,6 +106,14 @@ import type {
   DeleteCompanyRoleResponse,
   UpdateCompanyRoleData,
   UpdateCompanyRoleResponse,
+  ListCompanyRolePermissionsData,
+  ListCompanyRolePermissionsResponse,
+  SetCompanyRolePermissionsData,
+  SetCompanyRolePermissionsResponse,
+  RevokeCompanyRolePermissionData,
+  RevokeCompanyRolePermissionResponse,
+  GrantCompanyRolePermissionData,
+  GrantCompanyRolePermissionResponse,
   ListCustomersData,
   ListCustomersResponse,
   CreateCustomerData,
@@ -174,6 +194,28 @@ import type {
   GetEditionResponse,
   UpdateEditionData,
   UpdateEditionResponse,
+  AdminListMediaCategoriesData,
+  AdminListMediaCategoriesResponse,
+  AdminCreateMediaCategoryData,
+  AdminCreateMediaCategoryResponse,
+  GetEditorialOverviewData,
+  GetEditorialOverviewResponse,
+  AdminListEditorialPostsData,
+  AdminListEditorialPostsResponse,
+  AdminCreateEditorialPostData,
+  AdminCreateEditorialPostResponse,
+  AdminDeleteEditorialPostData,
+  AdminDeleteEditorialPostResponse,
+  AdminGetEditorialPostData,
+  AdminGetEditorialPostResponse,
+  AdminUpdateEditorialPostData,
+  AdminUpdateEditorialPostResponse,
+  AdminListEditorialPostRevisionsData,
+  AdminListEditorialPostRevisionsResponse,
+  AdminListMediaTagsData,
+  AdminListMediaTagsResponse,
+  AdminCreateMediaTagData,
+  AdminCreateMediaTagResponse,
   DeleteEntitlementData,
   DeleteEntitlementResponse,
   GetEntitlementData,
@@ -182,6 +224,10 @@ import type {
   UpdateEntitlementResponse,
   GetFleetOverviewData,
   GetFleetOverviewResponse,
+  AdminListContactInquiriesData,
+  AdminListContactInquiriesResponse,
+  AdminUpdateContactInquiryData,
+  AdminUpdateContactInquiryResponse,
   GetKeyData,
   GetKeyResponse,
   UpdateKeyData,
@@ -210,12 +256,26 @@ import type {
   GetLimitResponse,
   UpdateLimitData,
   UpdateLimitResponse,
+  AdminListMediaAssetsData,
+  AdminListMediaAssetsResponse,
+  AdminCreateMediaAssetData,
+  AdminCreateMediaAssetResponse,
+  AdminPresignMediaUploadData,
+  AdminPresignMediaUploadResponse,
+  AdminDeleteMediaAssetData,
+  AdminDeleteMediaAssetResponse,
+  AdminUpdateMediaAssetData,
+  AdminUpdateMediaAssetResponse,
   RevokeApiKeyData,
   RevokeApiKeyResponse,
   GetOrganizationOverviewData,
   GetOrganizationOverviewResponse,
   ListPermissionsData,
   ListPermissionsResponse,
+  CreatePermissionData,
+  CreatePermissionResponse,
+  DeletePermissionData,
+  DeletePermissionResponse,
   DeletePlanData,
   DeletePlanResponse,
   GetPlanData,
@@ -234,6 +294,28 @@ import type {
   RestoreReleaseResponse,
   WithdrawReleaseData,
   WithdrawReleaseResponse,
+  AdminListTemplatesData,
+  AdminListTemplatesResponse,
+  AdminCreateTemplateData,
+  AdminCreateTemplateResponse,
+  AdminDeleteTemplateData,
+  AdminDeleteTemplateResponse,
+  AdminGetTemplateData,
+  AdminGetTemplateResponse,
+  AdminUpdateTemplateData,
+  AdminUpdateTemplateResponse,
+  AdminArchiveTemplateData,
+  AdminArchiveTemplateResponse,
+  AdminPublishTemplateData,
+  AdminPublishTemplateResponse,
+  AdminRestoreTemplateData,
+  AdminRestoreTemplateResponse,
+  AdminSetDefaultTemplateData,
+  AdminSetDefaultTemplateResponse,
+  AdminListTemplateVersionsData,
+  AdminListTemplateVersionsResponse,
+  AdminRestoreTemplateVersionData,
+  AdminRestoreTemplateVersionResponse,
   ListTrialDevicesData,
   ListTrialDevicesResponse,
   UpdateTrialDeviceCustomerData,
@@ -292,6 +374,14 @@ import type {
   ListMySessionsResponse,
   RevokeMySessionData,
   RevokeMySessionResponse,
+  ListPublicJobPostingsData,
+  ListPublicJobPostingsResponse,
+  SubmitPublicJobApplicationData,
+  SubmitPublicJobApplicationResponse,
+  GetPublicJobPostingData,
+  GetPublicJobPostingResponse,
+  SubmitPublicContactInquiryData,
+  SubmitPublicContactInquiryResponse,
   GetActivePublicKeyData,
   GetActivePublicKeyResponse,
   ClaimKeyData,
@@ -302,6 +392,18 @@ import type {
   PublicDeactivateResponse,
   PublicRefreshData,
   PublicRefreshResponse,
+  ListPublicMediaCategoriesData,
+  ListPublicMediaCategoriesResponse,
+  ListPublicMediaPostsData,
+  ListPublicMediaPostsResponse,
+  ListPublicMediaPostsPaginatedData,
+  ListPublicMediaPostsPaginatedResponse,
+  GetPublicMediaPostData,
+  GetPublicMediaPostResponse,
+  ListPublicPressAssetsData,
+  ListPublicPressAssetsResponse,
+  ListPublicMediaTagsData,
+  ListPublicMediaTagsResponse,
   SearchOrbisInstitutionsData,
   SearchOrbisInstitutionsResponse,
   CreateTrialChallengeData,
@@ -777,6 +879,132 @@ export const listOrgAudit = <ThrowOnError extends boolean = false>(
   });
 };
 
+export const adminListJobApplications = <ThrowOnError extends boolean = false>(
+  options: Options<AdminListJobApplicationsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    AdminListJobApplicationsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/careers/applications",
+    ...options,
+  });
+};
+
+export const adminUpdateJobApplication = <ThrowOnError extends boolean = false>(
+  options: Options<AdminUpdateJobApplicationData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    AdminUpdateJobApplicationResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/careers/applications/{id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminListJobPostings = <ThrowOnError extends boolean = false>(
+  options?: Options<AdminListJobPostingsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    AdminListJobPostingsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/careers/jobs",
+    ...options,
+  });
+};
+
+export const adminCreateJobPosting = <ThrowOnError extends boolean = false>(
+  options: Options<AdminCreateJobPostingData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminCreateJobPostingResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/careers/jobs",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminDeleteJobPosting = <ThrowOnError extends boolean = false>(
+  options: Options<AdminDeleteJobPostingData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    AdminDeleteJobPostingResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/careers/jobs/{id}",
+    ...options,
+  });
+};
+
+export const adminUpdateJobPosting = <ThrowOnError extends boolean = false>(
+  options: Options<AdminUpdateJobPostingData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    AdminUpdateJobPostingResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/careers/jobs/{id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
 export const listCompanyDepartments = <ThrowOnError extends boolean = false>(
   options?: Options<ListCompanyDepartmentsData, ThrowOnError>,
 ) => {
@@ -1091,6 +1319,92 @@ export const updateCompanyRole = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options?.headers,
     },
+  });
+};
+
+export const listCompanyRolePermissions = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ListCompanyRolePermissionsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    ListCompanyRolePermissionsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/company/roles/{id}/permissions",
+    ...options,
+  });
+};
+
+export const setCompanyRolePermissions = <ThrowOnError extends boolean = false>(
+  options: Options<SetCompanyRolePermissionsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    SetCompanyRolePermissionsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/company/roles/{id}/permissions",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const revokeCompanyRolePermission = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<RevokeCompanyRolePermissionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    RevokeCompanyRolePermissionResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/company/roles/{id}/permissions/{permission_id}",
+    ...options,
+  });
+};
+
+export const grantCompanyRolePermission = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GrantCompanyRolePermissionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    GrantCompanyRolePermissionResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/company/roles/{id}/permissions/{permission_id}",
+    ...options,
   });
 };
 
@@ -1738,6 +2052,233 @@ export const updateEdition = <ThrowOnError extends boolean = false>(
   });
 };
 
+export const adminListMediaCategories = <ThrowOnError extends boolean = false>(
+  options?: Options<AdminListMediaCategoriesData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    AdminListMediaCategoriesResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/categories",
+    ...options,
+  });
+};
+
+export const adminCreateMediaCategory = <ThrowOnError extends boolean = false>(
+  options: Options<AdminCreateMediaCategoryData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminCreateMediaCategoryResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/categories",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const getEditorialOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<GetEditorialOverviewData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    GetEditorialOverviewResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/overview",
+    ...options,
+  });
+};
+
+export const adminListEditorialPosts = <ThrowOnError extends boolean = false>(
+  options?: Options<AdminListEditorialPostsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    AdminListEditorialPostsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/posts",
+    ...options,
+  });
+};
+
+export const adminCreateEditorialPost = <ThrowOnError extends boolean = false>(
+  options: Options<AdminCreateEditorialPostData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminCreateEditorialPostResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/posts",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminDeleteEditorialPost = <ThrowOnError extends boolean = false>(
+  options: Options<AdminDeleteEditorialPostData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    AdminDeleteEditorialPostResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/posts/{id}",
+    ...options,
+  });
+};
+
+export const adminGetEditorialPost = <ThrowOnError extends boolean = false>(
+  options: Options<AdminGetEditorialPostData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    AdminGetEditorialPostResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/posts/{id}",
+    ...options,
+  });
+};
+
+export const adminUpdateEditorialPost = <ThrowOnError extends boolean = false>(
+  options: Options<AdminUpdateEditorialPostData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    AdminUpdateEditorialPostResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/posts/{id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminListEditorialPostRevisions = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<AdminListEditorialPostRevisionsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    AdminListEditorialPostRevisionsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/posts/{id}/revisions",
+    ...options,
+  });
+};
+
+export const adminListMediaTags = <ThrowOnError extends boolean = false>(
+  options?: Options<AdminListMediaTagsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    AdminListMediaTagsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/tags",
+    ...options,
+  });
+};
+
+export const adminCreateMediaTag = <ThrowOnError extends boolean = false>(
+  options: Options<AdminCreateMediaTagData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminCreateMediaTagResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/editorial/tags",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
 export const deleteEntitlement = <ThrowOnError extends boolean = false>(
   options: Options<DeleteEntitlementData, ThrowOnError>,
 ) => {
@@ -1791,6 +2332,48 @@ export const getFleetOverview = <ThrowOnError extends boolean = false>(
   >({
     url: "/api/v1/admin/fleet",
     ...options,
+  });
+};
+
+export const adminListContactInquiries = <ThrowOnError extends boolean = false>(
+  options?: Options<AdminListContactInquiriesData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    AdminListContactInquiriesResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/inquiries",
+    ...options,
+  });
+};
+
+export const adminUpdateContactInquiry = <ThrowOnError extends boolean = false>(
+  options: Options<AdminUpdateContactInquiryData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    AdminUpdateContactInquiryResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/inquiries/{id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
   });
 };
 
@@ -2004,6 +2587,107 @@ export const updateLimit = <ThrowOnError extends boolean = false>(
   });
 };
 
+export const adminListMediaAssets = <ThrowOnError extends boolean = false>(
+  options?: Options<AdminListMediaAssetsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    AdminListMediaAssetsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/media-assets",
+    ...options,
+  });
+};
+
+export const adminCreateMediaAsset = <ThrowOnError extends boolean = false>(
+  options: Options<AdminCreateMediaAssetData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminCreateMediaAssetResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/media-assets",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminPresignMediaUpload = <ThrowOnError extends boolean = false>(
+  options: Options<AdminPresignMediaUploadData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminPresignMediaUploadResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/media-assets/presign-upload",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminDeleteMediaAsset = <ThrowOnError extends boolean = false>(
+  options: Options<AdminDeleteMediaAssetData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    AdminDeleteMediaAssetResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/media-assets/{id}",
+    ...options,
+  });
+};
+
+export const adminUpdateMediaAsset = <ThrowOnError extends boolean = false>(
+  options: Options<AdminUpdateMediaAssetData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    AdminUpdateMediaAssetResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/media-assets/{id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
 export const revokeApiKey = <ThrowOnError extends boolean = false>(
   options: Options<RevokeApiKeyData, ThrowOnError>,
 ) => {
@@ -2051,6 +2735,48 @@ export const listPermissions = <ThrowOnError extends boolean = false>(
     ThrowOnError
   >({
     url: "/api/v1/admin/permissions",
+    ...options,
+  });
+};
+
+export const createPermission = <ThrowOnError extends boolean = false>(
+  options: Options<CreatePermissionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    CreatePermissionResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/permissions",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const deletePermission = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePermissionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    DeletePermissionResponse,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        scheme: "bearer",
+        type: "http",
+      },
+    ],
+    url: "/api/v1/admin/permissions/{id}",
     ...options,
   });
 };
@@ -2216,6 +2942,159 @@ export const withdrawRelease = <ThrowOnError extends boolean = false>(
       },
     ],
     url: "/api/v1/admin/releases/{id}/withdraw",
+    ...options,
+  });
+};
+
+export const adminListTemplates = <ThrowOnError extends boolean = false>(
+  options: Options<AdminListTemplatesData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    AdminListTemplatesResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates",
+    ...options,
+  });
+};
+
+export const adminCreateTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminCreateTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminCreateTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminDeleteTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminDeleteTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).delete<
+    AdminDeleteTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}",
+    ...options,
+  });
+};
+
+export const adminGetTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminGetTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    AdminGetTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}",
+    ...options,
+  });
+};
+
+export const adminUpdateTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminUpdateTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).put<
+    AdminUpdateTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const adminArchiveTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminArchiveTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminArchiveTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}/archive",
+    ...options,
+  });
+};
+
+export const adminPublishTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminPublishTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminPublishTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}/publish",
+    ...options,
+  });
+};
+
+export const adminRestoreTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminRestoreTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminRestoreTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}/restore",
+    ...options,
+  });
+};
+
+export const adminSetDefaultTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<AdminSetDefaultTemplateData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminSetDefaultTemplateResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}/set-default",
+    ...options,
+  });
+};
+
+export const adminListTemplateVersions = <ThrowOnError extends boolean = false>(
+  options: Options<AdminListTemplateVersionsData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    AdminListTemplateVersionsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}/versions",
+    ...options,
+  });
+};
+
+export const adminRestoreTemplateVersion = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<AdminRestoreTemplateVersionData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    AdminRestoreTemplateVersionResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/admin/templates/{id}/versions/{version_id}/restore",
     ...options,
   });
 };
@@ -2705,6 +3584,70 @@ export const revokeMySession = <ThrowOnError extends boolean = false>(
   });
 };
 
+export const listPublicJobPostings = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPublicJobPostingsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    ListPublicJobPostingsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/careers",
+    ...options,
+  });
+};
+
+export const submitPublicJobApplication = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SubmitPublicJobApplicationData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    SubmitPublicJobApplicationResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/careers/{id}/apply",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
+export const getPublicJobPosting = <ThrowOnError extends boolean = false>(
+  options: Options<GetPublicJobPostingData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    GetPublicJobPostingResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/careers/{slug}",
+    ...options,
+  });
+};
+
+export const submitPublicContactInquiry = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SubmitPublicContactInquiryData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).post<
+    SubmitPublicContactInquiryResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/contact",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+  });
+};
+
 export const getActivePublicKey = <ThrowOnError extends boolean = false>(
   options?: Options<GetActivePublicKeyData, ThrowOnError>,
 ) => {
@@ -2783,6 +3726,86 @@ export const publicRefresh = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options?.headers,
     },
+  });
+};
+
+export const listPublicMediaCategories = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPublicMediaCategoriesData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    ListPublicMediaCategoriesResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/media/categories",
+    ...options,
+  });
+};
+
+export const listPublicMediaPosts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPublicMediaPostsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    ListPublicMediaPostsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/media/posts",
+    ...options,
+  });
+};
+
+export const listPublicMediaPostsPaginated = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListPublicMediaPostsPaginatedData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    ListPublicMediaPostsPaginatedResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/media/posts/paginated",
+    ...options,
+  });
+};
+
+export const getPublicMediaPost = <ThrowOnError extends boolean = false>(
+  options: Options<GetPublicMediaPostData, ThrowOnError>,
+) => {
+  return (options.client ?? _heyApiClient).get<
+    GetPublicMediaPostResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/media/posts/{slug}",
+    ...options,
+  });
+};
+
+export const listPublicPressAssets = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPublicPressAssetsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    ListPublicPressAssetsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/media/press-assets",
+    ...options,
+  });
+};
+
+export const listPublicMediaTags = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPublicMediaTagsData, ThrowOnError>,
+) => {
+  return (options?.client ?? _heyApiClient).get<
+    ListPublicMediaTagsResponse,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/public/media/tags",
+    ...options,
   });
 };
 

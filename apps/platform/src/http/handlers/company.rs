@@ -9,7 +9,7 @@ use crate::application::employees::{
     CreateDepartmentRequest, CreateEmployeeRequest, UpdateDepartmentRequest,
     UpdateDepartmentResourcesRequest, UpdateEmployeeRequest,
 };
-use crate::application::rbac::{CreateRoleRequest, UpdateRoleRequest};
+use crate::application::rbac::{CreateRoleRequest, SetRolePermissionsRequest, UpdateRoleRequest};
 use crate::domain::applications::ApplicationStatus;
 use crate::domain::audit::AuditEvent;
 use crate::domain::customers::CustomerStatus;
@@ -349,6 +349,103 @@ pub async fn update_role(
     require_company_admin(&state, &auth).await?;
     Ok(Json(
         state.rbac_service.update_company_role(id, request).await?,
+    ))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/company/roles/{id}/permissions",
+    operation_id = "list_company_role_permissions",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company role ID")),
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Permissions assigned to company role", body = Vec<crate::domain::rbac::Permission>))
+)]
+pub async fn list_role_permissions(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<crate::domain::rbac::Permission>>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state.rbac_service.list_company_role_permissions(id).await?,
+    ))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/v1/admin/company/roles/{id}/permissions",
+    operation_id = "set_company_role_permissions",
+    tag = "company",
+    params(("id" = Uuid, Path, description = "Company role ID")),
+    request_body = SetRolePermissionsRequest,
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Updated permissions assigned to company role", body = Vec<crate::domain::rbac::Permission>))
+)]
+pub async fn set_role_permissions(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<SetRolePermissionsRequest>,
+) -> Result<Json<Vec<crate::domain::rbac::Permission>>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .rbac_service
+            .set_company_role_permissions(id, request.permission_ids)
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/company/roles/{id}/permissions/{permission_id}",
+    operation_id = "grant_company_role_permission",
+    tag = "company",
+    params(
+        ("id" = Uuid, Path, description = "Company role ID"),
+        ("permission_id" = Uuid, Path, description = "Permission ID")
+    ),
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Permission granted to company role", body = Vec<crate::domain::rbac::Permission>))
+)]
+pub async fn grant_role_permission(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path((id, permission_id)): Path<(Uuid, Uuid)>,
+) -> Result<Json<Vec<crate::domain::rbac::Permission>>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .rbac_service
+            .grant_company_role_permission(id, permission_id)
+            .await?,
+    ))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/api/v1/admin/company/roles/{id}/permissions/{permission_id}",
+    operation_id = "revoke_company_role_permission",
+    tag = "company",
+    params(
+        ("id" = Uuid, Path, description = "Company role ID"),
+        ("permission_id" = Uuid, Path, description = "Permission ID")
+    ),
+    security(("sessionBearer" = [])),
+    responses((status = 200, description = "Permission revoked from company role", body = Vec<crate::domain::rbac::Permission>))
+)]
+pub async fn revoke_role_permission(
+    auth: AuthUser,
+    State(state): State<AppState>,
+    Path((id, permission_id)): Path<(Uuid, Uuid)>,
+) -> Result<Json<Vec<crate::domain::rbac::Permission>>> {
+    require_company_admin(&state, &auth).await?;
+    Ok(Json(
+        state
+            .rbac_service
+            .revoke_company_role_permission(id, permission_id)
+            .await?,
     ))
 }
 

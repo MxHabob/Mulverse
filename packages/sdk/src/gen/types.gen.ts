@@ -319,6 +319,20 @@ export type ClaimApplicationKeyResponse = {
   valid_until?: string | null;
 };
 
+export type ContactInquiry = {
+  assigned_employee_id?: string | null;
+  company_name?: string | null;
+  created_at: string;
+  email: string;
+  full_name: string;
+  id: string;
+  inquiry_type: string;
+  message: string;
+  status: string;
+  subject: string;
+  updated_at: string;
+};
+
 export type CreateApplicationRequest = {
   application_type: ApplicationType;
   description?: string | null;
@@ -337,6 +351,15 @@ export type CreateArtifactRequest = {
   platform: string;
   signature?: string | null;
   storage_path: string;
+};
+
+export type CreateCategoryRequest = {
+  description_ar?: string | null;
+  description_en?: string | null;
+  name_ar: string;
+  name_en: string;
+  slug: string;
+  sort_order?: number | null;
 };
 
 export type CreateChannelRequest = {
@@ -377,11 +400,61 @@ export type CreateDeploymentRequest = {
   name: string;
 };
 
+export type CreateDesignTemplateRequest = {
+  description?: string | null;
+  description_ar?: string | null;
+  description_en?: string | null;
+  document_json?: string | null;
+  document_type?: string | null;
+  entity_type?: string | null;
+  locale?: string | null;
+  margins_json?: string | null;
+  name: string;
+  name_ar?: string | null;
+  name_en?: string | null;
+  orientation?: string | null;
+  page_height_mm?: number | null;
+  page_size?: string | null;
+  page_width_mm?: number | null;
+  tags?: string | null;
+};
+
 export type CreateEditionRequest = {
   description?: string | null;
   display_order?: number | null;
   name: string;
   stable_key: string;
+};
+
+export type CreateEditorialPostRequest = {
+  author_employee_id?: string | null;
+  body_json_ar: string;
+  body_json_en: string;
+  category_id: string;
+  cover_asset_id?: string | null;
+  event_end_at?: string | null;
+  event_location?: string | null;
+  event_start_at?: string | null;
+  excerpt_ar?: string | null;
+  excerpt_en?: string | null;
+  featured?: boolean | null;
+  og_image_url?: string | null;
+  post_type: string;
+  product_slug?: string | null;
+  reviewer_employee_id?: string | null;
+  scheduled_at?: string | null;
+  seo_description_ar?: string | null;
+  seo_description_en?: string | null;
+  seo_title_ar?: string | null;
+  seo_title_en?: string | null;
+  slug: string;
+  status?: string | null;
+  subtitle_ar?: string | null;
+  subtitle_en?: string | null;
+  tag_ids?: Array<string> | null;
+  title_ar: string;
+  title_en: string;
+  video_url?: string | null;
 };
 
 export type CreateEmployeeRequest = {
@@ -403,6 +476,25 @@ export type CreateEntitlementRequest = {
   entitlement_type: EntitlementType;
   name: string;
   stable_key: string;
+};
+
+export type CreateJobPostingRequest = {
+  department_id?: string | null;
+  description_json_ar: string;
+  description_json_en: string;
+  employment_type: string;
+  hiring_manager_employee_id?: string | null;
+  location_ar: string;
+  location_en: string;
+  requirements_ar?: string | null;
+  requirements_en?: string | null;
+  slug: string;
+  status?: string | null;
+  summary_ar: string;
+  summary_en: string;
+  title_ar: string;
+  title_en: string;
+  work_mode: string;
 };
 
 export type CreateLicenseRequest = {
@@ -429,6 +521,33 @@ export type CreateLimitRequest = {
   unit?: string | null;
 };
 
+export type CreateMediaAssetRequest = {
+  alt_ar?: string | null;
+  alt_en?: string | null;
+  caption_ar?: string | null;
+  caption_en?: string | null;
+  duration_seconds?: number | null;
+  file_size_bytes?: number | null;
+  height?: number | null;
+  is_press_asset?: boolean | null;
+  kind: string;
+  mime_type: string;
+  press_category?: string | null;
+  thumbnail_url?: string | null;
+  title_ar: string;
+  title_en: string;
+  uploaded_by_employee_id?: string | null;
+  url: string;
+  width?: number | null;
+};
+
+export type CreatePermissionRequest = {
+  action: string;
+  description?: string | null;
+  resource: string;
+  scope?: string | null;
+};
+
 export type CreatePlanRequest = {
   description?: string | null;
   display_order?: number | null;
@@ -452,6 +571,12 @@ export type CreateRoleRequest = {
   description?: string | null;
   name: string;
   permission_ids?: Array<string> | null;
+  slug: string;
+};
+
+export type CreateTagRequest = {
+  name_ar: string;
+  name_en: string;
   slug: string;
 };
 
@@ -561,6 +686,123 @@ export type DeploymentEndpoint = {
 export type DeploymentStatus = "active" | "suspended" | "revoked";
 
 export type DeploymentVerificationStatus = "pending" | "verified" | "failed";
+
+export type DesignTemplate = {
+  created_at: string;
+  description?: string | null;
+  description_ar?: string | null;
+  description_en?: string | null;
+  document_json: string;
+  document_type: string;
+  entity_type: string;
+  id: string;
+  is_default: boolean;
+  locale?: string | null;
+  margins_json?: string | null;
+  name: string;
+  name_ar?: string | null;
+  name_en?: string | null;
+  org_id: string;
+  orientation: string;
+  page_height_mm?: number | null;
+  page_size: string;
+  page_width_mm?: number | null;
+  published_version?: number | null;
+  status: string;
+  tags?: string | null;
+  updated_at: string;
+  version: number;
+};
+
+export type DesignTemplateVersion = {
+  created_at: string;
+  document_json: string;
+  id: string;
+  notes?: string | null;
+  template_id: string;
+  version: number;
+};
+
+export type EditorialOverviewDto = {
+  draft_posts: number;
+  in_review_posts: number;
+  open_inquiries: number;
+  open_jobs: number;
+  press_assets: number;
+  published_posts: number;
+  total_applications: number;
+  total_assets: number;
+  total_posts: number;
+};
+
+export type EditorialPost = {
+  author_employee_id?: string | null;
+  body_json_ar: string;
+  body_json_en: string;
+  category_id: string;
+  cover_asset_id?: string | null;
+  created_at: string;
+  event_end_at?: string | null;
+  event_location?: string | null;
+  event_start_at?: string | null;
+  excerpt_ar?: string | null;
+  excerpt_en?: string | null;
+  featured: boolean;
+  id: string;
+  og_image_url?: string | null;
+  post_type: string;
+  product_slug?: string | null;
+  published_at?: string | null;
+  reading_time_minutes: number;
+  reviewer_employee_id?: string | null;
+  scheduled_at?: string | null;
+  seo_description_ar?: string | null;
+  seo_description_en?: string | null;
+  seo_title_ar?: string | null;
+  seo_title_en?: string | null;
+  slug: string;
+  status: string;
+  subtitle_ar?: string | null;
+  subtitle_en?: string | null;
+  tag_ids: Array<string>;
+  title_ar: string;
+  title_en: string;
+  updated_at: string;
+  video_url?: string | null;
+};
+
+export type EditorialPostRevision = {
+  change_summary?: string | null;
+  created_at: string;
+  editor_employee_id?: string | null;
+  id: string;
+  post_id: string;
+  snapshot_json: string;
+  version_number: number;
+};
+
+export type EditorialPostSummary = {
+  category_id: string;
+  cover_asset_id?: string | null;
+  created_at: string;
+  excerpt_ar?: string | null;
+  excerpt_en?: string | null;
+  featured: boolean;
+  id: string;
+  og_image_url?: string | null;
+  post_type: string;
+  product_slug?: string | null;
+  published_at?: string | null;
+  reading_time_minutes: number;
+  slug: string;
+  status: string;
+  subtitle_ar?: string | null;
+  subtitle_en?: string | null;
+  tag_ids: Array<string>;
+  title_ar: string;
+  title_en: string;
+  updated_at: string;
+};
 
 export type Employee = {
   created_at: string;
@@ -816,6 +1058,46 @@ export type IssueServiceApiKeyPayload = {
   scopes?: Array<string> | null;
 };
 
+export type JobApplication = {
+  assigned_employee_id?: string | null;
+  cover_letter?: string | null;
+  created_at: string;
+  email: string;
+  full_name: string;
+  id: string;
+  job_posting_id: string;
+  linkedin_url?: string | null;
+  notes?: string | null;
+  phone?: string | null;
+  portfolio_url?: string | null;
+  resume_url?: string | null;
+  status: string;
+  updated_at: string;
+};
+
+export type JobPosting = {
+  created_at: string;
+  department_id?: string | null;
+  description_json_ar: string;
+  description_json_en: string;
+  employment_type: string;
+  hiring_manager_employee_id?: string | null;
+  id: string;
+  location_ar: string;
+  location_en: string;
+  published_at?: string | null;
+  requirements_ar?: string | null;
+  requirements_en?: string | null;
+  slug: string;
+  status: string;
+  summary_ar: string;
+  summary_en: string;
+  title_ar: string;
+  title_en: string;
+  updated_at: string;
+  work_mode: string;
+};
+
 /**
  * A License grants an customer rights to use a application under specific terms.
  * Licenses are separate from Application Keys (a key activates a license).
@@ -941,6 +1223,49 @@ export type LoginResponse = {
   user: User;
 };
 
+export type MediaAsset = {
+  alt_ar?: string | null;
+  alt_en?: string | null;
+  caption_ar?: string | null;
+  caption_en?: string | null;
+  created_at: string;
+  duration_seconds?: number | null;
+  file_size_bytes?: number | null;
+  height?: number | null;
+  id: string;
+  is_press_asset: boolean;
+  kind: string;
+  mime_type: string;
+  press_category?: string | null;
+  thumbnail_url?: string | null;
+  title_ar: string;
+  title_en: string;
+  updated_at: string;
+  uploaded_by_employee_id?: string | null;
+  url: string;
+  width?: number | null;
+};
+
+export type MediaCategory = {
+  created_at: string;
+  description_ar?: string | null;
+  description_en?: string | null;
+  id: string;
+  name_ar: string;
+  name_en: string;
+  slug: string;
+  sort_order: number;
+  updated_at: string;
+};
+
+export type MediaTag = {
+  created_at: string;
+  id: string;
+  name_ar: string;
+  name_en: string;
+  slug: string;
+};
+
 export type MembershipStatus = "active" | "suspended" | "invited";
 
 export type MfaChallengeRequest = {
@@ -995,6 +1320,15 @@ export type OrganizationOverview = {
   users_total: number;
 };
 
+export type PaginatedEditorialPostsResponse = {
+  has_next: boolean;
+  items: Array<EditorialPostSummary>;
+  page: number;
+  per_page: number;
+  total: number;
+  total_pages: number;
+};
+
 export type Permission = {
   action: string;
   created_at: string;
@@ -1013,6 +1347,21 @@ export type PlanEntitlement = {
 export type PlanLimit = {
   limit_definition_id: string;
   max_value?: number | null;
+};
+
+export type PresignMediaUploadRequest = {
+  content_type?: string | null;
+  file_name: string;
+  folder?: string | null;
+};
+
+export type PresignedUpload = {
+  backend: string;
+  expires_in_secs: number;
+  method: string;
+  object_key: string;
+  public_url?: string | null;
+  upload_url: string;
 };
 
 export type PublicKeyResponse = {
@@ -1210,6 +1559,10 @@ export type ServiceKeyEntitlementDto = {
   value?: string | null;
 };
 
+export type SetRolePermissionsRequest = {
+  permission_ids: Array<string>;
+};
+
 /**
  * A signed entitlement document that can be verified offline by a application.
  * This is the artifact delivered to the application runtime.
@@ -1262,6 +1615,25 @@ export type SigningKey = {
 
 export type SigningKeyStatus = "active" | "rotated" | "revoked";
 
+export type SubmitContactInquiryRequest = {
+  company_name?: string | null;
+  email: string;
+  full_name: string;
+  inquiry_type: string;
+  message: string;
+  subject: string;
+};
+
+export type SubmitJobApplicationRequest = {
+  cover_letter?: string | null;
+  email: string;
+  full_name: string;
+  linkedin_url?: string | null;
+  phone?: string | null;
+  portfolio_url?: string | null;
+  resume_url?: string | null;
+};
+
 export type TauriUpdateManifest = {
   notes?: string | null;
   pub_date?: string | null;
@@ -1313,6 +1685,11 @@ export type UpdateApplicationRequest = {
   status?: null | ApplicationStatus;
 };
 
+export type UpdateContactInquiryRequest = {
+  assigned_employee_id?: string | null;
+  status?: string | null;
+};
+
 export type UpdateCustomerRequest = {
   custom_domain?: string | null;
   name?: string | null;
@@ -1344,11 +1721,65 @@ export type UpdateDeploymentRequest = {
   status?: null | DeploymentStatus;
 };
 
+export type UpdateDesignTemplateRequest = {
+  description?: string | null;
+  description_ar?: string | null;
+  description_en?: string | null;
+  document_json?: string | null;
+  document_type?: string | null;
+  entity_type?: string | null;
+  locale?: string | null;
+  margins_json?: string | null;
+  name?: string | null;
+  name_ar?: string | null;
+  name_en?: string | null;
+  notes?: string | null;
+  orientation?: string | null;
+  page_height_mm?: number | null;
+  page_size?: string | null;
+  page_width_mm?: number | null;
+  status?: string | null;
+  tags?: string | null;
+};
+
 export type UpdateEditionRequest = {
   description?: string | null;
   display_order?: number | null;
   name?: string | null;
   status?: null | CatalogItemStatus;
+};
+
+export type UpdateEditorialPostRequest = {
+  author_employee_id?: string | null;
+  body_json_ar?: string | null;
+  body_json_en?: string | null;
+  category_id?: string | null;
+  change_summary?: string | null;
+  cover_asset_id?: string | null;
+  editor_employee_id?: string | null;
+  event_end_at?: string | null;
+  event_location?: string | null;
+  event_start_at?: string | null;
+  excerpt_ar?: string | null;
+  excerpt_en?: string | null;
+  featured?: boolean | null;
+  og_image_url?: string | null;
+  post_type?: string | null;
+  product_slug?: string | null;
+  reviewer_employee_id?: string | null;
+  scheduled_at?: string | null;
+  seo_description_ar?: string | null;
+  seo_description_en?: string | null;
+  seo_title_ar?: string | null;
+  seo_title_en?: string | null;
+  slug?: string | null;
+  status?: string | null;
+  subtitle_ar?: string | null;
+  subtitle_en?: string | null;
+  tag_ids?: Array<string> | null;
+  title_ar?: string | null;
+  title_en?: string | null;
+  video_url?: string | null;
 };
 
 export type UpdateEmployeeRequest = {
@@ -1371,6 +1802,30 @@ export type UpdateEntitlementRequest = {
   status?: null | DefinitionStatus;
 };
 
+export type UpdateJobApplicationRequest = {
+  assigned_employee_id?: string | null;
+  notes?: string | null;
+  status?: string | null;
+};
+
+export type UpdateJobPostingRequest = {
+  department_id?: string | null;
+  description_json_ar?: string | null;
+  description_json_en?: string | null;
+  employment_type?: string | null;
+  hiring_manager_employee_id?: string | null;
+  location_ar?: string | null;
+  location_en?: string | null;
+  requirements_ar?: string | null;
+  requirements_en?: string | null;
+  status?: string | null;
+  summary_ar?: string | null;
+  summary_en?: string | null;
+  title_ar?: string | null;
+  title_en?: string | null;
+  work_mode?: string | null;
+};
+
 export type UpdateLicenseRequest = {
   edition_id?: string | null;
   entitlements: Array<GrantEntitlementInput>;
@@ -1390,6 +1845,17 @@ export type UpdateLimitRequest = {
   name?: string | null;
   status?: null | DefinitionStatus;
   unit?: string | null;
+};
+
+export type UpdateMediaAssetRequest = {
+  alt_ar?: string | null;
+  alt_en?: string | null;
+  caption_ar?: string | null;
+  caption_en?: string | null;
+  is_press_asset?: boolean | null;
+  press_category?: string | null;
+  title_ar?: string | null;
+  title_en?: string | null;
 };
 
 export type UpdatePlanRequest = {
@@ -2165,6 +2631,125 @@ export type ListOrgAuditResponses = {
 export type ListOrgAuditResponse =
   ListOrgAuditResponses[keyof ListOrgAuditResponses];
 
+export type AdminListJobApplicationsData = {
+  body?: never;
+  path: {
+    job_posting_id: string | null;
+  };
+  query?: never;
+  url: "/api/v1/admin/careers/applications";
+};
+
+export type AdminListJobApplicationsResponses = {
+  /**
+   * Job applications
+   */
+  200: Array<JobApplication>;
+};
+
+export type AdminListJobApplicationsResponse =
+  AdminListJobApplicationsResponses[keyof AdminListJobApplicationsResponses];
+
+export type AdminUpdateJobApplicationData = {
+  body: UpdateJobApplicationRequest;
+  path: {
+    /**
+     * Job application ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/careers/applications/{id}";
+};
+
+export type AdminUpdateJobApplicationResponses = {
+  /**
+   * Updated job application
+   */
+  200: JobApplication;
+};
+
+export type AdminUpdateJobApplicationResponse =
+  AdminUpdateJobApplicationResponses[keyof AdminUpdateJobApplicationResponses];
+
+export type AdminListJobPostingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/careers/jobs";
+};
+
+export type AdminListJobPostingsResponses = {
+  /**
+   * All job postings
+   */
+  200: Array<JobPosting>;
+};
+
+export type AdminListJobPostingsResponse =
+  AdminListJobPostingsResponses[keyof AdminListJobPostingsResponses];
+
+export type AdminCreateJobPostingData = {
+  body: CreateJobPostingRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/careers/jobs";
+};
+
+export type AdminCreateJobPostingResponses = {
+  /**
+   * Created job posting
+   */
+  201: JobPosting;
+};
+
+export type AdminCreateJobPostingResponse =
+  AdminCreateJobPostingResponses[keyof AdminCreateJobPostingResponses];
+
+export type AdminDeleteJobPostingData = {
+  body?: never;
+  path: {
+    /**
+     * Job posting ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/careers/jobs/{id}";
+};
+
+export type AdminDeleteJobPostingResponses = {
+  /**
+   * Deleted job posting
+   */
+  204: void;
+};
+
+export type AdminDeleteJobPostingResponse =
+  AdminDeleteJobPostingResponses[keyof AdminDeleteJobPostingResponses];
+
+export type AdminUpdateJobPostingData = {
+  body: UpdateJobPostingRequest;
+  path: {
+    /**
+     * Job posting ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/careers/jobs/{id}";
+};
+
+export type AdminUpdateJobPostingResponses = {
+  /**
+   * Updated job posting
+   */
+  200: JobPosting;
+};
+
+export type AdminUpdateJobPostingResponse =
+  AdminUpdateJobPostingResponses[keyof AdminUpdateJobPostingResponses];
+
 export type ListCompanyDepartmentsData = {
   body?: never;
   path?: never;
@@ -2464,6 +3049,102 @@ export type UpdateCompanyRoleResponses = {
 
 export type UpdateCompanyRoleResponse =
   UpdateCompanyRoleResponses[keyof UpdateCompanyRoleResponses];
+
+export type ListCompanyRolePermissionsData = {
+  body?: never;
+  path: {
+    /**
+     * Company role ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/company/roles/{id}/permissions";
+};
+
+export type ListCompanyRolePermissionsResponses = {
+  /**
+   * Permissions assigned to company role
+   */
+  200: Array<Permission>;
+};
+
+export type ListCompanyRolePermissionsResponse =
+  ListCompanyRolePermissionsResponses[keyof ListCompanyRolePermissionsResponses];
+
+export type SetCompanyRolePermissionsData = {
+  body: SetRolePermissionsRequest;
+  path: {
+    /**
+     * Company role ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/company/roles/{id}/permissions";
+};
+
+export type SetCompanyRolePermissionsResponses = {
+  /**
+   * Updated permissions assigned to company role
+   */
+  200: Array<Permission>;
+};
+
+export type SetCompanyRolePermissionsResponse =
+  SetCompanyRolePermissionsResponses[keyof SetCompanyRolePermissionsResponses];
+
+export type RevokeCompanyRolePermissionData = {
+  body?: never;
+  path: {
+    /**
+     * Company role ID
+     */
+    id: string;
+    /**
+     * Permission ID
+     */
+    permission_id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/company/roles/{id}/permissions/{permission_id}";
+};
+
+export type RevokeCompanyRolePermissionResponses = {
+  /**
+   * Permission revoked from company role
+   */
+  200: Array<Permission>;
+};
+
+export type RevokeCompanyRolePermissionResponse =
+  RevokeCompanyRolePermissionResponses[keyof RevokeCompanyRolePermissionResponses];
+
+export type GrantCompanyRolePermissionData = {
+  body?: never;
+  path: {
+    /**
+     * Company role ID
+     */
+    id: string;
+    /**
+     * Permission ID
+     */
+    permission_id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/company/roles/{id}/permissions/{permission_id}";
+};
+
+export type GrantCompanyRolePermissionResponses = {
+  /**
+   * Permission granted to company role
+   */
+  200: Array<Permission>;
+};
+
+export type GrantCompanyRolePermissionResponse =
+  GrantCompanyRolePermissionResponses[keyof GrantCompanyRolePermissionResponses];
 
 export type ListCustomersData = {
   body?: never;
@@ -3476,6 +4157,221 @@ export type UpdateEditionResponses = {
 export type UpdateEditionResponse =
   UpdateEditionResponses[keyof UpdateEditionResponses];
 
+export type AdminListMediaCategoriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/editorial/categories";
+};
+
+export type AdminListMediaCategoriesResponses = {
+  /**
+   * Media categories
+   */
+  200: Array<MediaCategory>;
+};
+
+export type AdminListMediaCategoriesResponse =
+  AdminListMediaCategoriesResponses[keyof AdminListMediaCategoriesResponses];
+
+export type AdminCreateMediaCategoryData = {
+  body: CreateCategoryRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/editorial/categories";
+};
+
+export type AdminCreateMediaCategoryResponses = {
+  /**
+   * Created category
+   */
+  201: MediaCategory;
+};
+
+export type AdminCreateMediaCategoryResponse =
+  AdminCreateMediaCategoryResponses[keyof AdminCreateMediaCategoryResponses];
+
+export type GetEditorialOverviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/editorial/overview";
+};
+
+export type GetEditorialOverviewResponses = {
+  /**
+   * Editorial & corporate CMS overview
+   */
+  200: EditorialOverviewDto;
+};
+
+export type GetEditorialOverviewResponse =
+  GetEditorialOverviewResponses[keyof GetEditorialOverviewResponses];
+
+export type AdminListEditorialPostsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    category?: string;
+    post_type?: string;
+    tag?: string;
+    search?: string;
+    sort?: string;
+    page?: number;
+    per_page?: number;
+  };
+  url: "/api/v1/admin/editorial/posts";
+};
+
+export type AdminListEditorialPostsResponses = {
+  /**
+   * All editorial posts
+   */
+  200: Array<EditorialPost>;
+};
+
+export type AdminListEditorialPostsResponse =
+  AdminListEditorialPostsResponses[keyof AdminListEditorialPostsResponses];
+
+export type AdminCreateEditorialPostData = {
+  body: CreateEditorialPostRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/editorial/posts";
+};
+
+export type AdminCreateEditorialPostResponses = {
+  /**
+   * Created editorial post
+   */
+  201: EditorialPost;
+};
+
+export type AdminCreateEditorialPostResponse =
+  AdminCreateEditorialPostResponses[keyof AdminCreateEditorialPostResponses];
+
+export type AdminDeleteEditorialPostData = {
+  body?: never;
+  path: {
+    /**
+     * Editorial post ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/editorial/posts/{id}";
+};
+
+export type AdminDeleteEditorialPostResponses = {
+  /**
+   * Deleted editorial post
+   */
+  204: void;
+};
+
+export type AdminDeleteEditorialPostResponse =
+  AdminDeleteEditorialPostResponses[keyof AdminDeleteEditorialPostResponses];
+
+export type AdminGetEditorialPostData = {
+  body?: never;
+  path: {
+    /**
+     * Editorial post ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/editorial/posts/{id}";
+};
+
+export type AdminGetEditorialPostResponses = {
+  /**
+   * Editorial post
+   */
+  200: EditorialPost;
+};
+
+export type AdminGetEditorialPostResponse =
+  AdminGetEditorialPostResponses[keyof AdminGetEditorialPostResponses];
+
+export type AdminUpdateEditorialPostData = {
+  body: UpdateEditorialPostRequest;
+  path: {
+    /**
+     * Editorial post ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/editorial/posts/{id}";
+};
+
+export type AdminUpdateEditorialPostResponses = {
+  /**
+   * Updated editorial post
+   */
+  200: EditorialPost;
+};
+
+export type AdminUpdateEditorialPostResponse =
+  AdminUpdateEditorialPostResponses[keyof AdminUpdateEditorialPostResponses];
+
+export type AdminListEditorialPostRevisionsData = {
+  body?: never;
+  path: {
+    /**
+     * Editorial post ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/editorial/posts/{id}/revisions";
+};
+
+export type AdminListEditorialPostRevisionsResponses = {
+  /**
+   * Editorial post revisions
+   */
+  200: Array<EditorialPostRevision>;
+};
+
+export type AdminListEditorialPostRevisionsResponse =
+  AdminListEditorialPostRevisionsResponses[keyof AdminListEditorialPostRevisionsResponses];
+
+export type AdminListMediaTagsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/editorial/tags";
+};
+
+export type AdminListMediaTagsResponses = {
+  /**
+   * Media tags
+   */
+  200: Array<MediaTag>;
+};
+
+export type AdminListMediaTagsResponse =
+  AdminListMediaTagsResponses[keyof AdminListMediaTagsResponses];
+
+export type AdminCreateMediaTagData = {
+  body: CreateTagRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/editorial/tags";
+};
+
+export type AdminCreateMediaTagResponses = {
+  /**
+   * Created tag
+   */
+  201: MediaTag;
+};
+
+export type AdminCreateMediaTagResponse =
+  AdminCreateMediaTagResponses[keyof AdminCreateMediaTagResponses];
+
 export type DeleteEntitlementData = {
   body?: never;
   path: {
@@ -3581,6 +4477,45 @@ export type GetFleetOverviewResponses = {
 
 export type GetFleetOverviewResponse =
   GetFleetOverviewResponses[keyof GetFleetOverviewResponses];
+
+export type AdminListContactInquiriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/inquiries";
+};
+
+export type AdminListContactInquiriesResponses = {
+  /**
+   * Contact inquiries
+   */
+  200: Array<ContactInquiry>;
+};
+
+export type AdminListContactInquiriesResponse =
+  AdminListContactInquiriesResponses[keyof AdminListContactInquiriesResponses];
+
+export type AdminUpdateContactInquiryData = {
+  body: UpdateContactInquiryRequest;
+  path: {
+    /**
+     * Inquiry ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/inquiries/{id}";
+};
+
+export type AdminUpdateContactInquiryResponses = {
+  /**
+   * Updated inquiry
+   */
+  200: ContactInquiry;
+};
+
+export type AdminUpdateContactInquiryResponse =
+  AdminUpdateContactInquiryResponses[keyof AdminUpdateContactInquiryResponses];
 
 export type GetKeyData = {
   body?: never;
@@ -3927,6 +4862,101 @@ export type UpdateLimitResponses = {
 export type UpdateLimitResponse =
   UpdateLimitResponses[keyof UpdateLimitResponses];
 
+export type AdminListMediaAssetsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/media-assets";
+};
+
+export type AdminListMediaAssetsResponses = {
+  /**
+   * All media assets
+   */
+  200: Array<MediaAsset>;
+};
+
+export type AdminListMediaAssetsResponse =
+  AdminListMediaAssetsResponses[keyof AdminListMediaAssetsResponses];
+
+export type AdminCreateMediaAssetData = {
+  body: CreateMediaAssetRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/media-assets";
+};
+
+export type AdminCreateMediaAssetResponses = {
+  /**
+   * Created media asset
+   */
+  201: MediaAsset;
+};
+
+export type AdminCreateMediaAssetResponse =
+  AdminCreateMediaAssetResponses[keyof AdminCreateMediaAssetResponses];
+
+export type AdminPresignMediaUploadData = {
+  body: PresignMediaUploadRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/media-assets/presign-upload";
+};
+
+export type AdminPresignMediaUploadResponses = {
+  /**
+   * Presigned R2 upload URL
+   */
+  200: PresignedUpload;
+};
+
+export type AdminPresignMediaUploadResponse =
+  AdminPresignMediaUploadResponses[keyof AdminPresignMediaUploadResponses];
+
+export type AdminDeleteMediaAssetData = {
+  body?: never;
+  path: {
+    /**
+     * Media asset ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/media-assets/{id}";
+};
+
+export type AdminDeleteMediaAssetResponses = {
+  /**
+   * Deleted media asset
+   */
+  204: void;
+};
+
+export type AdminDeleteMediaAssetResponse =
+  AdminDeleteMediaAssetResponses[keyof AdminDeleteMediaAssetResponses];
+
+export type AdminUpdateMediaAssetData = {
+  body: UpdateMediaAssetRequest;
+  path: {
+    /**
+     * Media asset ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/media-assets/{id}";
+};
+
+export type AdminUpdateMediaAssetResponses = {
+  /**
+   * Updated media asset
+   */
+  200: MediaAsset;
+};
+
+export type AdminUpdateMediaAssetResponse =
+  AdminUpdateMediaAssetResponses[keyof AdminUpdateMediaAssetResponses];
+
 export type RevokeApiKeyData = {
   body?: never;
   path: {
@@ -3982,6 +5012,45 @@ export type ListPermissionsResponses = {
 
 export type ListPermissionsResponse =
   ListPermissionsResponses[keyof ListPermissionsResponses];
+
+export type CreatePermissionData = {
+  body: CreatePermissionRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/permissions";
+};
+
+export type CreatePermissionResponses = {
+  /**
+   * Permission created
+   */
+  201: Permission;
+};
+
+export type CreatePermissionResponse =
+  CreatePermissionResponses[keyof CreatePermissionResponses];
+
+export type DeletePermissionData = {
+  body?: never;
+  path: {
+    /**
+     * Permission ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/permissions/{id}";
+};
+
+export type DeletePermissionResponses = {
+  /**
+   * Permission deleted
+   */
+  204: void;
+};
+
+export type DeletePermissionResponse =
+  DeletePermissionResponses[keyof DeletePermissionResponses];
 
 export type DeletePlanData = {
   body?: never;
@@ -4201,6 +5270,246 @@ export type WithdrawReleaseResponses = {
 
 export type WithdrawReleaseResponse =
   WithdrawReleaseResponses[keyof WithdrawReleaseResponses];
+
+export type AdminListTemplatesData = {
+  body?: never;
+  path: {
+    document_type: string | null;
+    entity_type: string | null;
+    status: string | null;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates";
+};
+
+export type AdminListTemplatesResponses = {
+  /**
+   * List design templates
+   */
+  200: Array<DesignTemplate>;
+};
+
+export type AdminListTemplatesResponse =
+  AdminListTemplatesResponses[keyof AdminListTemplatesResponses];
+
+export type AdminCreateTemplateData = {
+  body: CreateDesignTemplateRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/admin/templates";
+};
+
+export type AdminCreateTemplateResponses = {
+  /**
+   * Created design template
+   */
+  201: DesignTemplate;
+};
+
+export type AdminCreateTemplateResponse =
+  AdminCreateTemplateResponses[keyof AdminCreateTemplateResponses];
+
+export type AdminDeleteTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}";
+};
+
+export type AdminDeleteTemplateResponses = {
+  /**
+   * Deleted design template
+   */
+  204: void;
+};
+
+export type AdminDeleteTemplateResponse =
+  AdminDeleteTemplateResponses[keyof AdminDeleteTemplateResponses];
+
+export type AdminGetTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}";
+};
+
+export type AdminGetTemplateResponses = {
+  /**
+   * Get design template
+   */
+  200: DesignTemplate;
+};
+
+export type AdminGetTemplateResponse =
+  AdminGetTemplateResponses[keyof AdminGetTemplateResponses];
+
+export type AdminUpdateTemplateData = {
+  body: UpdateDesignTemplateRequest;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}";
+};
+
+export type AdminUpdateTemplateResponses = {
+  /**
+   * Updated design template
+   */
+  200: DesignTemplate;
+};
+
+export type AdminUpdateTemplateResponse =
+  AdminUpdateTemplateResponses[keyof AdminUpdateTemplateResponses];
+
+export type AdminArchiveTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}/archive";
+};
+
+export type AdminArchiveTemplateResponses = {
+  /**
+   * Archived design template
+   */
+  200: DesignTemplate;
+};
+
+export type AdminArchiveTemplateResponse =
+  AdminArchiveTemplateResponses[keyof AdminArchiveTemplateResponses];
+
+export type AdminPublishTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}/publish";
+};
+
+export type AdminPublishTemplateResponses = {
+  /**
+   * Published design template
+   */
+  200: DesignTemplate;
+};
+
+export type AdminPublishTemplateResponse =
+  AdminPublishTemplateResponses[keyof AdminPublishTemplateResponses];
+
+export type AdminRestoreTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}/restore";
+};
+
+export type AdminRestoreTemplateResponses = {
+  /**
+   * Restored design template
+   */
+  200: DesignTemplate;
+};
+
+export type AdminRestoreTemplateResponse =
+  AdminRestoreTemplateResponses[keyof AdminRestoreTemplateResponses];
+
+export type AdminSetDefaultTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}/set-default";
+};
+
+export type AdminSetDefaultTemplateResponses = {
+  /**
+   * Set default design template
+   */
+  200: DesignTemplate;
+};
+
+export type AdminSetDefaultTemplateResponse =
+  AdminSetDefaultTemplateResponses[keyof AdminSetDefaultTemplateResponses];
+
+export type AdminListTemplateVersionsData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}/versions";
+};
+
+export type AdminListTemplateVersionsResponses = {
+  /**
+   * List design template versions
+   */
+  200: Array<DesignTemplateVersion>;
+};
+
+export type AdminListTemplateVersionsResponse =
+  AdminListTemplateVersionsResponses[keyof AdminListTemplateVersionsResponses];
+
+export type AdminRestoreTemplateVersionData = {
+  body?: never;
+  path: {
+    /**
+     * Template ID
+     */
+    id: string;
+    /**
+     * Version ID
+     */
+    version_id: string;
+  };
+  query?: never;
+  url: "/api/v1/admin/templates/{id}/versions/{version_id}/restore";
+};
+
+export type AdminRestoreTemplateVersionResponses = {
+  /**
+   * Restored design template version
+   */
+  200: DesignTemplate;
+};
+
+export type AdminRestoreTemplateVersionResponse =
+  AdminRestoreTemplateVersionResponses[keyof AdminRestoreTemplateVersionResponses];
 
 export type ListTrialDevicesData = {
   body?: never;
@@ -4814,6 +6123,84 @@ export type RevokeMySessionResponses = {
 export type RevokeMySessionResponse =
   RevokeMySessionResponses[keyof RevokeMySessionResponses];
 
+export type ListPublicJobPostingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/public/careers";
+};
+
+export type ListPublicJobPostingsResponses = {
+  /**
+   * Open job postings
+   */
+  200: Array<JobPosting>;
+};
+
+export type ListPublicJobPostingsResponse =
+  ListPublicJobPostingsResponses[keyof ListPublicJobPostingsResponses];
+
+export type SubmitPublicJobApplicationData = {
+  body: SubmitJobApplicationRequest;
+  path: {
+    /**
+     * Job posting ID
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/api/v1/public/careers/{id}/apply";
+};
+
+export type SubmitPublicJobApplicationResponses = {
+  /**
+   * Job application submitted
+   */
+  201: JobApplication;
+};
+
+export type SubmitPublicJobApplicationResponse =
+  SubmitPublicJobApplicationResponses[keyof SubmitPublicJobApplicationResponses];
+
+export type GetPublicJobPostingData = {
+  body?: never;
+  path: {
+    /**
+     * Job posting slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/api/v1/public/careers/{slug}";
+};
+
+export type GetPublicJobPostingResponses = {
+  /**
+   * Job posting detail
+   */
+  200: JobPosting;
+};
+
+export type GetPublicJobPostingResponse =
+  GetPublicJobPostingResponses[keyof GetPublicJobPostingResponses];
+
+export type SubmitPublicContactInquiryData = {
+  body: SubmitContactInquiryRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/public/contact";
+};
+
+export type SubmitPublicContactInquiryResponses = {
+  /**
+   * Contact inquiry submitted
+   */
+  201: ContactInquiry;
+};
+
+export type SubmitPublicContactInquiryResponse =
+  SubmitPublicContactInquiryResponses[keyof SubmitPublicContactInquiryResponses];
+
 export type GetActivePublicKeyData = {
   body?: never;
   path?: never;
@@ -4927,6 +6314,129 @@ export type PublicRefreshResponses = {
 
 export type PublicRefreshResponse =
   PublicRefreshResponses[keyof PublicRefreshResponses];
+
+export type ListPublicMediaCategoriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/public/media/categories";
+};
+
+export type ListPublicMediaCategoriesResponses = {
+  /**
+   * Media categories
+   */
+  200: Array<MediaCategory>;
+};
+
+export type ListPublicMediaCategoriesResponse =
+  ListPublicMediaCategoriesResponses[keyof ListPublicMediaCategoriesResponses];
+
+export type ListPublicMediaPostsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    category?: string;
+    post_type?: string;
+    tag?: string;
+    search?: string;
+    sort?: string;
+    page?: number;
+    per_page?: number;
+  };
+  url: "/api/v1/public/media/posts";
+};
+
+export type ListPublicMediaPostsResponses = {
+  /**
+   * Published editorial posts
+   */
+  200: Array<EditorialPost>;
+};
+
+export type ListPublicMediaPostsResponse =
+  ListPublicMediaPostsResponses[keyof ListPublicMediaPostsResponses];
+
+export type ListPublicMediaPostsPaginatedData = {
+  body?: never;
+  path?: never;
+  query?: {
+    category?: string;
+    post_type?: string;
+    tag?: string;
+    search?: string;
+    sort?: string;
+    page?: number;
+    per_page?: number;
+  };
+  url: "/api/v1/public/media/posts/paginated";
+};
+
+export type ListPublicMediaPostsPaginatedResponses = {
+  /**
+   * Paginated published editorial posts
+   */
+  200: PaginatedEditorialPostsResponse;
+};
+
+export type ListPublicMediaPostsPaginatedResponse =
+  ListPublicMediaPostsPaginatedResponses[keyof ListPublicMediaPostsPaginatedResponses];
+
+export type GetPublicMediaPostData = {
+  body?: never;
+  path: {
+    /**
+     * Editorial post slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/api/v1/public/media/posts/{slug}";
+};
+
+export type GetPublicMediaPostResponses = {
+  /**
+   * Published editorial post
+   */
+  200: EditorialPost;
+};
+
+export type GetPublicMediaPostResponse =
+  GetPublicMediaPostResponses[keyof GetPublicMediaPostResponses];
+
+export type ListPublicPressAssetsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/public/media/press-assets";
+};
+
+export type ListPublicPressAssetsResponses = {
+  /**
+   * Official press kit assets
+   */
+  200: Array<MediaAsset>;
+};
+
+export type ListPublicPressAssetsResponse =
+  ListPublicPressAssetsResponses[keyof ListPublicPressAssetsResponses];
+
+export type ListPublicMediaTagsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/public/media/tags";
+};
+
+export type ListPublicMediaTagsResponses = {
+  /**
+   * Media tags
+   */
+  200: Array<MediaTag>;
+};
+
+export type ListPublicMediaTagsResponse =
+  ListPublicMediaTagsResponses[keyof ListPublicMediaTagsResponses];
 
 export type SearchOrbisInstitutionsData = {
   body?: never;

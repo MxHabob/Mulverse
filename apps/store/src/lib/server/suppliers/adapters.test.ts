@@ -5,15 +5,24 @@ import {
   fetchLiveSupplierProducts,
 } from "./adapters.js";
 import type { LiveSupplierAccount, SupplierKind } from "./types.js";
-import { clearLiveSupplierCache, getLiveSyncedStoreCatalog } from "./live-sync.js";
+import {
+  clearLiveSupplierCache,
+  getLiveSyncedStoreCatalog,
+} from "./live-sync.js";
 
 const account = DEFAULT_SUPPLIER_ACCOUNTS[0];
-const base = {id: "direct",name:"ChatGPT Plus 1 Month",price:5,stock:10};
-const read = (payload: unknown) => getLiveSyncedStoreCatalog({
-  env: { [account.envKeyName]: "fixture" },
-  fetchImpl: (async () => Response.json(payload)) as typeof fetch,
-  bypassCache: true,
-});
+const base = {
+  id: "direct",
+  name: "ChatGPT Plus 1 Month",
+  price: 5,
+  stock: 10,
+};
+const read = (payload: unknown) =>
+  getLiveSyncedStoreCatalog({
+    env: { [account.envKeyName]: "fixture" },
+    fetchImpl: (async () => Response.json(payload)) as typeof fetch,
+    bypassCache: true,
+  });
 
 describe("read-only supplier data ingestion", () => {
   beforeEach(() => clearLiveSupplierCache());
@@ -21,96 +30,132 @@ describe("read-only supplier data ingestion", () => {
   it("recovers valid alternatives and counts every discarded row in a partial payload", async () => {
     const products = [
       base,
-      {...base, id:"text", name:{en:"", ar:base.name}},
-      {...base, id:"title", name:"",title:base.name},
-      {...base, id:"id", productId:""},
-      {...base, id:"cost", price:"",cost:5},
-      {id:"missing",name:base.name,stock:10}, null,
+      { ...base, id: "text", name: { en: "", ar: base.name } },
+      { ...base, id: "title", name: "", title: base.name },
+      { ...base, id: "id", productId: "" },
+      { ...base, id: "cost", price: "", cost: 5 },
+      { id: "missing", name: base.name, stock: 10 },
+      null,
     ];
     const parsed = await fetchLiveSupplierProducts({
-      account, apiKey:"fixture", fetchImpl:(async () => Response.json({data:{products}})) as typeof fetch,
+      account,
+      apiKey: "fixture",
+      fetchImpl: (async () =>
+        Response.json({ data: { products } })) as typeof fetch,
     });
-    assert.deepEqual(parsed.offers.map((offer)=>offer.externalProductId), ["direct","text","title","id","cost"]);
-    const result = await read({ data:{products} });
-    assert.equal(result?.isCompleteSync,false);
-    assert.equal(result?.suppliersSynced,0);
+    assert.deepEqual(
+      parsed.offers.map((offer) => offer.externalProductId),
+      ["direct", "text", "title", "id", "cost"],
+    );
+    const result = await read({ data: { products } });
+    assert.equal(result?.isCompleteSync, false);
+    assert.equal(result?.suppliersSynced, 0);
     const health = result?.supplierHealth[0];
-    assert.equal(health?.status,"partial_payload");
-    assert.equal(health?.ok,false);
-    assert.equal(health?.receivedCount,7);
-    assert.equal(health?.rejectedCount,2);
-    assert.equal(health?.offerCount,5);
-    assert.ok(result?.catalog.apps.some((app)=>app.subscriptions.length));
+    assert.equal(health?.status, "partial_payload");
+    assert.equal(health?.ok, false);
+    assert.equal(health?.receivedCount, 7);
+    assert.equal(health?.rejectedCount, 2);
+    assert.equal(health?.offerCount, 5);
+    assert.ok(result?.catalog.apps.some((app) => app.subscriptions.length));
   });
 
   it("rejects malformed prices and identifiers without guessing fallback costs", async () => {
-    const result = await read({products:[
-      {...base,id:{},price:4},
-      {...base,id:"invalid",price:"unknown",cost:4},
-      {...base,id:"zero",price:0,cost:4},
-      {...base,id:"negative",price:-1,cost:4},
-    ]});
-    assert.equal(result?.isCompleteSync,false);
-    assert.equal(result?.supplierHealth[0].status,"invalid_payload");
-    assert.equal(result?.supplierHealth[0].receivedCount,4);
-    assert.equal(result?.supplierHealth[0].rejectedCount,4);
-    assert.equal(result?.totalOffers,0);
+    const result = await read({
+      products: [
+        { ...base, id: {}, price: 4 },
+        { ...base, id: "invalid", price: "unknown", cost: 4 },
+        { ...base, id: "zero", price: 0, cost: 4 },
+        { ...base, id: "negative", price: -1, cost: 4 },
+      ],
+    });
+    assert.equal(result?.isCompleteSync, false);
+    assert.equal(result?.supplierHealth[0].status, "invalid_payload");
+    assert.equal(result?.supplierHealth[0].receivedCount, 4);
+    assert.equal(result?.supplierHealth[0].rejectedCount, 4);
+    assert.equal(result?.totalOffers, 0);
   });
 
   it("supports the list envelopes used by the local clients without making speculative page requests", async () => {
-    for (const body of [[base], {data:[base]}, {items:[base]}, {products:[base]}, {data:{services:[base]}}]) {
+    for (const body of [
+      [base],
+      { data: [base] },
+      { items: [base] },
+      { products: [base] },
+      { data: { services: [base] } },
+    ]) {
       let calls = 0;
-      const result=await fetchLiveSupplierProducts({
-        account,apiKey:"fixture",fetchImpl:(async (url: RequestInfo | URL, init?:RequestInit) => {
+      const result = await fetchLiveSupplierProducts({
+        account,
+        apiKey: "fixture",
+        fetchImpl: (async (url: RequestInfo | URL, init?: RequestInit) => {
           calls++;
-          assert.equal(new URL(String(url)).search,"");
-          assert.equal(init?.method,"GET");
+          assert.equal(new URL(String(url)).search, "");
+          assert.equal(init?.method, "GET");
           return Response.json(body);
         }) as typeof fetch,
       });
-      assert.equal(calls,1);
-      assert.equal(result.offers.length,1);
+      assert.equal(calls, 1);
+      assert.equal(result.offers.length, 1);
     }
   });
 
   it("distinguishes an explicit empty inventory from a malformed response", async () => {
-    const result = await read({data:{products:[]}});
-    assert.equal(result?.supplierHealth[0].status,"empty");
-    assert.equal(result?.supplierHealth[0].receivedCount,0);
-    for (const body of [{success:false,data:[]},{data:{ok:false,products:[]}}, {message:"error"}]) {
-      const rejected=await read(body);
-      assert.equal(rejected?.supplierHealth[0].status,"invalid_payload");
+    const result = await read({ data: { products: [] } });
+    assert.equal(result?.supplierHealth[0].status, "empty");
+    assert.equal(result?.supplierHealth[0].receivedCount, 0);
+    for (const body of [
+      { success: false, data: [] },
+      { data: { ok: false, products: [] } },
+      { message: "error" },
+    ]) {
+      const rejected = await read(body);
+      assert.equal(rejected?.supplierHealth[0].status, "invalid_payload");
     }
   });
 
   it("uses a single timeout budget for body delivery, retries and backoff", async () => {
-    let calls=0;
-    const result=await fetchLiveSupplierProducts({
-      account, apiKey:"fixture", timeoutMs:60,maxRetries:1,
-      fetchImpl:(async (_url:RequestInfo|URL, init?:RequestInit) => {
+    let calls = 0;
+    const result = await fetchLiveSupplierProducts({
+      account,
+      apiKey: "fixture",
+      timeoutMs: 60,
+      maxRetries: 1,
+      fetchImpl: (async (_url: RequestInfo | URL, init?: RequestInit) => {
         calls++;
-        return new Response(new ReadableStream({
-          start(controller){
-            init?.signal?.addEventListener("abort",()=>controller.error(new DOMException("Aborted","AbortError")),{once:true});
-          }
-        }));
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              init?.signal?.addEventListener(
+                "abort",
+                () =>
+                  controller.error(new DOMException("Aborted", "AbortError")),
+                { once: true },
+              );
+            },
+          }),
+        );
       }) as typeof fetch,
     });
-    assert.equal(result.ok,false);
-    assert.match(result.error ?? "",/timeout/i);
-    assert.equal(calls,1);
+    assert.equal(result.ok, false);
+    assert.match(result.error ?? "", /timeout/i);
+    assert.equal(calls, 1);
     assert.ok(result.latencyMs < 1500);
   });
 
   it("retries a fast temporary failure within the same catalog deadline", async () => {
-    let calls=0;
-    const result=await fetchLiveSupplierProducts({
-      account,apiKey:"fixture",timeoutMs:2000,
-      fetchImpl:(async () => ++calls===1 ? new Response(null,{status:503}) : Response.json({products:[base]})) as typeof fetch,
+    let calls = 0;
+    const result = await fetchLiveSupplierProducts({
+      account,
+      apiKey: "fixture",
+      timeoutMs: 2000,
+      fetchImpl: (async () =>
+        ++calls === 1
+          ? new Response(null, { status: 503 })
+          : Response.json({ products: [base] })) as typeof fetch,
     });
-    assert.equal(result.ok,true);
-    assert.equal(calls,2);
-    assert.equal(result.offers.length,1);
+    assert.equal(result.ok, true);
+    assert.equal(calls, 2);
+    assert.equal(result.offers.length, 1);
   });
 });
 
@@ -194,13 +239,21 @@ describe("supplier adapter fixtures", () => {
           input_type: "quantity",
           stock: 10,
         },
-        { service_id: "sj-3", name: "Boost", unit_price: "1", input_type: "link", stock: 99 },
+        {
+          service_id: "sj-3",
+          name: "Boost",
+          unit_price: "1",
+          input_type: "link",
+          stock: 99,
+        },
         { service_id: "sj-4", name: "No price" },
       ],
     });
     assert.equal(result.ok, true);
     assert.equal(result.offers.length, 3);
-    const byId = Object.fromEntries(result.offers.map((o) => [o.externalProductId, o]));
+    const byId = Object.fromEntries(
+      result.offers.map((o) => [o.externalProductId, o]),
+    );
     assert.equal(byId["sj-1"]?.activationMode, "account_upgrade");
     assert.equal(byId["sj-1"]?.wholesaleCurrency, "USD");
     assert.equal(byId["sj-2"]?.activationMode, "instant_code");
@@ -302,7 +355,9 @@ describe("supplier adapter fixtures", () => {
     });
     assert.equal(result.ok, true);
     assert.equal(result.offers.length, 3);
-    const byId = Object.fromEntries(result.offers.map((o) => [o.externalProductId, o]));
+    const byId = Object.fromEntries(
+      result.offers.map((o) => [o.externalProductId, o]),
+    );
     assert.equal(byId["sc-1"]?.wholesaleCurrency, "VND");
     assert.equal(byId["sc-1"]?.isAvailable, true);
     assert.equal(byId["sc-1"]?.warrantyDays, 30);
@@ -365,7 +420,9 @@ describe("supplier adapter fixtures", () => {
     });
     assert.equal(result.ok, true);
     assert.equal(result.offers.length, 2);
-    const byId = Object.fromEntries(result.offers.map((o) => [o.externalProductId, o]));
+    const byId = Object.fromEntries(
+      result.offers.map((o) => [o.externalProductId, o]),
+    );
     assert.equal(byId["at-1"]?.stockKind, "unlimited");
     assert.equal(byId["at-1"]?.isAvailable, true);
     assert.equal(byId["at-1"]?.activationMode, "slot");

@@ -88,7 +88,27 @@ pub fn build_router(state: AppState) -> Router {
             "/auth/oauth/google/callback",
             post(users::google_oauth_callback),
         )
-        .route("/auth/invitations/accept", post(rbac::accept_invitation));
+        .route("/auth/invitations/accept", post(rbac::accept_invitation))
+        // Public Media Center & Corporate
+        .route("/media/categories", get(editorial::list_public_categories))
+        .route("/media/tags", get(editorial::list_public_tags))
+        .route("/media/posts", get(editorial::list_public_posts))
+        .route(
+            "/media/posts/paginated",
+            get(editorial::list_public_posts_paginated),
+        )
+        .route("/media/posts/{slug}", get(editorial::get_public_post))
+        .route(
+            "/media/press-assets",
+            get(editorial::list_public_press_assets),
+        )
+        .route("/careers", get(editorial::list_public_jobs))
+        .route("/careers/{slug}", get(editorial::get_public_job))
+        .route(
+            "/careers/{id}/apply",
+            post(editorial::submit_public_job_application),
+        )
+        .route("/contact", post(editorial::submit_public_contact_inquiry));
 
     let admin_routes = Router::new()
         // Users & Identity
@@ -99,7 +119,14 @@ pub fn build_router(state: AppState) -> Router {
                 .put(users::update_user)
                 .delete(users::delete_user),
         )
-        .route("/permissions", get(rbac::list_permissions))
+        .route(
+            "/permissions",
+            get(rbac::list_permissions).post(rbac::create_permission),
+        )
+        .route(
+            "/permissions/{id}",
+            axum::routing::delete(rbac::delete_permission),
+        )
         .route(
             "/organization/overview",
             get(company::get_organization_overview),
@@ -133,6 +160,14 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/company/roles/{id}",
             put(company::update_role).delete(company::delete_role),
+        )
+        .route(
+            "/company/roles/{id}/permissions",
+            get(company::list_role_permissions).put(company::set_role_permissions),
+        )
+        .route(
+            "/company/roles/{id}/permissions/{permission_id}",
+            post(company::grant_role_permission).delete(company::revoke_role_permission),
         )
         .route("/trials", get(trials::list_trial_devices))
         .route("/trials/{id}/revoke", post(trials::revoke_trial_device))
@@ -356,6 +391,97 @@ pub fn build_router(state: AppState) -> Router {
             get(audit::list_application_audit),
         )
         .route("/audit/customers/{customer_id}", get(audit::list_org_audit))
+        // Editorial & Corporate CMS
+        .route(
+            "/editorial/overview",
+            get(editorial::get_editorial_overview),
+        )
+        .route(
+            "/editorial/categories",
+            get(editorial::admin_list_categories).post(editorial::admin_create_category),
+        )
+        .route(
+            "/editorial/tags",
+            get(editorial::admin_list_tags).post(editorial::admin_create_tag),
+        )
+        .route(
+            "/editorial/posts",
+            get(editorial::admin_list_posts).post(editorial::admin_create_post),
+        )
+        .route(
+            "/editorial/posts/{id}",
+            get(editorial::admin_get_post)
+                .put(editorial::admin_update_post)
+                .delete(editorial::admin_delete_post),
+        )
+        .route(
+            "/editorial/posts/{id}/revisions",
+            get(editorial::admin_list_post_revisions),
+        )
+        .route(
+            "/media-assets/presign-upload",
+            post(editorial::admin_presign_media_upload),
+        )
+        .route(
+            "/media-assets",
+            get(editorial::admin_list_media_assets).post(editorial::admin_create_media_asset),
+        )
+        .route(
+            "/media-assets/{id}",
+            put(editorial::admin_update_media_asset).delete(editorial::admin_delete_media_asset),
+        )
+        .route(
+            "/careers/jobs",
+            get(editorial::admin_list_jobs).post(editorial::admin_create_job),
+        )
+        .route(
+            "/careers/jobs/{id}",
+            put(editorial::admin_update_job).delete(editorial::admin_delete_job),
+        )
+        .route(
+            "/careers/applications",
+            get(editorial::admin_list_job_applications),
+        )
+        .route(
+            "/careers/applications/{id}",
+            put(editorial::admin_update_job_application),
+        )
+        .route("/inquiries", get(editorial::admin_list_inquiries))
+        .route("/inquiries/{id}", put(editorial::admin_update_inquiry))
+        .route(
+            "/templates",
+            get(templates::admin_list_templates).post(templates::admin_create_template),
+        )
+        .route(
+            "/templates/{id}",
+            get(templates::admin_get_template)
+                .put(templates::admin_update_template)
+                .delete(templates::admin_delete_template),
+        )
+        .route(
+            "/templates/{id}/publish",
+            post(templates::admin_publish_template),
+        )
+        .route(
+            "/templates/{id}/archive",
+            post(templates::admin_archive_template),
+        )
+        .route(
+            "/templates/{id}/restore",
+            post(templates::admin_restore_template),
+        )
+        .route(
+            "/templates/{id}/set-default",
+            post(templates::admin_set_default_template),
+        )
+        .route(
+            "/templates/{id}/versions",
+            get(templates::admin_list_template_versions),
+        )
+        .route(
+            "/templates/{id}/versions/{version_id}/restore",
+            post(templates::admin_restore_template_version),
+        )
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::http::middleware::auth::require_admin_auth,

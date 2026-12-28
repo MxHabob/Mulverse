@@ -392,8 +392,7 @@ export async function handleTelegramWebhookUpdate(
                   "",
                   "💳 <b>المحافظ المستخدمة:</b>",
                   ...Object.entries(stats.wallets).map(
-                    ([wallet, count]) =>
-                      `• ${escapeHtml(wallet)}: ${count}`,
+                    ([wallet, count]) => `• ${escapeHtml(wallet)}: ${count}`,
                   ),
                 ]
               : []),

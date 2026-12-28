@@ -33,11 +33,29 @@ async fn main() {
 
     tracing::info!("Database initialized and migrations applied");
 
-    let storage_service: Arc<dyn StorageService> = Arc::new(
-        LocalStorageService::new(&config.artifact_storage_dir)
-            .await
-            .expect("Failed to initialize local artifact storage"),
-    );
+    let storage_service: Arc<dyn StorageService> = match config.r2.clone() {
+        Some(r2_cfg) => {
+            tracing::info!(
+                "Using Cloudflare R2 object storage (bucket: {})",
+                r2_cfg.bucket
+            );
+            Arc::new(
+                mulverse_platform::infrastructure::storage::R2StorageService::new(r2_cfg)
+                    .expect("Failed to initialize Cloudflare R2 storage"),
+            )
+        }
+        None => {
+            tracing::info!(
+                "Using local filesystem artifact storage ({})",
+                config.artifact_storage_dir
+            );
+            Arc::new(
+                LocalStorageService::new(&config.artifact_storage_dir)
+                    .await
+                    .expect("Failed to initialize local artifact storage"),
+            )
+        }
+    };
 
     // Signing service
     let signing_service = Arc::new(
@@ -87,6 +105,10 @@ async fn main() {
         db_pool.clone(),
     ));
     let rbac_repo = Arc::new(database::rbac_repo::PgRbacRepository::new(db_pool.clone()));
+    let editorial_repo = Arc::new(database::editorial_repo::PgEditorialRepository::new(
+        db_pool.clone(),
+    ));
+    let template_repo = database::templates_repo::TemplateRepo::new(db_pool.clone());
 
     // Application services
     let application_service = Arc::new(
@@ -195,6 +217,14 @@ async fn main() {
     let audit_service = Arc::new(mulverse_platform::application::audit::AuditService::new(
         audit_repo.clone(),
     ));
+    let editorial_service = Arc::new(
+        mulverse_platform::application::editorial::EditorialService::new(
+            editorial_repo,
+            audit_repo.clone(),
+        ),
+    );
+    let template_service =
+        Arc::new(mulverse_platform::application::templates::TemplateService::new(template_repo));
     let trial_service = Arc::new(mulverse_platform::application::trials::TrialService::new(
         db_pool.clone(),
         signing_service.clone(),
@@ -225,6 +255,8 @@ async fn main() {
         release_service,
         trial_service,
         audit_service,
+        editorial_service,
+        template_service,
         signing_service,
         storage_service,
         cloudflare_dns,

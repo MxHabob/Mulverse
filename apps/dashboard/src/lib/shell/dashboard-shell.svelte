@@ -87,9 +87,16 @@ const dashboard = getContext<DashboardContext>(DASHBOARD_CONTEXT);
       onLogout={dashboard.logout}
     />
 
-    <main class="mx-auto w-full max-w-[1440px] flex-1 px-6 py-6 max-[811px]:px-4 max-[811px]:py-4">
+    <main
+      class={activePath.startsWith("/editor/")
+        ? "flex h-dvh min-w-0 flex-1 flex-col overflow-hidden"
+        : "mx-auto flex min-h-dvh w-full max-w-[1600px] min-w-0 flex-1 flex-col px-6 py-5 max-[811px]:px-4 max-[811px]:py-4"}
+    >
       {#key activePath}
-        <div in:fade={{ duration: 100 }}>
+        <div
+          class="flex min-h-0 flex-1 flex-col"
+          in:fade={{ duration: 100 }}
+        >
           {@render children()}
         </div>
       {/key}

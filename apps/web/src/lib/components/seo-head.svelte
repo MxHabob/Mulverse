@@ -10,6 +10,9 @@ type Props = {
   image?: string;
   imageAlt?: string;
   themeColor?: string;
+  type?: "website" | "article";
+  publishedTime?: string | null;
+  section?: string | null;
 };
 
 let {
@@ -19,6 +22,9 @@ let {
   image = siteConfig.image,
   imageAlt = mulverse.name,
   themeColor = "#f5f4f6",
+  type = "website",
+  publishedTime = null,
+  section = null,
 }: Props = $props();
 
 let canonicalUrl = $derived(new URL(path, siteConfig.url).href);
@@ -66,8 +72,15 @@ let jsonLdScript = $derived.by(() => {
 	<meta name="theme-color" content={themeColor} />
 	<link rel="canonical" href={canonicalUrl} />
 
-	<meta property="og:type" content="website" />
+	<meta property="og:type" content={type} />
 	<meta property="og:site_name" content={mulverse.name} />
+	{#if type === "article" && publishedTime}
+		<meta property="article:published_time" content={publishedTime} />
+	{/if}
+	{#if type === "article" && section}
+		<meta property="article:section" content={section} />
+	{/if}
+	<link rel="alternate" type="application/rss+xml" title="{mulverse.name} Media Center RSS" href="/m/rss.xml" />
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={canonicalUrl} />

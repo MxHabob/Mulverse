@@ -313,8 +313,12 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(arMessage.includes("الضمان"));
     assert.ok(arMessage.includes("user@example.com"));
     assert.ok(arMessage.includes(sampleSignedUrl));
-    assert.ok(arMessage.includes("يرجى تأكيد استلام الطلب وإرسال تعليمات الدفع."));
-    assert.ok(arMessage.includes("*MULVERSE — Your Digital World, Simplified.*"));
+    assert.ok(
+      arMessage.includes("يرجى تأكيد استلام الطلب وإرسال تعليمات الدفع."),
+    );
+    assert.ok(
+      arMessage.includes("*MULVERSE — Your Digital World, Simplified.*"),
+    );
 
     const enMessage = formatOrderSummaryMessage({
       app: chatgpt,
@@ -327,9 +331,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(!enMessage.includes("MV-"));
     assert.ok(
-      enMessage.startsWith(
-        "✦ *MULVERSE*\n*New Order*\n\n━━━━━━━━━━━━━━━━\n",
-      ),
+      enMessage.startsWith("✦ *MULVERSE*\n*New Order*\n\n━━━━━━━━━━━━━━━━\n"),
     );
     assert.ok(!enMessage.includes("────────────────────"));
     assert.ok(enMessage.includes("• Service: ChatGPT"));

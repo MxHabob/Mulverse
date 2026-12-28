@@ -11,10 +11,7 @@ import {
   isOfferOrderable,
 } from "@mulverse/catalog";
 import type { App, Category, Subscription } from "@mulverse/catalog";
-import {
-  observeReducedMotion,
-  prefersReducedMotion,
-} from "@mulverse/ui";
+import { observeReducedMotion, prefersReducedMotion } from "@mulverse/ui";
 import {
   Accordion,
   AccordionContent,
@@ -76,10 +73,7 @@ import AtlasGlyph from "#lib/features/catalog/atlas-glyph.svelte";
 import OfferCard from "#lib/features/catalog/offer-card.svelte";
 import ProductShareDialog from "#lib/features/catalog/product-share-dialog.svelte";
 import { presentPlan } from "#lib/features/catalog/plan-presentation.js";
-import {
-  getStoreDirection,
-  type StoreLocale,
-} from "#lib/i18n.js";
+import { getStoreDirection, type StoreLocale } from "#lib/i18n.js";
 import { pulseMascot, setMascotMood } from "#lib/mascot.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -399,7 +393,8 @@ $effect(() => {
   const defaultOffer =
     initialOfferId !== undefined
       ? matchedPreferred
-      : orderedOffers.find((offer) => isOfferOrderable(app, offer)) ?? orderedOffers[0];
+      : (orderedOffers.find((offer) => isOfferOrderable(app, offer)) ??
+        orderedOffers[0]);
   selectedOfferId = defaultOffer?.id;
   quantity = defaultOffer ? getMinOrderQuantity(defaultOffer) : 1;
 });

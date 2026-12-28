@@ -108,6 +108,17 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), sea_orm::DbErr> {
     ensure_entity!(db, schema, entities::department_resources::Entity);
     ensure_entity!(db, schema, entities::plan_entitlements::Entity);
     ensure_entity!(db, schema, entities::plan_limits::Entity);
+    ensure_entity!(db, schema, entities::media_categories::Entity);
+    ensure_entity!(db, schema, entities::media_tags::Entity);
+    ensure_entity!(db, schema, entities::media_assets::Entity);
+    ensure_entity!(db, schema, entities::editorial_posts::Entity);
+    ensure_entity!(db, schema, entities::editorial_post_tags::Entity);
+    ensure_entity!(db, schema, entities::editorial_post_revisions::Entity);
+    ensure_entity!(db, schema, entities::job_postings::Entity);
+    ensure_entity!(db, schema, entities::job_applications::Entity);
+    ensure_entity!(db, schema, entities::contact_inquiries::Entity);
+    ensure_entity!(db, schema, entities::design_templates::Entity);
+    ensure_entity!(db, schema, entities::design_template_versions::Entity);
 
     let tx = db.begin().await?;
     tx.execute_unprepared(
@@ -899,7 +910,7 @@ mod tests {
             .all(&db)
             .await
             .expect("Failed to query seeded company role permissions");
-        assert_eq!(role_permissions.len(), 11);
+        assert_eq!(role_permissions.len(), 17);
 
         let department_resources = entities::department_resources::Entity::find()
             .filter(

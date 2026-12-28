@@ -1,3 +1,24 @@
+/// Cloudflare R2 (S3-compatible) object storage configuration.
+#[derive(Clone, Debug)]
+pub struct R2Config {
+    pub account_id: String,
+    pub access_key_id: String,
+    pub secret_access_key: String,
+    pub bucket: String,
+    pub public_base_url: Option<String>,
+    pub endpoint_override: Option<String>,
+}
+
+impl R2Config {
+    pub fn endpoint_url(&self) -> String {
+        self.endpoint_override
+            .clone()
+            .unwrap_or_else(|| format!("https://{}.r2.cloudflarestorage.com", self.account_id))
+            .trim_end_matches('/')
+            .to_string()
+    }
+}
+
 /// Application configuration loaded from environment variables.
 pub struct AppConfig {
     pub host: String,
@@ -7,6 +28,8 @@ pub struct AppConfig {
     pub signing_key_dir: String,
     /// Persistent directory where local release artifacts are stored.
     pub artifact_storage_dir: String,
+    /// Optional Cloudflare R2 storage configuration (enabled when R2_* env vars are present).
+    pub r2: Option<R2Config>,
     pub cloudflare_api_token: Option<String>,
     pub cloudflare_zone_id: Option<String>,
     pub orbis_lan_base_domain: String,
@@ -34,6 +57,7 @@ impl AppConfig {
                 .unwrap_or_else(|_| "./keys".to_string()),
             artifact_storage_dir: std::env::var("MULVERSE_ARTIFACT_STORAGE_DIR")
                 .unwrap_or_else(|_| "./artifact-storage".to_string()),
+            r2: Self::r2_from_env(),
             cloudflare_api_token: std::env::var("CLOUDFLARE_API_TOKEN")
                 .ok()
                 .filter(|v| !v.trim().is_empty()),
@@ -63,5 +87,48 @@ impl AppConfig {
             auth_challenge_secret: std::env::var("MULVERSE_AUTH_CHALLENGE_SECRET")
                 .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string()),
         }
+    }
+
+    fn r2_from_env() -> Option<R2Config> {
+        let backend = std::env::var("MULVERSE_STORAGE_BACKEND")
+            .ok()
+            .map(|v| v.trim().to_ascii_lowercase());
+        if matches!(backend.as_deref(), Some("local")) {
+            return None;
+        }
+        let account_id = std::env::var("R2_ACCOUNT_ID")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())?;
+        let access_key_id = std::env::var("R2_ACCESS_KEY_ID")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())?;
+        let secret_access_key = std::env::var("R2_SECRET_ACCESS_KEY")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())?;
+        let bucket = std::env::var("R2_BUCKET")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())?;
+
+        let public_base_url = std::env::var("R2_PUBLIC_URL")
+            .ok()
+            .map(|v| v.trim().trim_end_matches('/').to_string())
+            .filter(|v| !v.is_empty());
+        let endpoint_override = std::env::var("R2_ENDPOINT")
+            .ok()
+            .map(|v| v.trim().trim_end_matches('/').to_string())
+            .filter(|v| !v.is_empty());
+
+        Some(R2Config {
+            account_id,
+            access_key_id,
+            secret_access_key,
+            bucket,
+            public_base_url,
+            endpoint_override,
+        })
     }
 }

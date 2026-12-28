@@ -70,9 +70,7 @@ const orbitRows = $derived(getOrbitRows(apps));
 const popularAppSlugs = $derived(
   (page.data.popularAppSlugs as readonly string[] | undefined) ?? [],
 );
-const mostUsedApps = $derived(
-  getEditorialMostUsedApps(apps, popularAppSlugs),
-);
+const mostUsedApps = $derived(getEditorialMostUsedApps(apps, popularAppSlugs));
 const typewriterSuggestions = $derived(getSearchSuggestionApps(apps));
 
 let locale = $state<StoreLocale>(getStoreLocale());

@@ -41,12 +41,18 @@ let {
   onContact,
 }: Props = $props();
 
-const sitemapLinks: MenuLink[] = [
+let currentLocale = $state(getLocale());
+const sitemapLinks: MenuLink[] = $derived([
   { title: m.nav_home(), href: "/" },
+  { title: currentLocale === "ar" ? "الأبحاث" : "Research", href: "/r" },
   { title: m.nav_products(), href: "/p" },
-  { title: m.nav_about(), href: "/about" },
-  { title: m.nav_contact() },
-];
+  {
+    title: currentLocale === "ar" ? "المركز الإعلامي" : "Media Center",
+    href: "/m",
+  },
+  { title: currentLocale === "ar" ? "الشركة" : "Company", href: "/c" },
+  { title: m.nav_contact(), href: "/c/contact" },
+]);
 
 const socialLinks: MenuLink[] = mulverse.socialLinks
   .filter((link) => link.name !== "Website")
@@ -55,7 +61,6 @@ const communityLink = mulverse.socialLinks.find(
   (link) => link.name === "Discord",
 );
 const labUrl = "https://labs.mulverse.com/";
-let currentLocale = $state(getLocale());
 const targetLocale = $derived(currentLocale === "en" ? "ar" : "en");
 const targetLanguageName = $derived(
   targetLocale === "ar"
@@ -178,7 +183,12 @@ function handleContactKeydown(event: KeyboardEvent): void {
 
 function isActiveLink(link: { href?: string }): boolean {
   if (!link.href) return false;
-  if (link.href === "/p") {
+  if (
+    link.href === "/p" ||
+    link.href === "/m" ||
+    link.href === "/c" ||
+    link.href === "/r"
+  ) {
     return (
       page.url.pathname === link.href ||
       page.url.pathname.startsWith(`${link.href}/`)
@@ -475,7 +485,7 @@ onDestroy(() => timeline?.kill());
 <header
 	bind:this={header}
 	class="app-header"
-	class:has-dark-backdrop={page.route.id === '/about'}
+	class:has-dark-backdrop={page.route.id === '/c/about'}
 	class:has-product-theme={Boolean(activeProduct)}
 	style={activeProduct
 		? `--header-brand-accent: ${activeProduct.primary}; --header-brand-surface: ${activeProduct.secondary};`

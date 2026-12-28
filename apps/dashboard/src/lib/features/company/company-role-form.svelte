@@ -1,4 +1,9 @@
 <script lang="ts">
+import {
+  createMutation,
+  createQuery,
+  useQueryClient,
+} from "@tanstack/svelte-query";
 import type {
   CreateCompanyRoleRequest,
   Department,
@@ -17,6 +22,10 @@ import {
 } from "@mulverse/ui/components/ui/select";
 import { SheetFooter } from "@mulverse/ui/components/ui/sheet";
 import { m } from "#lib/paraglide/messages.js";
+import {
+  companyRolePermissionsQueryOptions,
+  setCompanyRolePermissionsMutationOptions,
+} from "#lib/queries.js";
 
 type Props = {
   mode: "create" | "edit";
@@ -40,6 +49,17 @@ let {
   onCancel,
 }: Props = $props();
 
+const queryClient = useQueryClient();
+const rolePermissionsQuery = createQuery(() => ({
+  ...companyRolePermissionsQueryOptions(
+    mode === "edit" && initialRole ? initialRole.id : "",
+  ),
+  enabled: mode === "edit" && Boolean(initialRole?.id),
+}));
+const setRolePermissionsMutation = createMutation(() =>
+  setCompanyRolePermissionsMutationOptions(queryClient),
+);
+
 let departmentId = $state("");
 let name = $state("");
 let slug = $state("");
@@ -53,7 +73,6 @@ $effect(() => {
     name = initialRole.name;
     slug = initialRole.slug;
     description = initialRole.description ?? "";
-    selectedPermissionIds = [];
   } else {
     departmentId = departments[0]?.id ?? "";
     name = "";
@@ -62,6 +81,12 @@ $effect(() => {
     selectedPermissionIds = [];
   }
   formError = "";
+});
+
+$effect(() => {
+  if (mode === "edit" && rolePermissionsQuery.data) {
+    selectedPermissionIds = rolePermissionsQuery.data.map((p) => p.id);
+  }
 });
 
 const departmentItems = $derived(
@@ -88,6 +113,10 @@ async function submit(event: SubmitEvent): Promise<void> {
         name: name.trim(),
         slug: slug.trim().toLowerCase(),
         description: description.trim() || null,
+      });
+      await setRolePermissionsMutation.mutateAsync({
+        roleId: initialRole.id,
+        permissionIds: selectedPermissionIds,
       });
     } else {
       if (!departmentId) {
@@ -138,21 +167,51 @@ async function submit(event: SubmitEvent): Promise<void> {
       <Label for="role-desc">{m.dashboard_column_description()}</Label>
       <Input id="role-desc" bind:value={description} />
     </div>
-    {#if mode === 'create' && permissions.length > 0}
+    {#if permissions.length > 0}
       <div class="flex flex-col gap-2">
-        <Label>{m.dashboard_permissions()}</Label>
-        <div class="max-h-56 space-y-1.5 overflow-y-auto rounded-md border border-border p-3">
-          {#each permissions as perm (perm.id)}
-            <label class="flex cursor-pointer items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={selectedPermissionIds.includes(perm.id)}
-                onchange={() => togglePermission(perm.id)}
-              />
-              <span class="font-mono text-[11px]">{perm.resource}:{perm.action}</span>
-            </label>
-          {/each}
+        <div class="flex items-center justify-between gap-2">
+          <Label>{m.dashboard_permissions()} ({selectedPermissionIds.length}/{permissions.length})</Label>
+          <div class="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onclick={() => (selectedPermissionIds = permissions.map((p) => p.id))}
+            >
+              Grant All
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onclick={() => (selectedPermissionIds = [])}
+            >
+              Revoke All
+            </Button>
+          </div>
         </div>
+        {#if mode === "edit" && rolePermissionsQuery.isPending}
+          <p class="text-xs text-muted-foreground">Loading granted permissions...</p>
+        {:else}
+          <div class="max-h-60 space-y-2 overflow-y-auto rounded-md border border-border p-3">
+            {#each permissions as perm (perm.id)}
+              <label class="flex cursor-pointer items-start gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  class="mt-0.5"
+                  checked={selectedPermissionIds.includes(perm.id)}
+                  onchange={() => togglePermission(perm.id)}
+                />
+                <span class="flex flex-col">
+                  <span class="font-mono text-[11px] font-medium">{perm.resource}:{perm.action}</span>
+                  {#if perm.description}
+                    <span class="text-[11px] text-muted-foreground">{perm.description}</span>
+                  {/if}
+                </span>
+              </label>
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
     {#if formError}

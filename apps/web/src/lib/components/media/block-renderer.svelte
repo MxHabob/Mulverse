@@ -1,0 +1,251 @@
+<script lang="ts">
+import type { EditorialBlock } from "#lib/api/platform.js";
+
+type Props = {
+  bodyJson: string;
+  dir?: "ltr" | "rtl";
+};
+
+let { bodyJson, dir = "ltr" }: Props = $props();
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function formatInlineMarkdown(raw: string): string {
+  let out = escapeHtml(raw);
+  out = out.replace(
+    /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
+    '<img src="$2" alt="$1" class="my-4 w-full rounded-xl object-cover" loading="lazy" />',
+  );
+  out = out.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
+    '<a href="$2" class="underline underline-offset-4 hover:opacity-75" rel="noopener noreferrer">$1</a>',
+  );
+  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  out = out.replace(
+    /`([^`]+)`/g,
+    '<code class="rounded bg-current/[0.08] px-1.5 py-0.5 font-mono text-[0.875em]">$1</code>',
+  );
+  return out;
+}
+
+function parseMarkdownToHtml(md: string): string {
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  const out: string[] = [];
+  let inCode = false;
+  let codeLang = "";
+  let codeLines: string[] = [];
+  let listType: "ul" | "ol" | null = null;
+
+  const closeList = () => {
+    if (listType) {
+      out.push(`</${listType}>`);
+      listType = null;
+    }
+  };
+
+  for (const line of lines) {
+    if (line.trimStart().startsWith("```")) {
+      closeList();
+      if (!inCode) {
+        inCode = true;
+        codeLang = line.trimStart().slice(3).trim();
+        codeLines = [];
+      } else {
+        out.push(
+          `<div class="my-5 overflow-hidden rounded-xl bg-black/90 text-white" dir="ltr">${
+            codeLang
+              ? `<div class="border-b border-white/10 px-4 py-2 font-mono text-[11px] uppercase text-white/50">${escapeHtml(codeLang)}</div>`
+              : ""
+          }<pre class="overflow-x-auto p-4 font-mono text-xs leading-relaxed"><code>${escapeHtml(codeLines.join("\n"))}</code></pre></div>`,
+        );
+        inCode = false;
+        codeLang = "";
+      }
+      continue;
+    }
+
+    if (inCode) {
+      codeLines.push(line);
+      continue;
+    }
+
+    const trimmed = line.trim();
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+
+    if (/^---+$/.test(trimmed)) {
+      closeList();
+      out.push('<hr class="my-6 border-current/15" />');
+      continue;
+    }
+
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      closeList();
+      const level = headingMatch[1].length;
+      const text = formatInlineMarkdown(headingMatch[2]);
+      if (level <= 2) {
+        out.push(
+          `<h2 class="pt-4 text-2xl font-medium tracking-tight md:text-3xl">${text}</h2>`,
+        );
+      } else {
+        out.push(
+          `<h3 class="pt-2 text-xl font-medium tracking-tight">${text}</h3>`,
+        );
+      }
+      continue;
+    }
+
+    if (trimmed.startsWith("> ")) {
+      closeList();
+      out.push(
+        `<blockquote class="border-s-2 border-current/30 ps-5 py-1 italic opacity-85"><p class="text-lg">${formatInlineMarkdown(trimmed.slice(2))}</p></blockquote>`,
+      );
+      continue;
+    }
+
+    const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
+    if (ulMatch) {
+      if (listType !== "ul") {
+        closeList();
+        listType = "ul";
+        out.push('<ul class="list-disc space-y-1.5 ps-6 opacity-85">');
+      }
+      out.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+      continue;
+    }
+
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      if (listType !== "ol") {
+        closeList();
+        listType = "ol";
+        out.push('<ol class="list-decimal space-y-1.5 ps-6 opacity-85">');
+      }
+      out.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+      continue;
+    }
+
+    closeList();
+    out.push(
+      `<p class="opacity-85 leading-relaxed">${formatInlineMarkdown(trimmed)}</p>`,
+    );
+  }
+
+  closeList();
+  return out.join("\n");
+}
+
+const parsedBlocks = $derived.by<EditorialBlock[] | null>(() => {
+  const raw = bodyJson?.trim() ?? "";
+  if (!raw) return [];
+  if (raw.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed as EditorialBlock[];
+    } catch {
+      // Fall through to Markdown
+    }
+  }
+  return null;
+});
+
+const markdownHtml = $derived(
+  parsedBlocks === null ? parseMarkdownToHtml(bodyJson) : "",
+);
+</script>
+
+<div class="space-y-5 text-base leading-relaxed" {dir}>
+  {#if parsedBlocks === null}
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    {@html markdownHtml}
+  {:else}
+    {#each parsedBlocks as block (block.id)}
+      {#if block.type === "heading"}
+        {#if block.level === 2}
+          <h2 class="pt-4 text-2xl font-medium tracking-tight md:text-3xl">{block.text}</h2>
+        {:else}
+          <h3 class="pt-2 text-xl font-medium tracking-tight">{block.text}</h3>
+        {/if}
+      {:else if block.type === "paragraph"}
+        <p class="opacity-85 whitespace-pre-wrap">{block.text}</p>
+      {:else if block.type === "quote"}
+        <blockquote class="border-s-2 border-current/35 ps-5 py-1 italic opacity-85">
+          <p class="text-lg">"{block.text}"</p>
+          {#if block.attribution}
+            <footer class="mt-2 text-xs font-mono not-italic opacity-65">— {block.attribution}</footer>
+          {/if}
+        </blockquote>
+      {:else if block.type === "callout"}
+        <div class="rounded-xl bg-current/[0.03] p-5">
+          {#if block.title}
+            <div class="mb-1.5 font-mono text-xs uppercase tracking-wider opacity-70">{block.title}</div>
+          {/if}
+          <p class="text-sm leading-relaxed opacity-85 whitespace-pre-wrap">{block.text}</p>
+        </div>
+      {:else if block.type === "code"}
+        <div class="overflow-hidden rounded-xl bg-black/90 text-white" dir="ltr">
+          <div class="border-b border-white/10 px-4 py-2 font-mono text-[11px] uppercase text-white/50">
+            {block.language || "code"}
+          </div>
+          <pre class="overflow-x-auto p-4 font-mono text-xs leading-relaxed"><code>{block.code}</code></pre>
+        </div>
+      {:else if block.type === "image" && block.url}
+        <figure class="space-y-2">
+          <img
+            src={block.url}
+            alt={block.alt || ""}
+            class="w-full rounded-xl object-cover"
+            loading="lazy"
+          />
+          {#if block.caption}
+            <figcaption class="text-xs opacity-60">{block.caption}</figcaption>
+          {/if}
+        </figure>
+      {:else if block.type === "video" && block.url}
+        <div class="space-y-2">
+          <div class="overflow-hidden rounded-xl">
+            {#if block.url.includes("youtube.com") || block.url.includes("youtu.be") || block.url.includes("vimeo.com")}
+              <iframe
+                src={block.url}
+                title={block.caption || "Embedded video"}
+                class="aspect-video w-full"
+                allowfullscreen
+              ></iframe>
+            {:else}
+              <video src={block.url} controls class="aspect-video w-full">
+                <track kind="captions" />
+              </video>
+            {/if}
+          </div>
+          {#if block.caption}
+            <p class="text-xs opacity-60">{block.caption}</p>
+          {/if}
+        </div>
+      {:else if block.type === "product_card"}
+        <a
+          href="/p/{block.productSlug}"
+          class="block rounded-xl bg-current/[0.03] p-5 transition hover:bg-current/[0.06]"
+        >
+          <div class="font-mono text-xs uppercase tracking-wider opacity-60">
+            {block.productSlug}
+          </div>
+          {#if block.note}
+            <p class="mt-1.5 text-sm opacity-85">{block.note}</p>
+          {/if}
+        </a>
+      {:else if block.type === "divider"}
+        <hr class="my-6 border-current/15" />
+      {/if}
+    {/each}
+  {/if}
+</div>

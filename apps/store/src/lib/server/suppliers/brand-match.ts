@@ -158,11 +158,18 @@ const arabicNames = new Set([
 // Bare adjectives, verbs and infrastructure terms are common in other product
 // titles. More specific names such as "HBO Max" and "Together AI" still match.
 const ambiguousAliases = new Set([
-  "max", "together", "express", "proxy", "atlas", "phoenix", "hotspot",
+  "max",
+  "together",
+  "express",
+  "proxy",
+  "atlas",
+  "phoenix",
+  "hotspot",
 ]);
 
 function key(value: string): string {
-  return value.normalize("NFKC")
+  return value
+    .normalize("NFKC")
     .toLowerCase()
     .replace(/[\p{M}ـ]/gu, "")
     .replace(/[أإآ]/g, "ا")
@@ -176,32 +183,44 @@ const registry = new Map<string, string | null>();
 let longestKey = 0;
 for (const brand of brandAssets) {
   if (brand.status !== "active") continue;
-  const names = typeof brand.name === "string" ? [brand.name] : Object.values(brand.name);
+  const names =
+    typeof brand.name === "string" ? [brand.name] : Object.values(brand.name);
   const candidates = [
-    brand.slug, brand.id, ...names, ...(brand.aliases ?? []),
-    ...brand.searchTerms.filter(term => arabicNames.has(term)),
+    brand.slug,
+    brand.id,
+    ...names,
+    ...(brand.aliases ?? []),
+    ...brand.searchTerms.filter((term) => arabicNames.has(term)),
   ];
   for (const candidate of candidates) {
     if (!candidate) continue;
     const normalized = key(candidate);
     if (!normalized || ambiguousAliases.has(normalized)) continue;
     const current = registry.get(normalized);
-    registry.set(normalized, current === undefined || current === brand.slug ? brand.slug : null);
+    registry.set(
+      normalized,
+      current === undefined || current === brand.slug ? brand.slug : null,
+    );
     longestKey = Math.max(longestKey, normalized.split(" ").length);
   }
 }
 
 // Only accept an entire name with optional plan qualifiers. Arbitrary references
 // in descriptions, compatibility lists and unsupported bundles are not identities.
-const planWord = /^(?:\d+|days?|months?|hours?|years?|weeks?|mo|yr|premium|pro|plus|ultra|basic|standard|family|vip|business|student|plan|subscription|private|shared|account|yearly|monthly|annual|license|key|اشتراك|حساب|باقة|عضوية|خطة|مدة|لمدة|شهر|شهور|اشهر|شهرين|شهران|يوم|ايام|سنة|سنوات|عام|سنوي|شهري|مشترك|خاص|بريميوم|بلس|برو)$/;
+const planWord =
+  /^(?:\d+|days?|months?|hours?|years?|weeks?|mo|yr|premium|pro|plus|ultra|basic|standard|family|vip|business|student|plan|subscription|private|shared|account|yearly|monthly|annual|license|key|اشتراك|حساب|باقة|عضوية|خطة|مدة|لمدة|شهر|شهور|اشهر|شهرين|شهران|يوم|ايام|سنة|سنوات|عام|سنوي|شهري|مشترك|خاص|بريميوم|بلس|برو)$/;
 
-export function matchRegisteredProduct(title: string, categoryHint?: string | null): string | null {
+export function matchRegisteredProduct(
+  title: string,
+  categoryHint?: string | null,
+): string | null {
   const text = key(title);
   if (!text) return null;
   const words = text.split(" ");
   let start = 0;
   while (start < words.length && planWord.test(words[start])) start++;
-  if (start === words.length) return categoryHint ? registry.get(key(categoryHint)) ?? null : null;
+  if (start === words.length)
+    return categoryHint ? (registry.get(key(categoryHint)) ?? null) : null;
 
   let end = words.length;
   while (end > start && planWord.test(words[end - 1])) end--;

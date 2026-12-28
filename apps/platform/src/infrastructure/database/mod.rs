@@ -6,6 +6,7 @@ pub mod audit_repo;
 pub mod catalog_repo;
 pub mod customers_repo;
 pub mod deployments_repo;
+pub mod editorial_repo;
 pub mod employees_repo;
 pub mod entities;
 pub mod entitlements_repo;
@@ -16,6 +17,7 @@ pub mod releases_repo;
 pub mod seed;
 pub mod service_api_keys_repo;
 pub mod signing_repo;
+pub mod templates_repo;
 pub mod users_repo;
 
 use sea_orm::{ConnectOptions, Database, DatabaseConnection};

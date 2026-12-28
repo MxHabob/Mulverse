@@ -55,9 +55,7 @@ const formattedPrice = $derived(
   showOfferPrice ? formatStorePrice(offer.price, locale) : undefined,
 );
 const formattedCompareAt = $derived(
-  isConfirmed
-    ? formatStorePrice(offer.compareAtPrice, locale)
-    : undefined,
+  isConfirmed ? formatStorePrice(offer.compareAtPrice, locale) : undefined,
 );
 const stockInfo = $derived(formatStoreStock(offer, locale));
 const savingsPercent = $derived(
@@ -90,13 +88,15 @@ const isPendingPrice = $derived(
 );
 
 const statusNote = $derived(
-!inStock ? m.store_stock_out({}, { locale })
-: app.status === "coming-soon" || offer.status === "coming-soon"
-  ? m.store_coming_soon({}, { locale })
-  : !isAvailable
-    ? undefined
-    : stockInfo?.state === "low-stock" || stockInfo?.state === "in-stock"
-      ? stockInfo.label : undefined,
+  !inStock
+    ? m.store_stock_out({}, { locale })
+    : app.status === "coming-soon" || offer.status === "coming-soon"
+      ? m.store_coming_soon({}, { locale })
+      : !isAvailable
+        ? undefined
+        : stockInfo?.state === "low-stock" || stockInfo?.state === "in-stock"
+          ? stockInfo.label
+          : undefined,
 );
 </script>
 
