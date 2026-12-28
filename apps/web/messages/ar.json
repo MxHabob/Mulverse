@@ -1173,5 +1173,10 @@
   "editorial_table_edit": "تعديل",
   "editorial_loading_posts": "جارٍ تحميل المقالات...",
   "editorial_empty_filtered": "لا توجد مقالات مطابقة للتصفية الحالية.",
-  "editorial_empty_cta": "أنشئ أول مقال"
+  "editorial_empty_cta": "أنشئ أول مقال",
+  "dashboard_login_or": "أو المتابعة عبر",
+  "dashboard_login_mfa_title": "التحقق بخطوتين",
+  "dashboard_login_mfa_subtitle": "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة",
+  "dashboard_login_verify": "تحقق",
+  "dashboard_login_show_password": "إظهار كلمة المرور"
 }
