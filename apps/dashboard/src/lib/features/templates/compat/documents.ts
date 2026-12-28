@@ -53,7 +53,9 @@ export function useDocuments(_filter?: unknown) {
     queryFn: async () => {
       const res = await adminListMediaAssets();
       if (res.error) {
-        throw new Error(extractErrorMessage(res.error, "Failed to load assets"));
+        throw new Error(
+          extractErrorMessage(res.error, "Failed to load assets"),
+        );
       }
       const items = (res.data ?? []).map(toAssetView);
       return {
@@ -71,7 +73,9 @@ export function useDocuments(_filter?: unknown) {
 export function useUploadFile() {
   const qc = useQueryClient();
   return createMutation(() => ({
-    mutationFn: async (input: File | { file: File; [key: string]: unknown }) => {
+    mutationFn: async (
+      input: File | { file: File; [key: string]: unknown },
+    ) => {
       const file = input instanceof File ? input : input.file;
       const asset = await uploadMediaToR2(file, "studio");
       return toAssetView(asset);
@@ -89,7 +93,9 @@ export function useDeleteDocument() {
     mutationFn: async (id: string) => {
       const res = await adminDeleteMediaAsset({ path: { id } });
       if (res.error) {
-        throw new Error(extractErrorMessage(res.error, "Failed to delete asset"));
+        throw new Error(
+          extractErrorMessage(res.error, "Failed to delete asset"),
+        );
       }
     },
     onSuccess: () => {

@@ -82,7 +82,11 @@ function handleSearchInput(): void {
 }
 
 function goToPage(target: number): void {
-  if (target < 1 || (totalPages > 0 && target > totalPages) || target === page) {
+  if (
+    target < 1 ||
+    (totalPages > 0 && target > totalPages) ||
+    target === page
+  ) {
     return;
   }
   void fetchPage(target);
@@ -100,9 +104,7 @@ const hasAnyContent = $derived(
 );
 
 const featuredPost = $derived(
-  page === 1
-    ? (posts.find((p) => p.featured) ?? posts[0] ?? null)
-    : null,
+  page === 1 ? (posts.find((p) => p.featured) ?? posts[0] ?? null) : null,
 );
 const gridPosts = $derived(
   featuredPost ? posts.filter((p) => p.id !== featuredPost.id) : posts,

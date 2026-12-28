@@ -1024,14 +1024,12 @@ async fn seed_editorial_and_corporate(
     // Remove any previously seeded static placeholder assets (/brand/* or /fonts/*)
     // so only real assets uploaded to R2 remain in media_assets.
     entities::media_assets::Entity::delete_many()
-        .filter(
-            entities::media_assets::Column::Id.is_in([
-                "a1000000-0000-0000-0000-000000000001",
-                "a1000000-0000-0000-0000-000000000002",
-                "a1000000-0000-0000-0000-000000000003",
-                "a1000000-0000-0000-0000-000000000004",
-            ]),
-        )
+        .filter(entities::media_assets::Column::Id.is_in([
+            "a1000000-0000-0000-0000-000000000001",
+            "a1000000-0000-0000-0000-000000000002",
+            "a1000000-0000-0000-0000-000000000003",
+            "a1000000-0000-0000-0000-000000000004",
+        ]))
         .filter(
             sea_orm::Condition::any()
                 .add(entities::media_assets::Column::Url.starts_with("/brand/"))

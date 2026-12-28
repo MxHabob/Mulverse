@@ -488,10 +488,10 @@ pub async fn admin_presign_media_upload(
     Json(req): Json<PresignMediaUploadRequest>,
 ) -> Result<Json<PresignedUpload>> {
     require_platform_perm(&state, &auth, "editorial", "write").await?;
-    let clean_name = req
-        .file_name
-        .trim()
-        .replace(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-' && c != '_', "-");
+    let clean_name = req.file_name.trim().replace(
+        |c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-' && c != '_',
+        "-",
+    );
     if clean_name.is_empty() {
         return Err(AppError::validation("Invalid file_name"));
     }

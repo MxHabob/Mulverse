@@ -94,9 +94,13 @@ function parseMarkdownToHtml(md: string): string {
       const level = headingMatch[1].length;
       const text = formatInlineMarkdown(headingMatch[2]);
       if (level <= 2) {
-        out.push(`<h2 class="pt-4 text-2xl font-medium tracking-tight md:text-3xl">${text}</h2>`);
+        out.push(
+          `<h2 class="pt-4 text-2xl font-medium tracking-tight md:text-3xl">${text}</h2>`,
+        );
       } else {
-        out.push(`<h3 class="pt-2 text-xl font-medium tracking-tight">${text}</h3>`);
+        out.push(
+          `<h3 class="pt-2 text-xl font-medium tracking-tight">${text}</h3>`,
+        );
       }
       continue;
     }
@@ -132,7 +136,9 @@ function parseMarkdownToHtml(md: string): string {
     }
 
     closeList();
-    out.push(`<p class="opacity-85 leading-relaxed">${formatInlineMarkdown(trimmed)}</p>`);
+    out.push(
+      `<p class="opacity-85 leading-relaxed">${formatInlineMarkdown(trimmed)}</p>`,
+    );
   }
 
   closeList();

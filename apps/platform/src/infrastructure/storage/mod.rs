@@ -55,7 +55,11 @@ pub trait StorageService: Send + Sync {
         ))
     }
 
-    async fn presign_download(&self, storage_path: &str, _expires_secs: u64) -> Result<Option<String>> {
+    async fn presign_download(
+        &self,
+        storage_path: &str,
+        _expires_secs: u64,
+    ) -> Result<Option<String>> {
         self.public_url(storage_path)
     }
 

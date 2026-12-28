@@ -66,7 +66,9 @@ const uploadCoverMutation = createMutation(() => ({
   onSuccess: (asset) => {
     coverAssetId = asset.id;
     ogImageUrl = asset.url;
-    void queryClient.invalidateQueries({ queryKey: ["dashboard", "media-assets"] });
+    void queryClient.invalidateQueries({
+      queryKey: ["dashboard", "media-assets"],
+    });
     dashboard.notify("Image uploaded to Cloudflare R2", "success");
   },
   onError: (err: unknown) => {

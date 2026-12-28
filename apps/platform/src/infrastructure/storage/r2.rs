@@ -69,7 +69,8 @@ impl R2StorageService {
         let host = self.host_header()?;
         let canonical_uri = format!("/{}/{}", self.config.bucket, encode_path(object_key));
 
-        let mut canonical_headers = format!("host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n");
+        let mut canonical_headers =
+            format!("host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n");
         let mut signed_headers = "host;x-amz-content-sha256;x-amz-date".to_owned();
         if let Some(ct) = content_type {
             canonical_headers = format!(
@@ -97,11 +98,14 @@ impl R2StorageService {
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(
             reqwest::header::HOST,
-            host.parse().map_err(|_| AppError::internal("Invalid host header"))?,
+            host.parse()
+                .map_err(|_| AppError::internal("Invalid host header"))?,
         );
         headers.insert(
             "x-amz-date",
-            amz_date.parse().map_err(|_| AppError::internal("Invalid x-amz-date"))?,
+            amz_date
+                .parse()
+                .map_err(|_| AppError::internal("Invalid x-amz-date"))?,
         );
         headers.insert(
             "x-amz-content-sha256",
@@ -118,7 +122,8 @@ impl R2StorageService {
         if let Some(ct) = content_type {
             headers.insert(
                 reqwest::header::CONTENT_TYPE,
-                ct.parse().map_err(|_| AppError::validation("Invalid content type"))?,
+                ct.parse()
+                    .map_err(|_| AppError::validation("Invalid content type"))?,
             );
         }
 
@@ -288,7 +293,11 @@ impl StorageService for R2StorageService {
         })
     }
 
-    async fn presign_download(&self, object_key: &str, expires_secs: u64) -> Result<Option<String>> {
+    async fn presign_download(
+        &self,
+        object_key: &str,
+        expires_secs: u64,
+    ) -> Result<Option<String>> {
         let clean_key = Self::normalize_key(object_key)?;
         Ok(Some(self.presign_url("GET", &clean_key, expires_secs)?))
     }
@@ -299,8 +308,8 @@ impl StorageService for R2StorageService {
 }
 
 fn hmac_sha256(key: &[u8], data: &[u8]) -> Result<Vec<u8>> {
-    let mut mac =
-        HmacSha256::new_from_slice(key).map_err(|e| AppError::internal(format!("HMAC error: {e}")))?;
+    let mut mac = HmacSha256::new_from_slice(key)
+        .map_err(|e| AppError::internal(format!("HMAC error: {e}")))?;
     mac.update(data);
     Ok(mac.finalize().into_bytes().to_vec())
 }
