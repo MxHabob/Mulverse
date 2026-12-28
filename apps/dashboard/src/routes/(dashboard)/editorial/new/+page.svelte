@@ -1,5 +1,5 @@
 <script lang="ts">
-import PostEditor from "#lib/features/editorial/post-editor.svelte";
+import TemplateStudio from "#lib/features/templates/template-studio.svelte";
 </script>
 
-<PostEditor />
+<TemplateStudio mode="editorial" />

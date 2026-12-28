@@ -16,11 +16,10 @@ import type { PageSetup, TextNode } from "@docforge/core";
 import { l, isAr } from "./compat/i18n.ts";
 import { tabsStore } from "./compat/stores.ts";
 import SearchField from "./compat/search-field.svelte";
-import { GlobeAlt, Plus } from "./compat/icons.ts";
+import { Plus } from "./compat/icons.ts";
 
 import TemplateGrid from "./components/template-grid.svelte";
 import CreateTemplateDialog from "./components/create-template-dialog.svelte";
-import ReadyTemplatesSheet from "./components/ready-templates-sheet.svelte";
 import {
   createTemplatesQuery,
   createCreateTemplateMutation,
@@ -35,14 +34,13 @@ let { orgId }: { orgId: string } = $props();
 
 // Dialog & Modals State
 let isCreateDialogOpen = $state(false);
-let isReadyTemplatesOpen = $state(false);
 let newTemplateName = $state("");
 let newTemplateNameAr = $state("");
-let newTemplateDocType = $state("TERM_CERTIFICATE");
-let newTemplateEntityType = $state("academic.term_result");
+let newTemplateDocType = $state("MARKETING_AD");
+let newTemplateEntityType = $state("company.marketing");
 let searchQuery = $state("");
 let filterCategory = $state<
-  "all" | "academic" | "exam" | "organizational" | "finance"
+  "all" | "ads" | "articles" | "brand" | "corporate"
 >("all");
 let filterEntityType = $state("all");
 let filterDocType = $state("all");
@@ -90,39 +88,46 @@ function displayType(value: string): string {
 function inferTemplateCategory(t: {
   entity_type?: string | null;
   document_type?: string | null;
-}): "academic" | "exam" | "organizational" | "finance" {
+}): "ads" | "articles" | "brand" | "corporate" {
   const entity = (t.entity_type ?? "").toLowerCase();
   const doc = (t.document_type ?? "").toLowerCase();
   if (
-    entity.startsWith("finance") ||
-    entity === "statement" ||
-    doc.includes("receipt") ||
-    doc.includes("voucher") ||
-    doc.includes("statement") ||
-    doc.includes("finance") ||
-    doc.includes("accounting")
+    entity.includes("editorial") ||
+    entity.includes("article") ||
+    doc.includes("article") ||
+    doc.includes("post") ||
+    doc.includes("news")
   ) {
-    return "finance";
+    return "articles";
   }
-  if (entity.startsWith("exam") || doc.includes("exam")) {
-    return "exam";
+  if (
+    entity.includes("brand") ||
+    doc.includes("banner") ||
+    doc.includes("cover") ||
+    doc.includes("og")
+  ) {
+    return "brand";
   }
   if (
     entity.startsWith("org.") ||
-    entity === "user" ||
-    entity === "employee" ||
-    entity === "organization" ||
-    doc.includes("id_card") ||
-    doc.includes("badge") ||
-    doc.includes("sign")
+    entity.includes("corporate") ||
+    entity.includes("legal") ||
+    doc.includes("contract") ||
+    doc.includes("invoice") ||
+    doc.includes("certificate")
   ) {
-    return "organizational";
+    return "corporate";
   }
-  return "academic";
+  return "ads";
 }
 
 const filteredTemplates = $derived.by(() => {
-  let list = rawTemplates;
+  const seen = new Set<string>();
+  let list = rawTemplates.filter((t) => {
+    if (!t?.id || seen.has(t.id)) return false;
+    seen.add(t.id);
+    return true;
+  });
   if (filterCategory !== "all") {
     list = list.filter((t) => inferTemplateCategory(t) === filterCategory);
   }
@@ -320,15 +325,19 @@ async function setDefaultTemplate(id: string) {
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-4">
       <div>
         <h1 class="text-xl font-semibold tracking-tight text-foreground" style="font-family: MVText, MVArabic, sans-serif;">
-          {isAr() ? "استوديو التصميم والمحرر" : "Design Studio & Editor"}
+          {m.studio_header_title()}
         </h1>
         <p class="mt-0.5 text-xs text-muted-foreground">
-          {isAr()
-            ? "تصميم الإعلانات والبانرات والأدوات والقوالب الخاصة بملفيرس"
-            : "Design Mulverse ads, banners, tools, and custom templates"}
+          {m.studio_header_subtitle()}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <Button variant="outline" size="sm" href="/editorial/new">
+          {m.editorial_studio_new_article()}
+        </Button>
+        <Button variant="ghost" size="sm" href="/editorial">
+          {m.editorial_studio_manage_articles()}
+        </Button>
         <div class="w-full sm:w-72">
           <SearchField
             bind:value={searchQuery}
@@ -363,15 +372,6 @@ async function setDefaultTemplate(id: string) {
 
       <!-- Action Button -->
       <div class="flex items-center gap-2 shrink-0">
-        <Button
-          variant="outline"
-          size="sm"
-          class="h-9 px-3 text-xs font-medium"
-          onclick={() => (isReadyTemplatesOpen = true)}
-        >
-          <GlobeAlt size={15} class="me-1.5" />
-          {m.settings_template_marketplace_open()}
-        </Button>
         <Button variant="default" size="sm" class="h-9 px-4 text-xs font-semibold shadow-sm" onclick={() => (isCreateDialogOpen = true)}>
           <Plus size={16} class="me-1.5" />
           {m.settings_templates_create_btn()}
@@ -383,10 +383,10 @@ async function setDefaultTemplate(id: string) {
     <div class="flex flex-wrap items-center gap-2">
       {#each [
         { id: "all", label: m.template_cat_all() },
-        { id: "academic", label: m.template_cat_academic() },
-        { id: "exam", label: m.template_cat_exam() },
-        { id: "organizational", label: m.template_cat_organizational() },
-        { id: "finance", label: m.template_cat_finance() },
+        { id: "ads", label: m.template_cat_ads() },
+        { id: "articles", label: m.template_cat_articles() },
+        { id: "brand", label: m.template_cat_brand() },
+        { id: "corporate", label: m.template_cat_corporate() },
       ] as cat (cat.id)}
         <Button
           variant={filterCategory === cat.id ? "default" : "outline"}
@@ -433,14 +433,6 @@ async function setDefaultTemplate(id: string) {
     {/if}
   </div>
 </div>
-
-<ReadyTemplatesSheet
-  bind:open={isReadyTemplatesOpen}
-  {orgId}
-  onimported={async () => {
-    await templatesQuery.refetch();
-  }}
-/>
 
 <!-- Create Dialog -->
 <CreateTemplateDialog

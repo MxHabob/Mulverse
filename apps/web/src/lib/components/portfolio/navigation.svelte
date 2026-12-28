@@ -50,7 +50,7 @@ const sitemapLinks: MenuLink[] = $derived([
     title: currentLocale === "ar" ? "المركز الإعلامي" : "Media Center",
     href: "/m",
   },
-  { title: currentLocale === "ar" ? "الشركة" : "Company", href: "/c" },
+  { title: currentLocale === "ar" ? "عنا" : "About", href: "/c/about" },
   { title: m.nav_contact(), href: "/c/contact" },
 ]);
 
@@ -186,7 +186,7 @@ function isActiveLink(link: { href?: string }): boolean {
   if (
     link.href === "/p" ||
     link.href === "/m" ||
-    link.href === "/c" ||
+    link.href === "/c/about" ||
     link.href === "/r"
   ) {
     return (

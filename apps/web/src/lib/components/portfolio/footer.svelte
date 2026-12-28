@@ -34,7 +34,7 @@ const sitemapLinks: FooterLink[] = [
   { title: "Research", href: "/r" },
   { title: m.nav_products(), href: "/p" },
   { title: "Media Center", href: "/m" },
-  { title: "Company", href: "/c" },
+  { title: "About", href: "/c/about" },
   { title: "Contact", href: "/c/contact" },
 ];
 

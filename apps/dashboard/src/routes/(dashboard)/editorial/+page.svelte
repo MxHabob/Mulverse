@@ -43,8 +43,22 @@ let statusFilter = $state("all");
 let categoryFilter = $state("");
 
 const overview = $derived(overviewQuery.data ?? null);
-const categories = $derived(categoriesQuery.data ?? []);
-const posts = $derived(postsQuery.data ?? []);
+const categories = $derived.by(() => {
+  const seen = new Set<string>();
+  return (categoriesQuery.data ?? []).filter((c) => {
+    if (!c?.id || seen.has(c.id)) return false;
+    seen.add(c.id);
+    return true;
+  });
+});
+const posts = $derived.by(() => {
+  const seen = new Set<string>();
+  return (postsQuery.data ?? []).filter((p) => {
+    if (!p?.id || seen.has(p.id)) return false;
+    seen.add(p.id);
+    return true;
+  });
+});
 const loading = $derived(postsQuery.isPending);
 
 const categoryNameMap = $derived(

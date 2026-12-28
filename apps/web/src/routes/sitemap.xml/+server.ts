@@ -7,7 +7,6 @@ export const prerender = true;
 const paths = [
   "/",
   "/r",
-  "/c",
   "/c/about",
   "/c/vision",
   "/c/security",

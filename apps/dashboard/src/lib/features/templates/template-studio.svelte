@@ -40,7 +40,19 @@ import { registerTemplateAiEditor } from "./template-ai-bridge";
 import { resolveTemplateBindingSchemas, templateBindingSchemas } from "./binding-schemas";
 import { templatePreviewData } from "./preview-data";
 
-let { orgId, templateId }: { orgId: string; templateId: string } = $props();
+import EditorialCanvas from "./editorial-canvas.svelte";
+
+let {
+  orgId = "mulverse",
+  templateId = "",
+  mode = "design",
+  postId = undefined,
+}: {
+  orgId?: string;
+  templateId?: string;
+  mode?: "design" | "editorial";
+  postId?: string | undefined;
+} = $props();
 
 const queryClient = useQueryClient();
 
@@ -524,6 +536,7 @@ function handleKeyup(e: KeyboardEvent) {
 }
 
 onMount(() => {
+  if (mode === "editorial") return;
   mounted = true;
   store.setAutoSaveCallback(() => {
     void saveTemplate();
@@ -556,7 +569,9 @@ onMount(() => {
 </svelte:head>
 
 <div class="editor-root">
-  {#if isLoading}
+  {#if mode === "editorial"}
+    <EditorialCanvas {postId} />
+  {:else if isLoading}
     <TemplateEditorSkeleton />
   {:else if error}
     <div class="h-full w-full flex items-center justify-center bg-card">
