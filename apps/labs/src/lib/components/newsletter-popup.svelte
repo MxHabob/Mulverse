@@ -4,6 +4,7 @@ import { Input } from "@mulverse/ui/components/ui/input";
 import { getContext } from "svelte";
 import { fly } from "svelte/transition";
 import { m } from "#lib/paraglide/messages.js";
+import { subscribeLabNewsletter } from "#lib/api/platform.js";
 import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
 let { visible, onClose }: Props = $props();
 const labs = getContext<LabsContext>(LABS_CONTEXT);
 let email = $state("");
-let newsletterUnavailable = $state(false);
+let newsletterState = $state<"idle" | "submitting" | "success" | "error">("idle");
 
 const title = $derived.by(() => {
   labs.locale.current;
@@ -42,12 +43,25 @@ const submitLabel = $derived.by(() => {
 });
 const status = $derived.by(() => {
   labs.locale.current;
-  return newsletterUnavailable ? m.footer_newsletter_not_connected() : "";
+  if (newsletterState === "submitting") return m.footer_newsletter_submitting();
+  if (newsletterState === "success") return m.footer_newsletter_success();
+  if (newsletterState === "error") return m.footer_newsletter_error();
+  return "";
 });
 
-function submitNewsletter(event: SubmitEvent): void {
+async function submitNewsletter(event: SubmitEvent): Promise<void> {
   event.preventDefault();
-  newsletterUnavailable = true;
+  const trimmed = email.trim();
+  if (!trimmed || newsletterState === "submitting") return;
+
+  newsletterState = "submitting";
+  const res = await subscribeLabNewsletter(trimmed);
+  if (res.ok) {
+    newsletterState = "success";
+    email = "";
+  } else {
+    newsletterState = "error";
+  }
 }
 </script>
 
@@ -90,13 +104,16 @@ function submitNewsletter(event: SubmitEvent): void {
           aria-describedby="lab-newsletter-status"
           autocomplete="email"
           required
-          oninput={() => (newsletterUnavailable = false)}
+          oninput={() => {
+            if (newsletterState !== "idle") newsletterState = "idle";
+          }}
         />
         <Button
-          class="grid h-8 w-8 place-items-center rounded-none border-0 bg-white p-0 text-black hover:bg-white/90"
+          class="grid h-8 w-8 place-items-center rounded-none border-0 bg-white p-0 text-black hover:bg-white/90 disabled:opacity-50"
           type="submit"
           variant="ghost"
           size="icon"
+          disabled={newsletterState === "submitting"}
           aria-label={submitLabel}
         >
           {#if email.length > 0}

@@ -141,6 +141,20 @@ function copyLink(): void {
           <div>{m.newsroom_min_read({ minutes: String(post.reading_time_minutes) })}</div>
         </div>
 
+        {#if post.product_slug}
+          <div>
+            <a
+              href="https://labs.mulverse.com/mv/{post.product_slug}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-full border border-current/20 px-3.5 py-1.5 text-xs font-medium transition hover:border-current/50 hover:bg-current/[0.04]"
+            >
+              <span>{m.research_open_in_labs()}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        {/if}
+
         {#if postTags.length > 0}
           <div class="mt-5 flex flex-wrap gap-1.5 border-t border-current/10 pt-4">
             {#each postTags as tag (tag.id)}

@@ -252,6 +252,26 @@ const markdownHtml = $derived(
             <p class="mt-1.5 text-sm opacity-85">{block.note}</p>
           {/if}
         </a>
+      {:else if block.type === "experiment_embed"}
+        <a
+          href="https://labs.mulverse.com/mv/{block.slug}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center justify-between gap-4 rounded-xl bg-current/[0.04] p-5 transition hover:bg-current/[0.07]"
+        >
+          <div>
+            <div class="font-mono text-[11px] uppercase tracking-wider opacity-55">
+              Mulverse Labs · {block.slug}
+            </div>
+            {#if block.title}
+              <div class="mt-1 text-base font-medium">{block.title}</div>
+            {/if}
+            {#if block.note}
+              <p class="mt-1 text-sm opacity-75">{block.note}</p>
+            {/if}
+          </div>
+          <span class="font-mono text-sm opacity-70" aria-hidden="true">↗</span>
+        </a>
       {:else if block.type === "divider"}
         <hr class="my-6 border-current/15" />
       {/if}
