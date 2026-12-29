@@ -135,7 +135,6 @@ function resetPointer(): void {
   <div
     bind:this={scrollContent}
     class="relative z-10 flex min-h-screen w-full flex-col justify-between"
-    dir={labs.locale.current === "ar" ? "rtl" : "ltr"}
   >
     <div class="mx-auto w-full max-w-[90rem] px-4 pb-20 pt-28 sm:px-6 lg:px-12">
       <header class="pb-8">

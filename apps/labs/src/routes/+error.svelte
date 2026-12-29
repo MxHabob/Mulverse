@@ -30,7 +30,6 @@ const copy = $derived.by(() => {
 
 <main
   class="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-background px-6 py-28 font-sans text-foreground"
-  dir={labs.locale.current === "ar" ? "rtl" : "ltr"}
 >
   <YggdrasilCanvas
     class="fixed inset-0 z-0 opacity-70"
