@@ -90,7 +90,9 @@ update(identity + "tokens.json", (text) => {
 });
 update(identity + "styles/master.css", (text) =>
   text.replace(/--brand-([\w-]+): [^;]+;/g, (line, key) =>
-    roles[key] ? `--brand-${key}: ${colors[roles[key]].$value};` : line,
+    roles[key]
+      ? `--brand-${key}: ${colors[roles[key]].$value.toLowerCase()};`
+      : line,
   ),
 );
 update("brand/tokens/tokens.ts", (text) =>
