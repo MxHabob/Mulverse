@@ -42,6 +42,10 @@ const aboutLabel = $derived.by(() => {
   locale;
   return showBack ? m.lab_about_return() : m.lab_nav_about();
 });
+const researchLabel = $derived.by(() => {
+  locale;
+  return m.nav_research();
+});
 const contactLabel = $derived.by(() => {
   locale;
   return m.lab_nav_contact();
@@ -206,6 +210,12 @@ onMount(() => {
         >{@render flipText(aboutLabel)}</Link
       >
     {/if}
+    <Link
+      variant="muted"
+      class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] font-normal leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62]"
+      href="/r"
+      >{@render flipText(researchLabel)}</Link
+    >
     <Button
       variant="ghost"
       class="group/flip inline-flex !h-auto items-center gap-[5px] !border-0 !bg-transparent !p-0 text-[1em] font-normal leading-[1.35] tracking-[0.04em] text-foreground transition-opacity duration-[180ms] hover:opacity-[0.62]"
