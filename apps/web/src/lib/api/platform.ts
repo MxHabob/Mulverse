@@ -31,34 +31,66 @@ const API_BASE = (
 
 const CACHE_TTL_MS = 60_000;
 const responseCache = new Map<string, { expiresAt: number; data: unknown }>();
+const inFlightRequests = new Map<string, Promise<unknown>>();
 
-async function fetchJson<T>(path: string, emptyValue: T): Promise<T> {
+export function isVideoMediaUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  const clean = url.split(/[?#]/)[0]?.toLowerCase() ?? "";
+  return (
+    clean.endsWith(".mp4") ||
+    clean.endsWith(".webm") ||
+    clean.endsWith(".mov") ||
+    clean.endsWith(".m4v")
+  );
+}
+
+async function fetchJson<T>(
+  path: string,
+  emptyValue: T,
+  fetchFn: typeof fetch = fetch,
+): Promise<T> {
   const now = Date.now();
   const cached = responseCache.get(path);
   if (cached && cached.expiresAt > now) {
     return cached.data as T;
   }
 
-  try {
-    const res = await fetch(`${API_BASE}/api/v1/public${path}`, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return emptyValue;
-    const data = (await res.json()) as T;
-    responseCache.set(path, { expiresAt: now + CACHE_TTL_MS, data });
-    return data;
-  } catch {
-    return emptyValue;
+  const pending = inFlightRequests.get(path);
+  if (pending) {
+    return (await pending) as T;
   }
+
+  const requestPromise = (async () => {
+    try {
+      const res = await fetchFn(`${API_BASE}/api/v1/public${path}`, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) return emptyValue;
+      const data = (await res.json()) as T;
+      responseCache.set(path, { expiresAt: Date.now() + CACHE_TTL_MS, data });
+      return data;
+    } catch {
+      return emptyValue;
+    } finally {
+      inFlightRequests.delete(path);
+    }
+  })();
+
+  inFlightRequests.set(path, requestPromise);
+  return requestPromise;
 }
 
-export async function getPublicCategories(): Promise<MediaCategory[]> {
-  return fetchJson<MediaCategory[]>("/media/categories", []);
+export async function getPublicCategories(
+  fetchFn: typeof fetch = fetch,
+): Promise<MediaCategory[]> {
+  return fetchJson<MediaCategory[]>("/media/categories", [], fetchFn);
 }
 
-export async function getPublicTags(): Promise<MediaTag[]> {
-  return fetchJson<MediaTag[]>("/media/tags", []);
+export async function getPublicTags(
+  fetchFn: typeof fetch = fetch,
+): Promise<MediaTag[]> {
+  return fetchJson<MediaTag[]>("/media/tags", [], fetchFn);
 }
 
 export async function getPublicPosts(params?: {
@@ -76,15 +108,18 @@ export async function getPublicPosts(params?: {
   return fetchJson<EditorialPost[]>(`/media/posts${suffix}`, []);
 }
 
-export async function getPublicPostsPaginated(params?: {
-  category?: string;
-  post_type?: string;
-  tag?: string;
-  search?: string;
-  sort?: "newest" | "oldest";
-  page?: number;
-  per_page?: number;
-}): Promise<PaginatedEditorialPostsResponse> {
+export async function getPublicPostsPaginated(
+  params?: {
+    category?: string;
+    post_type?: string;
+    tag?: string;
+    search?: string;
+    sort?: "newest" | "oldest";
+    page?: number;
+    per_page?: number;
+  },
+  fetchFn: typeof fetch = fetch,
+): Promise<PaginatedEditorialPostsResponse> {
   const qs = new URLSearchParams();
   if (params?.category) qs.set("category", params.category);
   if (params?.post_type) qs.set("post_type", params.post_type);
@@ -104,6 +139,7 @@ export async function getPublicPostsPaginated(params?: {
       total_pages: 0,
       has_next: false,
     },
+    fetchFn,
   );
 }
 
@@ -111,28 +147,25 @@ export type { EditorialPostSummary, PaginatedEditorialPostsResponse };
 
 export async function getPublicPostBySlug(
   slug: string,
+  fetchFn: typeof fetch = fetch,
 ): Promise<EditorialPost | null> {
-  try {
-    const res = await fetch(
-      `${API_BASE}/api/v1/public/media/posts/${encodeURIComponent(slug)}`,
-      {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(4000),
-      },
-    );
-    if (res.ok) return (await res.json()) as EditorialPost;
-  } catch {
-    // Network unavailable
-  }
-  return null;
+  return fetchJson<EditorialPost | null>(
+    `/media/posts/${encodeURIComponent(slug)}`,
+    null,
+    fetchFn,
+  );
 }
 
-export async function getPublicPressAssets(): Promise<MediaAsset[]> {
-  return fetchJson<MediaAsset[]>("/media/press-assets", []);
+export async function getPublicPressAssets(
+  fetchFn: typeof fetch = fetch,
+): Promise<MediaAsset[]> {
+  return fetchJson<MediaAsset[]>("/media/press-assets", [], fetchFn);
 }
 
-export async function getPublicJobs(): Promise<JobPosting[]> {
-  return fetchJson<JobPosting[]>("/careers", []);
+export async function getPublicJobs(
+  fetchFn: typeof fetch = fetch,
+): Promise<JobPosting[]> {
+  return fetchJson<JobPosting[]>("/careers", [], fetchFn);
 }
 
 export async function submitJobApplication(
