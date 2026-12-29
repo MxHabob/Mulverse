@@ -21,8 +21,8 @@ const authen: ProjectContent = {
   platforms: ["Web", "Desktop", "Mobile"],
   legal: authenLegal,
   links: [
-    { href: "https://authen.io", label: "AUTHEN WEBSITE" },
-    { href: "https://app.authen.io", label: "OPEN AUTHEN APP" },
+    { href: "https://authen.mulverse.com/", label: "AUTHEN WEBSITE" },
+    { href: "https://app-authen.mulverse.com/", label: "OPEN AUTHEN APP" },
   ],
   description: [
     "Authen combines multi-layer neural inspection with forensic metadata analysis to help people verify whether images and videos are authentic or AI-generated.",
