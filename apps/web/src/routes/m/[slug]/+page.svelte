@@ -1,55 +1,25 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { onMount } from "svelte";
-import type {
-  EditorialPost,
-  EditorialPostSummary,
-  MediaCategory,
-  MediaTag,
-} from "@mulverse/sdk";
+import BlurMedia from "#lib/components/portfolio/blur-media.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
 import BlockRenderer from "#lib/components/media/block-renderer.svelte";
-import {
-  getPublicCategories,
-  getPublicPostBySlug,
-  getPublicPostsPaginated,
-  getPublicTags,
-} from "#lib/api/platform.js";
+import { isVideoMediaUrl } from "#lib/api/platform.js";
 import { siteConfig } from "#lib/app/config/site.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import type { PageData } from "./$types";
+
+let { data }: { data: PageData } = $props();
 
 const locale = $derived(getLocale());
 const isAr = $derived(locale === "ar");
 
-let loading = $state(true);
-let post = $state<EditorialPost | null>(null);
-let categories = $state<MediaCategory[]>([]);
-let tags = $state<MediaTag[]>([]);
-let related = $state<EditorialPostSummary[]>([]);
+const loading = false;
+const post = $derived(data.post);
+const categories = $derived(data.categories);
+const tags = $derived(data.tags);
+const related = $derived(data.related);
 let copied = $state(false);
-
-async function loadSlug(slug: string): Promise<void> {
-  loading = true;
-  const [found, cats, tagList, recent] = await Promise.all([
-    getPublicPostBySlug(slug),
-    getPublicCategories(),
-    getPublicTags(),
-    getPublicPostsPaginated({ page: 1, per_page: 4 }),
-  ]);
-  post = found;
-  categories = cats;
-  tags = tagList;
-  related = recent.items.filter((p) => p.slug !== slug).slice(0, 3);
-  loading = false;
-}
-
-$effect(() => {
-  const slug = page.params.slug;
-  if (slug) {
-    void loadSlug(slug);
-  }
-});
 
 const category = $derived(
   post ? categories.find((c) => c.id === post?.category_id) : null,
@@ -237,6 +207,18 @@ function copyLink(): void {
             <p class="mt-4 text-lg leading-relaxed opacity-70">
               {isAr ? post.subtitle_ar || post.subtitle_en : post.subtitle_en}
             </p>
+          {/if}
+
+          {#if post.og_image_url}
+            <div class="mt-8 aspect-[16/9] w-full overflow-hidden rounded-xl bg-current/[0.04]">
+              <BlurMedia
+                type={isVideoMediaUrl(post.og_image_url) ? "video" : "image"}
+                src={post.og_image_url}
+                alt={isAr ? post.title_ar : post.title_en}
+                loading="eager"
+                fetchpriority="high"
+              />
+            </div>
           {/if}
         </header>
 

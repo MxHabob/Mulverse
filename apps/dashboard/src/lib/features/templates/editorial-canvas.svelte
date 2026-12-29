@@ -250,11 +250,30 @@ function escapeHtml(raw: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function isVideoMediaUrl(url: string): boolean {
+  const clean = url.split(/[?#]/)[0]?.toLowerCase() ?? "";
+  return (
+    clean.endsWith(".mp4") ||
+    clean.endsWith(".webm") ||
+    clean.endsWith(".mov") ||
+    clean.endsWith(".m4v")
+  );
+}
+
+function renderEditorMediaHtml(url: string, alt: string): string {
+  const safeUrl = escapeHtml(url);
+  const safeAlt = escapeHtml(alt);
+  if (isVideoMediaUrl(url)) {
+    return `<video src="${safeUrl}" aria-label="${safeAlt}" controls autoplay loop muted playsinline class="my-3 aspect-video w-full rounded-xl object-cover"></video>`;
+  }
+  return `<img src="${safeUrl}" alt="${safeAlt}" />`;
+}
+
 function formatInlineMarkdown(raw: string): string {
   let out = escapeHtml(raw);
   out = out.replace(
     /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
-    '<img src="$2" alt="$1" />',
+    (_, alt: string, url: string) => renderEditorMediaHtml(url, alt),
   );
   out = out.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
@@ -366,6 +385,14 @@ function inlineNodeToMarkdown(node: Node): string {
     const alt = el.getAttribute("alt") ?? "";
     return src ? `![${alt}](${src})` : "";
   }
+  if (tag === "video") {
+    const src =
+      el.getAttribute("src") ??
+      el.querySelector("source")?.getAttribute("src") ??
+      "";
+    const alt = el.getAttribute("aria-label") ?? el.getAttribute("title") ?? "";
+    return src ? `![${alt}](${src})` : "";
+  }
   const inner = Array.from(el.childNodes).map(inlineNodeToMarkdown).join("");
   if (tag === "strong" || tag === "b") return inner ? `**${inner}**` : "";
   if (tag === "em" || tag === "i") return inner ? `*${inner}*` : "";
@@ -388,6 +415,14 @@ function blockNodeToMarkdown(node: Node): string {
   if (tag === "img") {
     const src = el.getAttribute("src") ?? "";
     const alt = el.getAttribute("alt") ?? "";
+    return src ? `![${alt}](${src})` : "";
+  }
+  if (tag === "video") {
+    const src =
+      el.getAttribute("src") ??
+      el.querySelector("source")?.getAttribute("src") ??
+      "";
+    const alt = el.getAttribute("aria-label") ?? el.getAttribute("title") ?? "";
     return src ? `![${alt}](${src})` : "";
   }
   if (tag === "pre") {
@@ -604,9 +639,14 @@ const uploadInlineImageMutation = createMutation(() => ({
       queryKey: ["dashboard", "media-assets"],
     });
     const alt = activeLang === "ar" ? asset.title_ar : asset.title_en;
-    insertHtmlBlock(
-      `<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(alt)}" /><p><br /></p>`,
-    );
+    const isVideo =
+      asset.kind === "video" ||
+      asset.mime_type?.startsWith("video/") ||
+      isVideoMediaUrl(asset.url);
+    const mediaTag = isVideo
+      ? `<video src="${escapeHtml(asset.url)}" aria-label="${escapeHtml(alt)}" controls autoplay loop muted playsinline class="my-3 aspect-video w-full rounded-xl object-cover"></video>`
+      : `<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(alt)}" />`;
+    insertHtmlBlock(`${mediaTag}<p><br /></p>`);
     dashboard.notify(m.editorial_msg_image_inserted(), "success");
   },
   onError: (err: unknown) => {
@@ -878,7 +918,7 @@ async function savePost(nextStatus?: string): Promise<void> {
                 <ImageIcon size={14} />
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,video/mp4,video/webm,video/quicktime"
                   class="hidden"
                   onchange={(e) => handleFileInput(e, (f) => uploadInlineImageMutation.mutate(f))}
                 />
@@ -1076,7 +1116,7 @@ async function savePost(nextStatus?: string): Promise<void> {
                 {uploadInlineImageMutation.isPending ? m.editorial_uploading_r2() : m.editorial_upload_r2()}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,video/mp4,video/webm,video/quicktime"
                   class="hidden"
                   disabled={uploadInlineImageMutation.isPending}
                   onchange={(e) => handleFileInput(e, (f) => uploadInlineImageMutation.mutate(f))}
@@ -1092,7 +1132,16 @@ async function savePost(nextStatus?: string): Promise<void> {
                         size="xs"
                         class="flex-1"
                         onmousedown={(e: MouseEvent) => e.preventDefault()}
-                        onclick={() => insertHtmlBlock(`<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(asset.title_en)}" /><p><br /></p>`)}
+                        onclick={() => {
+                          const isVideo =
+                            asset.kind === "video" ||
+                            asset.mime_type?.startsWith("video/") ||
+                            isVideoMediaUrl(asset.url);
+                          const tag = isVideo
+                            ? `<video src="${escapeHtml(asset.url)}" aria-label="${escapeHtml(asset.title_en)}" controls autoplay loop muted playsinline class="my-3 aspect-video w-full rounded-xl object-cover"></video>`
+                            : `<img src="${escapeHtml(asset.url)}" alt="${escapeHtml(asset.title_en)}" />`;
+                          insertHtmlBlock(`${tag}<p><br /></p>`);
+                        }}
                       >
                         {m.editorial_insert_image()}
                       </Button>
@@ -1173,7 +1222,7 @@ async function savePost(nextStatus?: string): Promise<void> {
                       {m.editorial_replace_cover()}
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/*,video/mp4,video/webm,video/quicktime"
                         class="hidden"
                         onchange={(e) => handleFileInput(e, (f) => uploadCoverMutation.mutate(f))}
                       />
@@ -1197,7 +1246,7 @@ async function savePost(nextStatus?: string): Promise<void> {
                   {uploadCoverMutation.isPending ? m.editorial_uploading_r2() : m.editorial_upload_cover_r2()}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,video/mp4,video/webm,video/quicktime"
                     class="hidden"
                     disabled={uploadCoverMutation.isPending}
                     onchange={(e) => handleFileInput(e, (f) => uploadCoverMutation.mutate(f))}

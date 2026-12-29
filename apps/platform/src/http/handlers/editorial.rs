@@ -1,7 +1,8 @@
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
-use axum::response::IntoResponse;
+use axum::http::header::CACHE_CONTROL;
+use axum::response::{AppendHeaders, IntoResponse};
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -61,6 +62,20 @@ async fn require_platform_perm(
 
 // ─── Public Endpoints ────────────────────────────────────────────────────────
 
+const PUBLIC_CACHE_CONTROL: &str = "public, max-age=60, stale-while-revalidate=300";
+
+type CachedJson<T> = (
+    AppendHeaders<[(axum::http::HeaderName, &'static str); 1]>,
+    Json<T>,
+);
+
+fn public_cached_json<T>(data: T) -> CachedJson<T> {
+    (
+        AppendHeaders([(CACHE_CONTROL, PUBLIC_CACHE_CONTROL)]),
+        Json(data),
+    )
+}
+
 #[utoipa::path(
     get,
     path = "/api/v1/public/media/categories",
@@ -70,8 +85,10 @@ async fn require_platform_perm(
 )]
 pub async fn list_public_categories(
     State(state): State<AppState>,
-) -> Result<Json<Vec<MediaCategory>>> {
-    Ok(Json(state.editorial_service.list_categories().await?))
+) -> Result<CachedJson<Vec<MediaCategory>>> {
+    Ok(public_cached_json(
+        state.editorial_service.list_categories().await?,
+    ))
 }
 
 #[utoipa::path(
@@ -81,8 +98,10 @@ pub async fn list_public_categories(
     tag = "public-media",
     responses((status = 200, description = "Media tags", body = Vec<MediaTag>))
 )]
-pub async fn list_public_tags(State(state): State<AppState>) -> Result<Json<Vec<MediaTag>>> {
-    Ok(Json(state.editorial_service.list_tags().await?))
+pub async fn list_public_tags(State(state): State<AppState>) -> Result<CachedJson<Vec<MediaTag>>> {
+    Ok(public_cached_json(
+        state.editorial_service.list_tags().await?,
+    ))
 }
 
 #[utoipa::path(
@@ -96,8 +115,8 @@ pub async fn list_public_tags(State(state): State<AppState>) -> Result<Json<Vec<
 pub async fn list_public_posts(
     State(state): State<AppState>,
     Query(query): Query<PublicPostsQuery>,
-) -> Result<Json<Vec<EditorialPost>>> {
-    Ok(Json(
+) -> Result<CachedJson<Vec<EditorialPost>>> {
+    Ok(public_cached_json(
         state
             .editorial_service
             .list_posts(
@@ -122,10 +141,10 @@ pub async fn list_public_posts(
 pub async fn list_public_posts_paginated(
     State(state): State<AppState>,
     Query(query): Query<PublicPostsQuery>,
-) -> Result<Json<PaginatedEditorialPostsResponse>> {
+) -> Result<CachedJson<PaginatedEditorialPostsResponse>> {
     let page = query.page.unwrap_or(1).max(1);
     let per_page = query.per_page.unwrap_or(12).clamp(1, 50);
-    Ok(Json(
+    Ok(public_cached_json(
         state
             .editorial_service
             .list_posts_paginated(
@@ -153,8 +172,8 @@ pub async fn list_public_posts_paginated(
 pub async fn get_public_post(
     State(state): State<AppState>,
     Path(slug): Path<String>,
-) -> Result<Json<EditorialPost>> {
-    Ok(Json(
+) -> Result<CachedJson<EditorialPost>> {
+    Ok(public_cached_json(
         state
             .editorial_service
             .get_published_post_by_slug(&slug)
@@ -171,8 +190,10 @@ pub async fn get_public_post(
 )]
 pub async fn list_public_press_assets(
     State(state): State<AppState>,
-) -> Result<Json<Vec<MediaAsset>>> {
-    Ok(Json(state.editorial_service.list_assets(true).await?))
+) -> Result<CachedJson<Vec<MediaAsset>>> {
+    Ok(public_cached_json(
+        state.editorial_service.list_assets(true).await?,
+    ))
 }
 
 #[utoipa::path(
@@ -182,8 +203,12 @@ pub async fn list_public_press_assets(
     tag = "public-corporate",
     responses((status = 200, description = "Open job postings", body = Vec<JobPosting>))
 )]
-pub async fn list_public_jobs(State(state): State<AppState>) -> Result<Json<Vec<JobPosting>>> {
-    Ok(Json(state.editorial_service.list_job_postings(true).await?))
+pub async fn list_public_jobs(
+    State(state): State<AppState>,
+) -> Result<CachedJson<Vec<JobPosting>>> {
+    Ok(public_cached_json(
+        state.editorial_service.list_job_postings(true).await?,
+    ))
 }
 
 #[utoipa::path(
@@ -197,8 +222,10 @@ pub async fn list_public_jobs(State(state): State<AppState>) -> Result<Json<Vec<
 pub async fn get_public_job(
     State(state): State<AppState>,
     Path(slug): Path<String>,
-) -> Result<Json<JobPosting>> {
-    Ok(Json(state.editorial_service.get_job_by_slug(&slug).await?))
+) -> Result<CachedJson<JobPosting>> {
+    Ok(public_cached_json(
+        state.editorial_service.get_job_by_slug(&slug).await?,
+    ))
 }
 
 #[utoipa::path(

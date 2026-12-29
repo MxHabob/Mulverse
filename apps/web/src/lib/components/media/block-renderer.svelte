@@ -1,5 +1,6 @@
 <script lang="ts">
-import type { EditorialBlock } from "#lib/api/platform.js";
+import BlurMedia from "#lib/components/portfolio/blur-media.svelte";
+import { isVideoMediaUrl, type EditorialBlock } from "#lib/api/platform.js";
 
 type Props = {
   bodyJson: string;
@@ -20,7 +21,10 @@ function formatInlineMarkdown(raw: string): string {
   let out = escapeHtml(raw);
   out = out.replace(
     /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
-    '<img src="$2" alt="$1" class="my-4 w-full rounded-xl object-cover" loading="lazy" />',
+    (_, alt: string, url: string) =>
+      isVideoMediaUrl(url)
+        ? `<video src="${url}" aria-label="${alt}" controls autoplay loop muted playsinline class="my-4 aspect-video w-full rounded-xl object-cover"></video>`
+        : `<img src="${url}" alt="${alt}" class="my-4 w-full rounded-xl object-cover" loading="lazy" decoding="async" />`,
   );
   out = out.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g,
@@ -201,30 +205,35 @@ const markdownHtml = $derived(
         </div>
       {:else if block.type === "image" && block.url}
         <figure class="space-y-2">
-          <img
-            src={block.url}
-            alt={block.alt || ""}
-            class="w-full rounded-xl object-cover"
-            loading="lazy"
-          />
+          <div class="overflow-hidden rounded-xl bg-current/[0.04]">
+            <BlurMedia
+              type={isVideoMediaUrl(block.url) ? "video" : "image"}
+              src={block.url}
+              alt={block.alt || ""}
+              loading="lazy"
+            />
+          </div>
           {#if block.caption}
             <figcaption class="text-xs opacity-60">{block.caption}</figcaption>
           {/if}
         </figure>
       {:else if block.type === "video" && block.url}
         <div class="space-y-2">
-          <div class="overflow-hidden rounded-xl">
+          <div class="aspect-video overflow-hidden rounded-xl bg-current/[0.04]">
             {#if block.url.includes("youtube.com") || block.url.includes("youtu.be") || block.url.includes("vimeo.com")}
               <iframe
                 src={block.url}
                 title={block.caption || "Embedded video"}
-                class="aspect-video w-full"
+                class="h-full w-full"
                 allowfullscreen
               ></iframe>
             {:else}
-              <video src={block.url} controls class="aspect-video w-full">
-                <track kind="captions" />
-              </video>
+              <BlurMedia
+                type="video"
+                src={block.url}
+                alt={block.caption || "Embedded video"}
+                loading="lazy"
+              />
             {/if}
           </div>
           {#if block.caption}

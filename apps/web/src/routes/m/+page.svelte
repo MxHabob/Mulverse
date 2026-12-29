@@ -1,26 +1,32 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import type { EditorialPostSummary, MediaCategory } from "@mulverse/sdk";
+import BlurMedia from "#lib/components/portfolio/blur-media.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
-import {
-  getPublicCategories,
-  getPublicPostsPaginated,
-} from "#lib/api/platform.js";
+import { getPublicPostsPaginated, isVideoMediaUrl } from "#lib/api/platform.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import type { PageData } from "./$types";
+
+let { data }: { data: PageData } = $props();
 
 const locale = $derived(getLocale());
 const isAr = $derived(locale === "ar");
 
-let initialLoading = $state(true);
-let loading = $state(true);
-let categories = $state<MediaCategory[]>([]);
-let posts = $state<EditorialPostSummary[]>([]);
-let total = $state(0);
-let page = $state(1);
-let totalPages = $state(0);
-let hasNext = $state(false);
+let initialLoading = $state(false);
+let loading = $state(false);
+const categories = $derived<MediaCategory[]>(data.categories);
+let customPosts = $state<EditorialPostSummary[] | null>(null);
+let customTotal = $state<number | null>(null);
+let customPage = $state<number | null>(null);
+let customTotalPages = $state<number | null>(null);
+let customHasNext = $state<boolean | null>(null);
+
+const posts = $derived(customPosts ?? data.firstPage.items);
+const total = $derived(customTotal ?? data.firstPage.total);
+const page = $derived(customPage ?? data.firstPage.page);
+const totalPages = $derived(customTotalPages ?? data.firstPage.total_pages);
+const hasNext = $derived(customHasNext ?? data.firstPage.has_next);
 const PER_PAGE = 12;
 
 let activeCategory = $state("");
@@ -39,60 +45,45 @@ async function fetchPage(nextPage = page): Promise<void> {
     search: searchQuery.trim() || undefined,
     sort: sortOrder,
   });
-  posts = res.items;
-  total = res.total;
-  page = res.page;
-  totalPages = res.total_pages;
-  hasNext = res.has_next;
+  customPosts = res.items;
+  customTotal = res.total;
+  customPage = res.page;
+  customTotalPages = res.total_pages;
+  customHasNext = res.has_next;
   loading = false;
 }
-
-onMount(async () => {
-  const [cats, firstPage] = await Promise.all([
-    getPublicCategories(),
-    getPublicPostsPaginated({ page: 1, per_page: PER_PAGE, sort: sortOrder }),
-  ]);
-  categories = cats;
-  posts = firstPage.items;
-  total = firstPage.total;
-  page = firstPage.page;
-  totalPages = firstPage.total_pages;
-  hasNext = firstPage.has_next;
-  loading = false;
-  initialLoading = false;
-});
 
 function selectCategory(slug: string): void {
   if (activeCategory === slug) return;
   activeCategory = slug;
-  page = 1;
+  customPage = 1;
   void fetchPage(1);
 }
 
 function toggleSort(): void {
   sortOrder = sortOrder === "newest" ? "oldest" : "newest";
-  page = 1;
+  customPage = 1;
   void fetchPage(1);
 }
 
 function handleSearchInput(): void {
   if (searchTimer) clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    page = 1;
+    customPage = 1;
     void fetchPage(1);
   }, 240);
 }
 
 function submitSearchNow(): void {
   if (searchTimer) clearTimeout(searchTimer);
-  page = 1;
+  customPage = 1;
   void fetchPage(1);
 }
 
 function clearSearch(): void {
   if (searchTimer) clearTimeout(searchTimer);
   searchQuery = "";
-  page = 1;
+  customPage = 1;
   void fetchPage(1);
 }
 
@@ -100,7 +91,7 @@ function clearAllFilters(): void {
   if (searchTimer) clearTimeout(searchTimer);
   activeCategory = "";
   searchQuery = "";
-  page = 1;
+  customPage = 1;
   void fetchPage(1);
 }
 
@@ -374,12 +365,15 @@ function formatDate(iso: string | null | undefined): string {
           >
             <div class="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-current/[0.04]">
               {#if featuredPost.og_image_url}
-                <img
-                  src={featuredPost.og_image_url}
-                  alt={isAr ? featuredPost.title_ar : featuredPost.title_en}
-                  class="h-full w-full object-cover transition duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none"
-                  loading="lazy"
-                />
+                <div class="h-full w-full transition duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none">
+                  <BlurMedia
+                    type={isVideoMediaUrl(featuredPost.og_image_url) ? "video" : "image"}
+                    src={featuredPost.og_image_url}
+                    alt={isAr ? featuredPost.title_ar : featuredPost.title_en}
+                    loading="eager"
+                    fetchpriority="high"
+                  />
+                </div>
               {:else}
                 <div class="flex h-full w-full flex-col justify-between p-6 md:p-8">
                   <span class="font-mono text-xs uppercase tracking-wider opacity-45">
@@ -410,12 +404,15 @@ function formatDate(iso: string | null | undefined): string {
             <a href="/m/{secondaryPost.slug}" class="group block">
               <div class="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-current/[0.04]">
                 {#if secondaryPost.og_image_url}
-                  <img
-                    src={secondaryPost.og_image_url}
-                    alt={isAr ? secondaryPost.title_ar : secondaryPost.title_en}
-                    class="h-full w-full object-cover transition duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none"
-                    loading="lazy"
-                  />
+                  <div class="h-full w-full transition duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none">
+                    <BlurMedia
+                      type={isVideoMediaUrl(secondaryPost.og_image_url) ? "video" : "image"}
+                      src={secondaryPost.og_image_url}
+                      alt={isAr ? secondaryPost.title_ar : secondaryPost.title_en}
+                      loading="eager"
+                      fetchpriority="high"
+                    />
+                  </div>
                 {:else}
                   <div class="flex h-full w-full flex-col justify-between p-6">
                     <span class="font-mono text-xs uppercase tracking-wider opacity-45">
@@ -451,12 +448,14 @@ function formatDate(iso: string | null | undefined): string {
             <a href="/m/{post.slug}" class="group block">
               <div class="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-current/[0.04]">
                 {#if post.og_image_url}
-                  <img
-                    src={post.og_image_url}
-                    alt={isAr ? post.title_ar : post.title_en}
-                    class="h-full w-full object-cover transition duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none"
-                    loading="lazy"
-                  />
+                  <div class="h-full w-full transition duration-300 ease-out group-hover:scale-[1.015] motion-reduce:transition-none">
+                    <BlurMedia
+                      type={isVideoMediaUrl(post.og_image_url) ? "video" : "image"}
+                      src={post.og_image_url}
+                      alt={isAr ? post.title_ar : post.title_en}
+                      loading="lazy"
+                    />
+                  </div>
                 {:else}
                   <div class="flex h-full w-full flex-col justify-between p-6">
                     <span class="font-mono text-xs uppercase tracking-wider opacity-45">
