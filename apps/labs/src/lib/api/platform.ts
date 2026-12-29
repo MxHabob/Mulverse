@@ -47,3 +47,31 @@ export async function getLabResearchPosts(
   inFlight.set(key, promise);
   return promise;
 }
+
+export async function subscribeLabNewsletter(
+  email: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const trimmed = email.trim();
+  if (!trimmed) return { ok: false, error: "Email is required" };
+
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/public/contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        inquiry_type: "newsletter",
+        full_name: "Labs Newsletter Subscriber",
+        email: trimmed,
+        subject: "Newsletter Subscription (Mulverse Labs)",
+        message: "Subscribed to MULVERSE updates via Mulverse Labs.",
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error" };
+  }
+}

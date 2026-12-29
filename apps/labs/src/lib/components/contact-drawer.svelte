@@ -16,6 +16,7 @@ import {
 } from "@mulverse/ui";
 import { Logo } from "@mulverse/ui/components/ui/logo";
 import { getContext, onMount } from "svelte";
+import { subscribeLabNewsletter } from "#lib/api/platform.js";
 import { LABS_CONTEXT, type LabsContext } from "#lib/labs-context";
 import { m } from "#lib/paraglide/messages.js";
 
@@ -28,6 +29,8 @@ let { open, onClose }: Props = $props();
 const labs = getContext<LabsContext>(LABS_CONTEXT);
 let email = $state("");
 let subscribed = $state(false);
+let submitting = $state(false);
+let subscribeError = $state(false);
 let time = $state(new Date());
 
 const socialLinks = mulverse.socialLinks.filter(
@@ -63,9 +66,10 @@ const newsletterNote = $derived.by(() => {
 });
 const newsletterStatus = $derived.by(() => {
   labs.locale.current;
-  return subscribed
-    ? m.lab_newsletter_thank_you()
-    : m.lab_newsletter_subscribe();
+  if (submitting) return m.footer_newsletter_submitting();
+  if (subscribed) return m.lab_newsletter_thank_you();
+  if (subscribeError) return m.footer_newsletter_error();
+  return m.lab_newsletter_subscribe();
 });
 const emailLabel = $derived.by(() => {
   labs.locale.current;
@@ -107,9 +111,21 @@ const greeting = $derived.by(() => {
         : m.lab_greeting_night();
 });
 
-function handleSubmit(event: SubmitEvent): void {
+async function handleSubmit(event: SubmitEvent): Promise<void> {
   event.preventDefault();
-  if (email.trim()) subscribed = true;
+  const trimmed = email.trim();
+  if (!trimmed || submitting) return;
+
+  submitting = true;
+  subscribeError = false;
+  const res = await subscribeLabNewsletter(trimmed);
+  submitting = false;
+  if (res.ok) {
+    subscribed = true;
+    email = "";
+  } else {
+    subscribeError = true;
+  }
 }
 
 onMount(() => {
