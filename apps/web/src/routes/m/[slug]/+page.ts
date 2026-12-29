@@ -14,7 +14,9 @@ export const load: PageLoad = async ({ params, fetch }) => {
     getPublicPostsPaginated({ page: 1, per_page: 4 }, fetch),
   ]);
 
-  const related = recent.items.filter((p) => p.slug !== params.slug).slice(0, 3);
+  const related = recent.items
+    .filter((p) => p.slug !== params.slug)
+    .slice(0, 3);
 
   return {
     post,

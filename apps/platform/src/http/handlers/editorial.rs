@@ -64,10 +64,16 @@ async fn require_platform_perm(
 
 const PUBLIC_CACHE_CONTROL: &str = "public, max-age=60, stale-while-revalidate=300";
 
-type CachedJson<T> = (AppendHeaders<[(axum::http::HeaderName, &'static str); 1]>, Json<T>);
+type CachedJson<T> = (
+    AppendHeaders<[(axum::http::HeaderName, &'static str); 1]>,
+    Json<T>,
+);
 
 fn public_cached_json<T>(data: T) -> CachedJson<T> {
-    (AppendHeaders([(CACHE_CONTROL, PUBLIC_CACHE_CONTROL)]), Json(data))
+    (
+        AppendHeaders([(CACHE_CONTROL, PUBLIC_CACHE_CONTROL)]),
+        Json(data),
+    )
 }
 
 #[utoipa::path(
@@ -197,7 +203,9 @@ pub async fn list_public_press_assets(
     tag = "public-corporate",
     responses((status = 200, description = "Open job postings", body = Vec<JobPosting>))
 )]
-pub async fn list_public_jobs(State(state): State<AppState>) -> Result<CachedJson<Vec<JobPosting>>> {
+pub async fn list_public_jobs(
+    State(state): State<AppState>,
+) -> Result<CachedJson<Vec<JobPosting>>> {
     Ok(public_cached_json(
         state.editorial_service.list_job_postings(true).await?,
     ))

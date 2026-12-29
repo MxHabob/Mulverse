@@ -2,10 +2,7 @@
 import type { EditorialPostSummary, MediaCategory } from "@mulverse/sdk";
 import BlurMedia from "#lib/components/portfolio/blur-media.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
-import {
-  getPublicPostsPaginated,
-  isVideoMediaUrl,
-} from "#lib/api/platform.js";
+import { getPublicPostsPaginated, isVideoMediaUrl } from "#lib/api/platform.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
