@@ -19,6 +19,7 @@ export type ProjectId =
   | "pharsy"
   | "safar"
   | "painfx"
+  | "safe"
   | "malak-box"
   | "mlivent"
   | "cac-bank";

@@ -1354,5 +1354,18 @@
   "contact_copied": "Copied",
   "footer_newsletter_submitting": "Subscribing...",
   "footer_newsletter_success": "Subscribed! Welcome to MULVERSE updates.",
-  "footer_newsletter_error": "Could not subscribe right now. Please try again."
+  "footer_newsletter_error": "Could not subscribe right now. Please try again.",
+  "safe_category": "Cybersecurity / Zero-Knowledge Defense",
+  "safe_tagline": "Unified cybersecurity for individuals and enterprises — Zero-Knowledge vault, scam shield, and autonomous endpoint defense.",
+  "safe_summary": "A full-stack cybersecurity platform combining local-first mobile protection (phishing/QR shield, Zero-Knowledge password vault, 2FA, and Digital Legacy) with enterprise Zeek, packet capture, and endpoint defense.",
+  "safe_story": "Mulverse Safe was engineered to bridge the gap between everyday personal digital safety and enterprise-grade SOC defense—delivering Zero-Knowledge privacy for individuals and real-time protocol inspection for organizations.",
+  "safe_vision": "Digital security that protects every message, credential, and network without compromising user privacy or data sovereignty.",
+  "safe_description_one": "Mulverse Safe protects mobile users with instant on-device scam SMS, phishing URL, and QR inspection backed by signed Ed25519 rule bundles, alongside Mulverse Pass—a Zero-Knowledge password manager, 2FA authenticator, and 2-of-3 Shamir Digital Legacy system.",
+  "safe_description_two": "For enterprises, Mulverse Safe provides a clean-architecture Rust defense server, desktop Tauri control host, Zeek protocol alerts, full packet capture sessions, and automated incident response.",
+  "safe_feature_1_title": "Mulverse Pass & Digital Legacy",
+  "safe_feature_1_desc": "Zero-Knowledge password vault, TOTP 2FA authenticator, secret notes, and 2-of-3 Shamir Digital Legacy recovery.",
+  "safe_feature_2_title": "On-Device Scam, Link & QR Shield",
+  "safe_feature_2_desc": "Zero-latency local evaluation paired with cloud risk enrichment using signed Ed25519 protection rule bundles.",
+  "safe_feature_3_title": "Enterprise Zeek & Endpoint Defense",
+  "safe_feature_3_desc": "Real-time network protocol inspection, packet capture sessions, and coordinated incident response across endpoints."
 }

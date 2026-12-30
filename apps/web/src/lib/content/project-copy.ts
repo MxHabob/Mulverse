@@ -357,6 +357,35 @@ export const PROJECT_COPY: Record<ProjectId, LocalizedProjectMeta> = {
     domain: "operations",
     visualMode: "screenshot",
   },
+  safe: {
+    category: () => m.safe_category(),
+    tagline: () => m.safe_tagline(),
+    summary: () => m.safe_summary(),
+    story: () => m.safe_story(),
+    vision: () => m.safe_vision(),
+    description: [
+      () => m.safe_description_one(),
+      () => m.safe_description_two(),
+    ],
+    features: [
+      {
+        title: () => m.safe_feature_1_title(),
+        description: () => m.safe_feature_1_desc(),
+      },
+      {
+        title: () => m.safe_feature_2_title(),
+        description: () => m.safe_feature_2_desc(),
+      },
+      {
+        title: () => m.safe_feature_3_title(),
+        description: () => m.safe_feature_3_desc(),
+      },
+    ],
+    linkLabels: [],
+    mediaAlt: [],
+    domain: "operations",
+    visualMode: "screenshot",
+  },
 };
 
 export const PROJECT_PLATFORM_LABELS: Record<ProjectPlatform, () => string> = {

@@ -1,8 +1,9 @@
 <script lang="ts">
-import type { EditorialPostSummary, MediaCategory } from "@mulverse/sdk";
+import { goto } from "$app/navigation";
+import type { MediaCategory } from "@mulverse/sdk";
 import BlurMedia from "#lib/components/portfolio/blur-media.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
-import { getPublicPostsPaginated, isVideoMediaUrl } from "#lib/api/platform.js";
+import { isVideoMediaUrl } from "#lib/api/platform.js";
 import { scrollToSection } from "#lib/motion/scroll-manager.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
@@ -13,98 +14,63 @@ let { data }: { data: PageData } = $props();
 const locale = $derived(getLocale());
 const isAr = $derived(locale === "ar");
 
-let initialLoading = $state(false);
-let loading = $state(false);
 const categories = $derived<MediaCategory[]>(data.categories);
-let customPosts = $state<EditorialPostSummary[] | null>(null);
-let customTotal = $state<number | null>(null);
-let customPage = $state<number | null>(null);
-let customTotalPages = $state<number | null>(null);
-let customHasNext = $state<boolean | null>(null);
+const posts = $derived(data.firstPage.items);
+const total = $derived(data.firstPage.total);
+const page = $derived(data.firstPage.page);
+const totalPages = $derived(data.firstPage.total_pages);
+const hasNext = $derived(data.firstPage.has_next);
+const activeCategory = $derived(data.initialFilters.category);
+const searchQuery = $derived(data.initialFilters.q);
+const sortOrder = $derived(data.initialFilters.sort);
 
-const posts = $derived(customPosts ?? data.firstPage.items);
-const total = $derived(customTotal ?? data.firstPage.total);
-const page = $derived(customPage ?? data.firstPage.page);
-const totalPages = $derived(customTotalPages ?? data.firstPage.total_pages);
-const hasNext = $derived(customHasNext ?? data.firstPage.has_next);
-const PER_PAGE = 12;
-
-let activeCategory = $state("");
-let searchQuery = $state("");
-let sortOrder = $state<"newest" | "oldest">("newest");
 let viewMode = $state<"grid" | "list">("grid");
-let searchOpen = $state(false);
+let searchDraft = $state<string | null>(null);
+let searchOpenOverride = $state<boolean | null>(null);
+const searchInput = $derived(searchDraft ?? searchQuery);
+const searchOpen = $derived(searchOpenOverride ?? Boolean(searchQuery));
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-async function fetchPage(nextPage = page): Promise<void> {
-  loading = true;
-  const res = await getPublicPostsPaginated({
-    page: nextPage,
-    per_page: PER_PAGE,
-    category: activeCategory || undefined,
-    search: searchQuery.trim() || undefined,
-    sort: sortOrder,
-  });
-  customPosts = res.items;
-  customTotal = res.total;
-  customPage = res.page;
-  customTotalPages = res.total_pages;
-  customHasNext = res.has_next;
-  loading = false;
+function buildNewsroomUrl(overrides?: {
+  category?: string;
+  q?: string;
+  sort?: "newest" | "oldest";
+  page?: number;
+}): string {
+  const nextCategory = overrides?.category ?? activeCategory;
+  const nextQ = (overrides?.q ?? searchInput).trim();
+  const nextSort = overrides?.sort ?? sortOrder;
+  const nextPage = overrides?.page ?? page;
+  const qs = new URLSearchParams();
+  if (nextCategory) qs.set("category", nextCategory);
+  if (nextQ) qs.set("q", nextQ);
+  if (nextSort === "oldest") qs.set("sort", "oldest");
+  if (nextPage > 1) qs.set("page", String(nextPage));
+  const query = qs.toString();
+  return query ? `/m?${query}` : "/m";
 }
 
-function selectCategory(slug: string): void {
-  if (activeCategory === slug) return;
-  activeCategory = slug;
-  customPage = 1;
-  void fetchPage(1);
+function navigateReplace(url: string): void {
+  void goto(url, { replaceState: true });
 }
 
-function toggleSort(): void {
-  sortOrder = sortOrder === "newest" ? "oldest" : "newest";
-  customPage = 1;
-  void fetchPage(1);
-}
-
-function handleSearchInput(): void {
+function handleSearchInput(value: string): void {
+  searchDraft = value;
   if (searchTimer) clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    customPage = 1;
-    void fetchPage(1);
+    navigateReplace(buildNewsroomUrl({ q: value, page: 1 }));
   }, 240);
 }
 
 function submitSearchNow(): void {
   if (searchTimer) clearTimeout(searchTimer);
-  customPage = 1;
-  void fetchPage(1);
+  navigateReplace(buildNewsroomUrl({ q: searchInput, page: 1 }));
 }
 
 function clearSearch(): void {
   if (searchTimer) clearTimeout(searchTimer);
-  searchQuery = "";
-  customPage = 1;
-  void fetchPage(1);
-}
-
-function clearAllFilters(): void {
-  if (searchTimer) clearTimeout(searchTimer);
-  activeCategory = "";
-  searchQuery = "";
-  customPage = 1;
-  void fetchPage(1);
-}
-
-function goToPage(target: number): void {
-  if (
-    target < 1 ||
-    (totalPages > 0 && target > totalPages) ||
-    target === page
-  ) {
-    return;
-  }
-  void fetchPage(target);
-  scrollToSection(0);
+  searchDraft = "";
+  navigateReplace(buildNewsroomUrl({ q: "", page: 1 }));
 }
 
 const categoryMap = $derived(new Map(categories.map((c) => [c.id, c])));
@@ -167,29 +133,7 @@ function formatDate(iso: string | null | undefined): string {
     </header>
   {/if}
 
-  {#if initialLoading}
-    <!-- Skeleton loading state -->
-    <div class="flex items-center justify-between gap-4">
-      <div class="flex gap-5">
-        <div class="h-4 w-12 animate-pulse rounded bg-current/10"></div>
-        <div class="h-4 w-20 animate-pulse rounded bg-current/10"></div>
-        <div class="h-4 w-24 animate-pulse rounded bg-current/10"></div>
-      </div>
-      <div class="h-4 w-28 animate-pulse rounded bg-current/10"></div>
-    </div>
-    <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div class="lg:col-span-2 space-y-3">
-        <div class="aspect-[16/10] w-full animate-pulse rounded-xl bg-current/[0.06]"></div>
-        <div class="h-5 w-2/3 animate-pulse rounded bg-current/10"></div>
-        <div class="h-3 w-1/3 animate-pulse rounded bg-current/10"></div>
-      </div>
-      <div class="space-y-3">
-        <div class="aspect-[4/3] w-full animate-pulse rounded-xl bg-current/[0.06]"></div>
-        <div class="h-5 w-3/4 animate-pulse rounded bg-current/10"></div>
-        <div class="h-3 w-1/3 animate-pulse rounded bg-current/10"></div>
-      </div>
-    </div>
-  {:else if !hasAnyContent}
+  {#if !hasAnyContent}
     <div class="flex flex-1 items-center justify-center py-12 text-center text-sm opacity-55">
       {m.newsroom_empty()}
     </div>
@@ -197,30 +141,32 @@ function formatDate(iso: string | null | undefined): string {
     <!-- Filter & Controls Bar -->
     <div class="mt-6 flex flex-col gap-3 border-b border-current/10 pb-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-center gap-4 overflow-x-auto whitespace-nowrap pb-1 text-sm sm:gap-6 sm:pb-0">
-        <button
-          type="button"
-          onclick={() => selectCategory("")}
+        <a
+          href={buildNewsroomUrl({ category: "", page: 1 })}
+          data-sveltekit-replacestate
+          data-sveltekit-noscroll
           class="transition {activeCategory === ''
             ? 'font-medium opacity-100'
             : 'opacity-50 hover:opacity-100'}"
         >
           {m.newsroom_all()}
-        </button>
+        </a>
         {#each visibleCategories as cat (cat.id)}
-          <button
-            type="button"
-            onclick={() => selectCategory(cat.slug)}
+          <a
+            href={buildNewsroomUrl({ category: cat.slug, page: 1 })}
+            data-sveltekit-replacestate
+            data-sveltekit-noscroll
             class="transition {activeCategory === cat.slug
               ? 'font-medium opacity-100'
               : 'opacity-50 hover:opacity-100'}"
           >
             {isAr ? cat.name_ar : cat.name_en}
-          </button>
+          </a>
         {/each}
       </div>
 
       <div class="flex w-full items-center justify-between gap-3 text-xs sm:w-auto sm:justify-end sm:gap-4">
-        {#if searchOpen || searchQuery.trim()}
+        {#if searchOpen || searchInput.trim()}
           <form
             class="flex min-w-0 flex-1 items-center gap-1.5 border-b border-current/25 py-1 focus-within:border-current sm:w-56 sm:flex-none"
             onsubmit={(e) => {
@@ -230,19 +176,19 @@ function formatDate(iso: string | null | undefined): string {
           >
             <input
               type="search"
-              bind:value={searchQuery}
-              oninput={handleSearchInput}
+              value={searchInput}
+              oninput={(e) => handleSearchInput((e.currentTarget as HTMLInputElement).value)}
               onkeydown={(e) => {
                 if (e.key === "Escape") {
                   clearSearch();
-                  searchOpen = false;
+                  searchOpenOverride = false;
                 }
               }}
               placeholder={m.newsroom_search_placeholder()}
               class="min-w-0 flex-1 bg-transparent text-xs outline-none"
               aria-label={m.newsroom_search_aria()}
             />
-            {#if searchQuery}
+            {#if searchInput}
               <button
                 type="button"
                 onclick={clearSearch}
@@ -256,19 +202,20 @@ function formatDate(iso: string | null | undefined): string {
         {/if}
         <button
           type="button"
-          onclick={() => (searchOpen = !searchOpen)}
-          class="transition {searchOpen || searchQuery.trim() ? 'font-medium opacity-100' : 'opacity-60 hover:opacity-100'}"
+          onclick={() => (searchOpenOverride = !searchOpen)}
+          class="transition {searchOpen || searchInput.trim() ? 'font-medium opacity-100' : 'opacity-60 hover:opacity-100'}"
           aria-label={m.newsroom_search_aria()}
         >
           {m.newsroom_search_button()}
         </button>
-        <button
-          type="button"
-          onclick={toggleSort}
+        <a
+          href={buildNewsroomUrl({ sort: sortOrder === "newest" ? "oldest" : "newest", page: 1 })}
+          data-sveltekit-replacestate
+          data-sveltekit-noscroll
           class="opacity-60 transition hover:opacity-100"
         >
           {sortOrder === "newest" ? `${m.newsroom_sort_newest()} ⌄` : `${m.newsroom_sort_oldest()} ⌃`}
-        </button>
+        </a>
         <div class="flex items-center gap-1.5 opacity-65">
           <button
             type="button"
@@ -311,27 +258,21 @@ function formatDate(iso: string | null | undefined): string {
             · “{searchQuery.trim()}”
           {/if}
         </span>
-        <button
-          type="button"
-          onclick={clearAllFilters}
+        <a
+          href="/m"
+          data-sveltekit-replacestate
+          data-sveltekit-noscroll
+          onclick={() => {
+            searchDraft = "";
+          }}
           class="underline underline-offset-4 transition hover:opacity-100"
         >
           {m.newsroom_reset_filters()}
-        </button>
+        </a>
       </div>
     {/if}
 
-    {#if loading}
-      <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {#each [1, 2, 3, 4, 5, 6] as item (item)}
-          <div class="space-y-3">
-            <div class="aspect-[4/3] w-full animate-pulse rounded-xl bg-current/[0.06]"></div>
-            <div class="h-4 w-3/4 animate-pulse rounded bg-current/10"></div>
-            <div class="h-3 w-1/3 animate-pulse rounded bg-current/10"></div>
-          </div>
-        {/each}
-      </div>
-    {:else if posts.length === 0}
+    {#if posts.length === 0}
       <div class="py-20 text-center text-sm opacity-55">
         {m.newsroom_no_matches()}
       </div>
@@ -487,31 +428,32 @@ function formatDate(iso: string | null | undefined): string {
 
     {#if totalPages > 1}
       <nav class="mt-14 flex items-center justify-between border-t border-current/10 pt-6 text-xs" aria-label={m.newsroom_pagination_aria()}>
-        <button
-          type="button"
-          disabled={page <= 1}
-          onclick={() => goToPage(page - 1)}
-          class="opacity-70 transition hover:opacity-100 disabled:opacity-25"
+        <a
+          href={buildNewsroomUrl({ page: Math.max(1, page - 1) })}
+          data-sveltekit-replacestate
+          aria-disabled={page <= 1}
+          onclick={() => scrollToSection(0)}
+          class="opacity-70 transition hover:opacity-100 {page <= 1 ? 'pointer-events-none opacity-25' : ''}"
         >
           {m.newsroom_prev()}
-        </button>
+        </a>
         <span class="font-mono opacity-55">
           {page} / {totalPages}
         </span>
-        <button
-          type="button"
-          disabled={!hasNext}
-          onclick={() => goToPage(page + 1)}
-          class="opacity-70 transition hover:opacity-100 disabled:opacity-25"
+        <a
+          href={buildNewsroomUrl({ page: page + 1 })}
+          data-sveltekit-replacestate
+          aria-disabled={!hasNext}
+          onclick={() => scrollToSection(0)}
+          class="opacity-70 transition hover:opacity-100 {!hasNext ? 'pointer-events-none opacity-25' : ''}"
         >
           {m.newsroom_next()}
-        </button>
+        </a>
       </nav>
     {/if}
   {/if}
 
-  {#if !initialLoading}
-    <div class="mt-auto border-t border-current/10 pt-8">
+  <div class="mt-auto border-t border-current/10 pt-8">
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs opacity-65">
         <a href="/c/vision" class="transition hover:opacity-100">
           {m.newsroom_link_vision()}
@@ -530,5 +472,4 @@ function formatDate(iso: string | null | undefined): string {
         </a>
       </div>
     </div>
-  {/if}
 </div>

@@ -126,6 +126,12 @@ const ORB_PRESETS: Record<
     position: [-32, -8, -44],
     connections: ["safar", "malak-box", "orbis"],
   },
+  safe: {
+    archetype: "quantum",
+    glow: "#ef4444",
+    position: [-8, 12, -12],
+    connections: ["authen", "orbis", "cac-bank"],
+  },
 };
 
 export const UNIVERSE_EXPLORER_REGISTRY: readonly UniverseExplorerEntry[] =
