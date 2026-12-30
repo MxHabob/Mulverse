@@ -1,4 +1,6 @@
 <script lang="ts">
+import { replaceState } from "$app/navigation";
+import { page as appPage } from "$app/state";
 import type { EditorialPostSummary, MediaCategory } from "@mulverse/sdk";
 import BlurMedia from "#lib/components/portfolio/blur-media.svelte";
 import SeoHead from "#lib/components/seo-head.svelte";
@@ -29,14 +31,50 @@ const totalPages = $derived(customTotalPages ?? data.firstPage.total_pages);
 const hasNext = $derived(customHasNext ?? data.firstPage.has_next);
 const PER_PAGE = 12;
 
-let activeCategory = $state("");
-let searchQuery = $state("");
-let sortOrder = $state<"newest" | "oldest">("newest");
+let customCategory = $state<string | null>(null);
+let customSearchQuery = $state<string | null>(null);
+let customSortOrder = $state<"newest" | "oldest" | null>(null);
+const activeCategory = $derived(
+  customCategory ?? data.initialFilters.category,
+);
+let searchQuery = $derived(customSearchQuery ?? data.initialFilters.q);
+const sortOrder = $derived(customSortOrder ?? data.initialFilters.sort);
 let viewMode = $state<"grid" | "list">("grid");
-let searchOpen = $state(false);
+let customSearchOpen = $state<boolean | null>(null);
+const searchOpen = $derived(
+  customSearchOpen ?? Boolean(data.initialFilters.q),
+);
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
+function buildNewsroomUrl(overrides?: {
+  category?: string;
+  q?: string;
+  sort?: "newest" | "oldest";
+  page?: number;
+}): string {
+  const nextCategory = overrides?.category ?? activeCategory;
+  const nextQ = (overrides?.q ?? searchQuery).trim();
+  const nextSort = overrides?.sort ?? sortOrder;
+  const nextPage = overrides?.page ?? page;
+  const qs = new URLSearchParams();
+  if (nextCategory) qs.set("category", nextCategory);
+  if (nextQ) qs.set("q", nextQ);
+  if (nextSort === "oldest") qs.set("sort", "oldest");
+  if (nextPage > 1) qs.set("page", String(nextPage));
+  const query = qs.toString();
+  return query ? `/m?${query}` : "/m";
+}
+
+function syncUrlReplaceState(nextPage = page): void {
+  if (typeof window === "undefined") return;
+  const target = buildNewsroomUrl({ page: nextPage });
+  if (appPage.url.pathname + appPage.url.search !== target) {
+    replaceState(target, {});
+  }
+}
+
 async function fetchPage(nextPage = page): Promise<void> {
+  syncUrlReplaceState(nextPage);
   loading = true;
   const res = await getPublicPostsPaginated({
     page: nextPage,
@@ -55,13 +93,13 @@ async function fetchPage(nextPage = page): Promise<void> {
 
 function selectCategory(slug: string): void {
   if (activeCategory === slug) return;
-  activeCategory = slug;
+  customCategory = slug;
   customPage = 1;
   void fetchPage(1);
 }
 
 function toggleSort(): void {
-  sortOrder = sortOrder === "newest" ? "oldest" : "newest";
+  customSortOrder = sortOrder === "newest" ? "oldest" : "newest";
   customPage = 1;
   void fetchPage(1);
 }
@@ -82,15 +120,15 @@ function submitSearchNow(): void {
 
 function clearSearch(): void {
   if (searchTimer) clearTimeout(searchTimer);
-  searchQuery = "";
+  customSearchQuery = "";
   customPage = 1;
   void fetchPage(1);
 }
 
 function clearAllFilters(): void {
   if (searchTimer) clearTimeout(searchTimer);
-  activeCategory = "";
-  searchQuery = "";
+  customCategory = "";
+  customSearchQuery = "";
   customPage = 1;
   void fetchPage(1);
 }
@@ -197,25 +235,35 @@ function formatDate(iso: string | null | undefined): string {
     <!-- Filter & Controls Bar -->
     <div class="mt-6 flex flex-col gap-3 border-b border-current/10 pb-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-center gap-4 overflow-x-auto whitespace-nowrap pb-1 text-sm sm:gap-6 sm:pb-0">
-        <button
-          type="button"
-          onclick={() => selectCategory("")}
+        <a
+          href={buildNewsroomUrl({ category: "", page: 1 })}
+          data-sveltekit-replacestate
+          data-sveltekit-noscroll
+          onclick={(e) => {
+            e.preventDefault();
+            selectCategory("");
+          }}
           class="transition {activeCategory === ''
             ? 'font-medium opacity-100'
             : 'opacity-50 hover:opacity-100'}"
         >
           {m.newsroom_all()}
-        </button>
+        </a>
         {#each visibleCategories as cat (cat.id)}
-          <button
-            type="button"
-            onclick={() => selectCategory(cat.slug)}
+          <a
+            href={buildNewsroomUrl({ category: cat.slug, page: 1 })}
+            data-sveltekit-replacestate
+            data-sveltekit-noscroll
+            onclick={(e) => {
+              e.preventDefault();
+              selectCategory(cat.slug);
+            }}
             class="transition {activeCategory === cat.slug
               ? 'font-medium opacity-100'
               : 'opacity-50 hover:opacity-100'}"
           >
             {isAr ? cat.name_ar : cat.name_en}
-          </button>
+          </a>
         {/each}
       </div>
 
@@ -230,12 +278,15 @@ function formatDate(iso: string | null | undefined): string {
           >
             <input
               type="search"
-              bind:value={searchQuery}
-              oninput={handleSearchInput}
+              value={searchQuery}
+              oninput={(e) => {
+                customSearchQuery = (e.currentTarget as HTMLInputElement).value;
+                handleSearchInput();
+              }}
               onkeydown={(e) => {
                 if (e.key === "Escape") {
                   clearSearch();
-                  searchOpen = false;
+                  customSearchOpen = false;
                 }
               }}
               placeholder={m.newsroom_search_placeholder()}
@@ -256,7 +307,7 @@ function formatDate(iso: string | null | undefined): string {
         {/if}
         <button
           type="button"
-          onclick={() => (searchOpen = !searchOpen)}
+          onclick={() => (customSearchOpen = !searchOpen)}
           class="transition {searchOpen || searchQuery.trim() ? 'font-medium opacity-100' : 'opacity-60 hover:opacity-100'}"
           aria-label={m.newsroom_search_aria()}
         >
@@ -487,25 +538,35 @@ function formatDate(iso: string | null | undefined): string {
 
     {#if totalPages > 1}
       <nav class="mt-14 flex items-center justify-between border-t border-current/10 pt-6 text-xs" aria-label={m.newsroom_pagination_aria()}>
-        <button
-          type="button"
-          disabled={page <= 1}
-          onclick={() => goToPage(page - 1)}
-          class="opacity-70 transition hover:opacity-100 disabled:opacity-25"
+        <a
+          href={buildNewsroomUrl({ page: Math.max(1, page - 1) })}
+          data-sveltekit-replacestate
+          data-sveltekit-noscroll
+          aria-disabled={page <= 1}
+          onclick={(e) => {
+            e.preventDefault();
+            if (page > 1) goToPage(page - 1);
+          }}
+          class="opacity-70 transition hover:opacity-100 {page <= 1 ? 'pointer-events-none opacity-25' : ''}"
         >
           {m.newsroom_prev()}
-        </button>
+        </a>
         <span class="font-mono opacity-55">
           {page} / {totalPages}
         </span>
-        <button
-          type="button"
-          disabled={!hasNext}
-          onclick={() => goToPage(page + 1)}
-          class="opacity-70 transition hover:opacity-100 disabled:opacity-25"
+        <a
+          href={buildNewsroomUrl({ page: page + 1 })}
+          data-sveltekit-replacestate
+          data-sveltekit-noscroll
+          aria-disabled={!hasNext}
+          onclick={(e) => {
+            e.preventDefault();
+            if (hasNext) goToPage(page + 1);
+          }}
+          class="opacity-70 transition hover:opacity-100 {!hasNext ? 'pointer-events-none opacity-25' : ''}"
         >
           {m.newsroom_next()}
-        </button>
+        </a>
       </nav>
     {/if}
   {/if}
