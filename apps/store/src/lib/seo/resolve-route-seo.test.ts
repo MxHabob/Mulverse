@@ -99,7 +99,7 @@ describe("Single-Layout Store SEO resolver", () => {
       categories: sampleCategories,
     });
 
-    assert.equal(seo.title, "ChatGPT — مالفيرس");
+    assert.equal(seo.title, "ChatGPT — ستور");
     assert.equal(
       seo.canonicalUrl,
       "https://store.mulverse.com/catalog?app=chatgpt",
@@ -129,7 +129,7 @@ describe("Single-Layout Store SEO resolver", () => {
       categories: sampleCategories,
     });
 
-    assert.equal(checkoutSeo.title, "ChatGPT — مالفيرس");
+    assert.equal(checkoutSeo.title, "ChatGPT — ستور");
     assert.ok(checkoutSeo.description.includes("ChatGPT Plus"));
     assert.equal(checkoutSeo.robots, "noindex, nofollow, noarchive");
     assert.equal(

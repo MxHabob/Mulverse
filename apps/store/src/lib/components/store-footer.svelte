@@ -2,7 +2,6 @@
 import { afterNavigate } from "$app/navigation";
 import { page } from "$app/state";
 import type { App } from "@mulverse/catalog";
-import { mulverse } from "@mulverse/content/company";
 import { Button, Input, Link, prefersReducedMotion } from "@mulverse/ui";
 import { ArrowDown } from "@mulverse/ui/icons";
 import { onMount } from "svelte";
@@ -39,27 +38,9 @@ let {
 
 const year = new Date().getFullYear();
 
-const socialLinks: readonly FooterLink[] = mulverse.socialLinks
-  .filter((link) => link.name !== "Website")
-  .map((link) => ({
-    title: link.name,
-    href: link.url,
-    external: true,
-  }));
-
 const sitemapLinks = $derived<FooterLink[]>([
   { title: m.store_nav_store({}, { locale }), href: "/" },
   { title: m.store_nav_apps({}, { locale }), href: "/catalog" },
-  {
-    title: m.store_nav_main_site({}, { locale }),
-    href: "https://www.mulverse.com",
-    external: true,
-  },
-  {
-    title: m.store_footer_labs({}, { locale }),
-    href: "https://labs.mulverse.com/",
-    external: true,
-  },
 ]);
 const policyLinks = $derived(getStorePolicyLinks(locale));
 
@@ -342,18 +323,15 @@ afterNavigate(() => {
 <footer class="footer-reveal" bind:this={footerRevealEl}>
 	<section id="contact" class="app-footer" bind:this={siteFooterEl} role="contentinfo">
 		<div class="footer-company" data-footer-reveal>
-			<p class="footer-company-name">{mulverse.name}</p>
-			<p>{m.company_category({}, { locale })}</p>
-			<p>{m.company_tagline({}, { locale })}</p>
+			<p class="footer-company-name">{m.store_brand({}, { locale })}</p>
+			<p>{m.store_hero_eyebrow({}, { locale })}</p>
 			<nav class="footer-sitemap" aria-label={m.footer_sitemap({}, { locale })}>
 				{#each sitemapLinks as link (link.href)}
 					<Link
 						class="footer-link"
 						variant="secondary"
-						href={link.external ? link.href : getLocalizedStoreHref(link.href, locale)}
+						href={getLocalizedStoreHref(link.href, locale)}
 						aria-label={m.nav_go_to({ label: link.title }, { locale })}
-						target={link.external ? "_blank" : undefined}
-						rel={link.external ? "noopener noreferrer" : undefined}
 					>
 						{link.title}
 					</Link>
@@ -371,52 +349,6 @@ afterNavigate(() => {
 					</Link>
 				{/each}
 			</nav>
-		</div>
-
-		<div class="footer-contacts" data-footer-reveal>
-			<nav class="footer-socials" aria-label={m.footer_follow_mulverse({}, { locale })}>
-				{#each socialLinks as link (link.title)}
-					<Link
-						class="footer-link"
-						variant="secondary"
-						href={link.href}
-						aria-label={link.title === "Discord"
-							? m.footer_discord_aria({}, { locale })
-							: m.nav_follow_on({ label: link.title }, { locale })}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						{link.title}
-					</Link>
-				{/each}
-			</nav>
-
-			<div class="footer-contact-groups">
-				<div class="footer-contact-group">
-					<h2>{m.footer_general_enquiries({}, { locale })}</h2>
-					<Link
-						class="footer-contact-link"
-						variant="secondary"
-						href={`mailto:${mulverse.contact.generalEmail}`}
-						aria-label={m.footer_general_email_aria({}, { locale })}
-						dir="ltr"
-					>
-						{mulverse.contact.generalEmail}
-					</Link>
-				</div>
-				<div class="footer-contact-group">
-					<h2>{m.footer_new_business({}, { locale })}</h2>
-					<Link
-						class="footer-contact-link"
-						variant="secondary"
-						href={`mailto:${mulverse.contact.businessEmail}`}
-						aria-label={m.footer_business_email_aria({}, { locale })}
-						dir="ltr"
-					>
-						{mulverse.contact.businessEmail}
-					</Link>
-				</div>
-			</div>
 		</div>
 
 		<section class="footer-newsletter" aria-labelledby="footer-newsletter-title" data-footer-reveal>
@@ -456,28 +388,10 @@ afterNavigate(() => {
 
 		<div class="footer-bottom" data-footer-reveal>
 			<p class="footer-meta copyright">
-				<span dir="ltr">© {year} {mulverse.name}</span>
+				<span dir="ltr">© {year} {m.store_brand({}, { locale })}</span>
 				<span aria-hidden="true">·</span>
 				{m.footer_all_rights_reserved({}, { locale })}
 			</p>
-			<Link
-				class="footer-meta footer-lab"
-				variant="muted"
-				href="https://labs.mulverse.com/"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				{m.footer_lab_link({}, { locale })}
-			</Link>
-			<Link
-				class="footer-meta footer-credit"
-				variant="muted"
-				href="https://www.mulverse.com/"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				{m.footer_built_by({}, { locale })}
-			</Link>
 			<Button
 				class="back-to-top"
 				variant="default"
@@ -644,9 +558,6 @@ afterNavigate(() => {
 	}
 
 	.footer-company,
-	.footer-contacts,
-	.footer-contact-groups,
-	.footer-socials,
 	.footer-newsletter {
 		display: flex;
 		flex-direction: column;
@@ -676,17 +587,6 @@ afterNavigate(() => {
 		margin-block-start: calc(var(--layout-column-gap) * 1.5);
 	}
 
-	.footer-contacts {
-		grid-column: 5 / 9;
-	}
-
-	.footer-socials {
-		gap: calc(var(--layout-column-gap) * 0.4);
-		font-size: var(--text-body);
-		font-weight: var(--font-weight-medium);
-		line-height: var(--leading-copy);
-	}
-
 	:global(.footer-link) {
 		position: relative;
 		display: inline-flex;
@@ -706,18 +606,6 @@ afterNavigate(() => {
 		color: var(--muted-foreground);
 		transform: translateX(calc(var(--inline-direction) * 0.2em));
 		text-decoration: none;
-	}
-
-	.footer-contact-groups {
-		gap: clamp(2.5rem, 5vw, 5rem);
-		margin-block-start: clamp(3.5rem, 7vw, 6rem);
-	}
-
-	.footer-contact-group h2 {
-		margin: 0 0 0.25em;
-		font-size: inherit;
-		font-weight: var(--font-weight-semibold);
-		line-height: var(--leading-copy);
 	}
 
 	:global(.footer-contact-link) {
@@ -1007,21 +895,6 @@ afterNavigate(() => {
 			margin-block-start: calc(var(--layout-column-gap) * 1.25);
 		}
 
-		.footer-contacts {
-			grid-column: 3 / 7;
-		}
-
-		.footer-socials {
-			gap: calc(var(--layout-column-gap) * 0.3);
-			font-size: var(--text-lead);
-		}
-
-		.footer-contact-groups {
-			gap: clamp(1.5rem, 6vw, 2.5rem);
-			margin-block-start: clamp(2.5rem, 10vw, 4rem);
-		}
-
-		.footer-contact-group h2,
 		:global(.footer-contact-link) {
 			font-size: var(--text-lead);
 		}
