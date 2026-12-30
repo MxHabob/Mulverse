@@ -7,8 +7,10 @@ import orbis from "./orbis";
 import painfx from "./painfx";
 import pharsy from "./pharsy";
 import safar from "./safar";
+import safe from "./safe";
 
 export const featuredProjects = [
+  safe,
   authen,
   orbis,
   pharsy,
