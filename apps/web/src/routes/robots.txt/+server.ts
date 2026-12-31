@@ -1,13 +1,87 @@
 import { siteConfig } from "#lib/app/config/site.js";
 import type { RequestHandler } from "./$types";
 
-export const GET: RequestHandler = () =>
-  new Response(
-    `User-agent: *\nAllow: /\n\nSitemap: ${siteConfig.url}/sitemap.xml\n`,
-    {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "public, max-age=3600",
-      },
+export const GET: RequestHandler = () => {
+  const allowTrainingCrawlers =
+    process.env.ALLOW_AI_TRAINING_CRAWLERS?.toLowerCase() === "true";
+
+  const trainingDirective = allowTrainingCrawlers ? "Allow: /" : "Disallow: /";
+
+  const lines = [
+    "# MULVERSE (www.mulverse.com) robots.txt",
+    "# Search discovery crawlers are welcomed; AI model training crawlers are governed separately.",
+    "",
+    "# Standard search engines",
+    "User-agent: Googlebot",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "User-agent: Bingbot",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "User-agent: Applebot",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "# AI Search & Real-Time Retrieval Crawlers (Discovery & Citations)",
+    "User-agent: OAI-SearchBot",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "User-agent: ChatGPT-User",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "User-agent: Claude-SearchBot",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "User-agent: Claude-User",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "User-agent: PerplexityBot",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    "User-agent: Perplexity-User",
+    "Allow: /",
+    "Disallow: /api/",
+    "",
+    `# AI Model Training Crawlers (Policy: ${allowTrainingCrawlers ? "Explicitly Allowed" : "Disallowed by default"})`,
+    "User-agent: GPTBot",
+    trainingDirective,
+    "",
+    "User-agent: ClaudeBot",
+    trainingDirective,
+    "",
+    "User-agent: Google-Extended",
+    trainingDirective,
+    "",
+    "User-agent: Applebot-Extended",
+    trainingDirective,
+    "",
+    "User-agent: CCBot",
+    trainingDirective,
+    "",
+    "User-agent: Bytespider",
+    trainingDirective,
+    "",
+    "# Default rule for all other crawlers",
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /api/",
+    "Disallow: /_app/",
+    "",
+    `Sitemap: ${siteConfig.url}/sitemap.xml`,
+    "",
+  ];
+
+  return new Response(lines.join("\n"), {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
     },
-  );
+  });
+};

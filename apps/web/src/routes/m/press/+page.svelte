@@ -42,6 +42,12 @@ function copyHex(hex: string): void {
     ? "الشعارات الرسمية لمالفيرس، لوحة الألوان، والمواد الإعلامية المعتمدة للصحافة."
     : "Official MULVERSE logos, brand palette, typography specs, and approved press assets."}
   path="/m/press"
+  pageType="CollectionPage"
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: isAr ? "المركز الإعلامي" : "Media Center", path: "/m" },
+    { name: isAr ? "المكتبة الصحفية" : "Press Kit", path: "/m/press" },
+  ]}
 />
 
 <div class="mx-auto min-h-[100svh] max-w-5xl px-4 py-24 sm:px-6 sm:py-28 md:py-32" dir={isAr ? "rtl" : "ltr"}>

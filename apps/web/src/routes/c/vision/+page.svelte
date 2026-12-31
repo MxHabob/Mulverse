@@ -42,6 +42,11 @@ const pillars = [
     ? "رؤية مولفيرس لبناء بنية برمجية عالمية موحدة للمؤسسات."
     : "MULVERSE's long-term vision for unified, resilient, multi-product enterprise software."}
   path="/c/vision"
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: isAr ? "الشركة" : "Company", path: "/c/about" },
+    { name: isAr ? "الرؤية" : "Vision", path: "/c/vision" },
+  ]}
 />
 
 <div class="mx-auto max-w-5xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>

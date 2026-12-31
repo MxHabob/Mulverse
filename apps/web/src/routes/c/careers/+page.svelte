@@ -1,15 +1,17 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import type { JobPosting } from "@mulverse/sdk";
 import SeoHead from "#lib/components/seo-head.svelte";
-import { getPublicJobs, submitJobApplication } from "#lib/api/platform.js";
+import { submitJobApplication } from "#lib/api/platform.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import type { PageData } from "./$types";
+
+let { data }: { data: PageData } = $props();
 
 const locale = $derived(getLocale());
 const isAr = $derived(locale === "ar");
 
-let jobs = $state<JobPosting[]>([]);
-let loading = $state(true);
+const jobs = $derived(data.jobs);
+const loading = false;
 let workModeFilter = $state("all");
 let selectedJob = $state<JobPosting | null>(null);
 
@@ -21,11 +23,6 @@ let portfolioUrl = $state("");
 let coverLetter = $state("");
 let submitting = $state(false);
 let submitMessage = $state<{ ok: boolean; text: string } | null>(null);
-
-onMount(async () => {
-  jobs = await getPublicJobs();
-  loading = false;
-});
 
 const filteredJobs = $derived(
   jobs.filter(
@@ -77,6 +74,12 @@ async function handleApply(event: SubmitEvent): Promise<void> {
     ? "انضم إلى فريق مولفيرس لبناء أنظمة ومنتجات تقنية عالمية."
     : "Join MULVERSE and build high-craft enterprise software, distributed systems, and applied AI."}
   path="/c/careers"
+  pageType="CollectionPage"
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: isAr ? "الشركة" : "Company", path: "/c/about" },
+    { name: isAr ? "الوظائف" : "Careers", path: "/c/careers" },
+  ]}
 />
 
 <div class="mx-auto max-w-4xl px-6 pb-24 pt-28 md:pt-36" dir={isAr ? "rtl" : "ltr"}>

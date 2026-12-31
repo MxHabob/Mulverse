@@ -1,16 +1,19 @@
 <script lang="ts">
 import { page } from "$app/state";
-import type { JobPosting } from "@mulverse/sdk";
 import SeoHead from "#lib/components/seo-head.svelte";
 import BlockRenderer from "#lib/components/media/block-renderer.svelte";
-import { getPublicJobs, submitJobApplication } from "#lib/api/platform.js";
+import { submitJobApplication } from "#lib/api/platform.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import { buildJobPostingSchema } from "#lib/seo/schema.js";
+import type { PageData } from "./$types";
 
-const locale = $derived(getLocale());
+let { data }: { data: PageData } = $props();
+
+const locale = $derived<"en" | "ar">(getLocale() === "ar" ? "ar" : "en");
 const isAr = $derived(locale === "ar");
 
-let loading = $state(true);
-let job = $state<JobPosting | null>(null);
+const loading = false;
+const job = $derived(data.job);
 
 let fullName = $state("");
 let email = $state("");
@@ -20,17 +23,6 @@ let portfolioUrl = $state("");
 let coverLetter = $state("");
 let submitting = $state(false);
 let feedback = $state<{ ok: boolean; text: string } | null>(null);
-
-$effect(() => {
-  const slug = page.params.slug;
-  if (slug) {
-    loading = true;
-    void getPublicJobs().then((list) => {
-      job = list.find((j) => j.slug === slug) ?? null;
-      loading = false;
-    });
-  }
-});
 
 async function handleApply(event: SubmitEvent): Promise<void> {
   event.preventDefault();
@@ -66,11 +58,15 @@ async function handleApply(event: SubmitEvent): Promise<void> {
 </script>
 
 <SeoHead
-  title={job
-    ? `${isAr ? job.title_ar : job.title_en} | MULVERSE Careers`
-    : "Careers | MULVERSE"}
-  description={job ? (isAr ? job.summary_ar : job.summary_en) : "MULVERSE Careers"}
+  title={`${isAr ? job.title_ar : job.title_en} | MULVERSE Careers`}
+  description={isAr ? job.summary_ar : job.summary_en}
   path="/c/careers/{page.params.slug}"
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: isAr ? "الوظائف" : "Careers", path: "/c/careers" },
+    { name: isAr ? job.title_ar : job.title_en, path: `/c/careers/${job.slug}` },
+  ]}
+  extraSchemas={[buildJobPostingSchema(job, locale)]}
 />
 
 <div class="mx-auto max-w-4xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>

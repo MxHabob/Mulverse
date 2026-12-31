@@ -56,6 +56,7 @@ onMount(() => {
 	title={`${status} · ${title} — Mulverse`}
 	description={title}
 	path={page.url.pathname}
+	noindex
 />
 
 <section

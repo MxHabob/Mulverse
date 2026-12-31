@@ -7,6 +7,7 @@ import { isVideoMediaUrl } from "#lib/api/platform.js";
 import { siteConfig } from "#lib/app/config/site.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import { buildArticleSchema, toAbsoluteUrl } from "#lib/seo/schema.js";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
@@ -86,9 +87,30 @@ function copyLink(): void {
   {description}
   path="/m/{page.params.slug}"
   image={post?.og_image_url || siteConfig.image}
+  imageAlt={title}
   type="article"
   publishedTime={post?.published_at || post?.created_at}
-  section={category ? category.name_en : null}
+  modifiedTime={post?.updated_at || post?.published_at || post?.created_at}
+  section={category ? (isAr ? category.name_ar : category.name_en) : null}
+  keywords={postTags.map((t) => (isAr ? t.name_ar : t.name_en))}
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: isAr ? "المركز الإعلامي" : "Media Center", path: "/m" },
+    { name: title, path: `/m/${page.params.slug}` },
+  ]}
+  extraSchemas={post
+    ? [
+        buildArticleSchema(post, {
+          url: shareUrl,
+          title,
+          description,
+          imageUrl: toAbsoluteUrl(post.og_image_url || siteConfig.image),
+          section: category ? (isAr ? category.name_ar : category.name_en) : null,
+          keywords: postTags.map((t) => (isAr ? t.name_ar : t.name_en)),
+          locale: isAr ? "ar" : "en",
+        }),
+      ]
+    : []}
 />
 
 <article class="mx-auto min-h-[100svh] w-full max-w-[84rem] px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32 lg:px-10 xl:px-12" dir={isAr ? "rtl" : "ltr"}>

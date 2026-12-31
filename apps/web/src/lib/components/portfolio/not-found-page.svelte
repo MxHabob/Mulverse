@@ -40,6 +40,7 @@ onMount(() => {
 	title={`404 · ${m.error_404_title()} — Mulverse`}
 	description={m.error_404_title()}
 	path={page.url.pathname}
+	noindex
 />
 
 <section
