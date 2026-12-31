@@ -109,7 +109,15 @@ onNavigate(async ({ from, to }) => {
   await new Promise<void>((resolve) => window.setTimeout(resolve, 220));
 });
 
-afterNavigate(() => {
+afterNavigate(({ from, to }) => {
+  if (from && to) {
+    const win = window as Window & { dataLayer?: Record<string, unknown>[] };
+    win.dataLayer?.push({
+      event: "page_view",
+      page_path: to.url.pathname + to.url.search,
+      page_title: document.title,
+    });
+  }
   if (!routeNavigating) return;
   window.setTimeout(() => {
     loaderVisible = false;
