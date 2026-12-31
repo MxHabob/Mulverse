@@ -1,6 +1,5 @@
 import type { App } from "@mulverse/catalog";
 import { getText, isOfferOrderable } from "@mulverse/catalog";
-import { mulverse } from "@mulverse/content/company";
 import { defaultStoreOrderConfig } from "#lib/config/order-config.js";
 import {
   buildCanonicalUrl,
@@ -39,37 +38,10 @@ export function buildStoreHomeJsonLd(
     .filter((method) => method.enabled)
     .map((method) => getText(method.name, "en"))
     .join(", ");
-  const sameAs = mulverse.socialLinks.map((link) => link.url);
 
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://www.mulverse.com/#organization",
-        name: mulverse.name,
-        description: mulverse.description,
-        knowsAbout: mulverse.services.map((service) => service.label),
-        alternateName: [
-          getText(defaultStoreOrderConfig.whatsapp.businessName, "ar"),
-          getText(defaultStoreOrderConfig.whatsapp.businessName, "en"),
-        ],
-        url: "https://www.mulverse.com/",
-        logo: {
-          "@type": "ImageObject",
-          url: logoUrl,
-          width: 256,
-          height: 256,
-        },
-        sameAs,
-        contactPoint: [
-          {
-            "@type": "ContactPoint",
-            contactType: "customer support",
-            availableLanguage: ["Arabic", "English"],
-          },
-        ],
-      },
       {
         "@type": "OnlineStore",
         "@id": `${cleanOrigin}/#store`,
@@ -80,9 +52,13 @@ export function buildStoreHomeJsonLd(
         image: logoUrl,
         currenciesAccepted: "YER, SAR, USD",
         ...(paymentAccepted ? { paymentAccepted } : {}),
-        parentOrganization: {
-          "@id": "https://www.mulverse.com/#organization",
-        },
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            availableLanguage: ["Arabic", "English"],
+          },
+        ],
       },
       {
         "@type": "WebSite",
@@ -91,7 +67,7 @@ export function buildStoreHomeJsonLd(
         url: homeUrl,
         inLanguage: locale === "ar" ? "ar" : "en",
         publisher: {
-          "@id": "https://www.mulverse.com/#organization",
+          "@id": `${cleanOrigin}/#store`,
         },
         potentialAction: {
           "@type": "SearchAction",

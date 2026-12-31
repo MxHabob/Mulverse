@@ -41,8 +41,8 @@ export const defaultStoreOrderConfig: StoreOrderConfig = {
   whatsapp: {
     phoneE164: "967776436430",
     businessName: {
-      ar: "مالفيرس",
-      en: "Mulverse",
+      ar: "ستور",
+      en: "Store",
     },
   },
   paymentMethods: [

@@ -295,7 +295,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(!arMessage.includes("MV-"));
     assert.ok(
       arMessage.startsWith(
-        "✦ *MULVERSE | مالفيرس*\n*طلب جديد*\n\n━━━━━━━━━━━━━━━━\n",
+        "✦ *STORE | ستور*\n*طلب جديد*\n\n━━━━━━━━━━━━━━━━\n",
       ),
     );
     assert.ok(!arMessage.includes("────────────────────"));
@@ -317,7 +317,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       arMessage.includes("يرجى تأكيد استلام الطلب وإرسال تعليمات الدفع."),
     );
     assert.ok(
-      arMessage.includes("*MULVERSE — Your Digital World, Simplified.*"),
+      arMessage.includes("*STORE — Your Digital World, Simplified.*"),
     );
 
     const enMessage = formatOrderSummaryMessage({
@@ -331,7 +331,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(!enMessage.includes("MV-"));
     assert.ok(
-      enMessage.startsWith("✦ *MULVERSE*\n*New Order*\n\n━━━━━━━━━━━━━━━━\n"),
+      enMessage.startsWith("✦ *STORE*\n*New Order*\n\n━━━━━━━━━━━━━━━━\n"),
     );
     assert.ok(!enMessage.includes("────────────────────"));
     assert.ok(enMessage.includes("• Service: ChatGPT"));
@@ -356,7 +356,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     assert.ok(!inquiryMsg.includes("MV-"));
     assert.ok(
       inquiryMsg.startsWith(
-        "✦ *MULVERSE | مالفيرس*\n*استفسار ومساعدة*\n\n━━━━━━━━━━━━━━━━\n",
+        "✦ *STORE | ستور*\n*استفسار ومساعدة*\n\n━━━━━━━━━━━━━━━━\n",
       ),
     );
     assert.ok(!inquiryMsg.includes("────────────────────"));
@@ -375,7 +375,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
     });
     assert.ok(
       enInquiryMsg.startsWith(
-        "✦ *MULVERSE*\n*Inquiry & Support*\n\n━━━━━━━━━━━━━━━━\n",
+        "✦ *STORE*\n*Inquiry & Support*\n\n━━━━━━━━━━━━━━━━\n",
       ),
     );
     assert.ok(!enInquiryMsg.includes("Reference:"));
@@ -416,7 +416,7 @@ describe("WhatsApp URL, order summary, and transfer details", () => {
       ),
     );
     const decodedPayload = decodeURIComponent(waUrl!.split("?text=")[1]!);
-    assert.ok(decodedPayload.includes("✦ *MULVERSE | مالفيرس*\n*طلب جديد*"));
+    assert.ok(decodedPayload.includes("✦ *STORE | ستور*\n*طلب جديد*"));
     assert.ok(decodedPayload.includes(sampleSignedUrl));
     assert.ok(!decodedPayload.includes("773871345"));
 

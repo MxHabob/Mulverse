@@ -234,10 +234,8 @@ onMount(() => {
 				}`}
 				aria-hidden="true"
 			>
-				<span class="inline-flex items-center gap-2 px-3 leading-none [direction:ltr]">
-					<span class="inline-flex items-center leading-none">MULVERSE</span>
-					<span class="inline-flex -translate-y-[0.04em] items-center font-semibold leading-none opacity-70">:</span>
-					<PixelGlyph value="STORE" class="block h-[0.68em] w-auto text-background" />
+				<span class="inline-flex items-center px-3 leading-none [direction:ltr]">
+					<PixelGlyph value="STORE" class="block h-[0.72em] w-auto text-background" />
 				</span>
 			</span>
 		</span>
@@ -266,17 +264,6 @@ onMount(() => {
 			}`}
 		>
 			{@render flipText(m.store_nav_apps({}, { locale }))}
-		</Link>
-		<Link
-			variant="muted"
-			href="https://www.mulverse.com"
-			target="_blank"
-			rel="noopener noreferrer"
-			aria-label={m.store_nav_open_main_site({}, { locale })}
-			class="group/flip inline-flex items-center gap-[5px] border-0 bg-transparent p-0 text-[1em] font-normal leading-[1.35] tracking-[0.04em] text-foreground no-underline transition-opacity duration-[180ms] hover:opacity-[0.62] max-[768px]:hidden"
-		>
-			{@render flipText(m.store_nav_main_site({}, { locale }))}
-			<span class="inline-block rtl:-scale-x-100" aria-hidden="true">↗</span>
 		</Link>
 	</nav>
 
