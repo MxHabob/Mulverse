@@ -1,9 +1,20 @@
 <script lang="ts">
+import { afterNavigate } from "$app/navigation";
 import ApplicationShell from "#lib/components/layout/application-shell.svelte";
 import "../app.css";
 import type { LayoutProps } from "./$types";
 
 let { children }: LayoutProps = $props();
+
+afterNavigate(({ from, to }) => {
+  if (!from || !to) return;
+  const win = window as Window & { dataLayer?: Record<string, unknown>[] };
+  win.dataLayer?.push({
+    event: "page_view",
+    page_path: to.url.pathname + to.url.search,
+    page_title: document.title,
+  });
+});
 </script>
 
 <svelte:head>
