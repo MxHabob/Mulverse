@@ -32,6 +32,12 @@ const counterpartLabel = $derived(
 	image={project.image}
 	imageAlt={project.title}
 	themeColor={project.primary}
+	breadcrumbs={[
+		{ name: isRtl ? "الرئيسية" : "Home", path: "/" },
+		{ name: m.nav_projects(), path: "/p" },
+		{ name: project.title, path: `/p/${project.id}` },
+		{ name: doc.title, path: pagePath },
+	]}
 />
 
 <article class="legal-shell layout-block layout-block-inner">

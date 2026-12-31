@@ -7,12 +7,20 @@ import AboutSvgPath from "#lib/components/portfolio/about-svg-path.svelte";
 import AwardsSection from "#lib/components/portfolio/awards-section.svelte";
 import BrandsSection from "#lib/components/portfolio/brands-section.svelte";
 import { m } from "#lib/paraglide/messages.js";
+import { getLocale } from "#lib/paraglide/runtime.js";
+import { buildFounderPersonSchema } from "#lib/seo/schema.js";
 </script>
 
 <SeoHead
 	title={m.about_page_title({ company: mulverse.name })}
 	description={m.about_description()}
 	path="/c/about"
+	pageType="AboutPage"
+	breadcrumbs={[
+		{ name: getLocale() === "ar" ? "الرئيسية" : "Home", path: "/" },
+		{ name: m.nav_about(), path: "/c/about" },
+	]}
+	extraSchemas={[buildFounderPersonSchema()]}
 />
 
 <div id="top" class="about-page">

@@ -42,6 +42,11 @@ const guarantees = [
     ? "معايير الأمن السيبراني والتشفير والحوكمة في منظومة مولفيرس."
     : "Security architecture, Ed25519 cryptography, RBAC governance, and sovereign deployment guarantees at MULVERSE."}
   path="/c/security"
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: isAr ? "الشركة" : "Company", path: "/c/about" },
+    { name: isAr ? "الأمن" : "Security", path: "/c/security" },
+  ]}
 />
 
 <div class="mx-auto max-w-5xl px-6 py-28 md:py-36" dir={isAr ? "rtl" : "ltr"}>

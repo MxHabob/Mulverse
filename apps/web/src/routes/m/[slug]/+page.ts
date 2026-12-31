@@ -1,3 +1,4 @@
+import { error } from "@sveltejs/kit";
 import {
   getPublicCategories,
   getPublicPostBySlug,
@@ -13,6 +14,10 @@ export const load: PageLoad = async ({ params, fetch }) => {
     getPublicTags(fetch),
     getPublicPostsPaginated({ page: 1, per_page: 4 }, fetch),
   ]);
+
+  if (!post) {
+    error(404, "Article not found");
+  }
 
   const related = recent.items
     .filter((p) => p.slug !== params.slug)

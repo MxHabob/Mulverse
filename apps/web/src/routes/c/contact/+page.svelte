@@ -97,6 +97,12 @@ async function handleSubmit(event: SubmitEvent): Promise<void> {
   title={m.contact_seo_title()}
   description={m.contact_seo_description()}
   path="/c/contact"
+  pageType="ContactPage"
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: m.nav_about(), path: "/c/about" },
+    { name: isAr ? "تواصل معنا" : "Contact", path: "/c/contact" },
+  ]}
 />
 
 <div class="layout-block-inner mx-auto min-h-[100svh] w-full max-w-[var(--layout-width)] pb-20 pt-28 md:pt-36" dir={isAr ? "rtl" : "ltr"}>

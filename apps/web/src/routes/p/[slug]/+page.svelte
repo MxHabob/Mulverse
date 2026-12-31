@@ -15,6 +15,8 @@ import {
 } from "#lib/content/project-copy.js";
 import { prefersReducedMotion } from "@mulverse/ui";
 import { m } from "#lib/paraglide/messages.js";
+import { getLocale } from "#lib/paraglide/runtime.js";
+import { buildSoftwareApplicationSchema } from "#lib/seo/schema.js";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
@@ -208,6 +210,18 @@ onMount(() => {
 	image={localizedProject.image}
 	imageAlt={localizedProject.title}
 	themeColor={localizedProject.primary}
+	breadcrumbs={[
+		{ name: getLocale() === "ar" ? "الرئيسية" : "Home", path: "/" },
+		{ name: m.nav_projects(), path: "/p" },
+		{ name: localizedProject.title, path: `/p/${project.id}` },
+	]}
+	extraSchemas={[
+		buildSoftwareApplicationSchema(
+			project,
+			localizedProject,
+			getLocale() === "ar" ? "ar" : "en",
+		),
+	]}
 />
 
 <div

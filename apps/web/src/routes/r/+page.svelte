@@ -17,6 +17,11 @@ const papers = $derived(data.papers);
   title={m.research_seo_title()}
   description={m.research_seo_description()}
   path="/r"
+  pageType="CollectionPage"
+  breadcrumbs={[
+    { name: isAr ? "الرئيسية" : "Home", path: "/" },
+    { name: m.research_title(), path: "/r" },
+  ]}
 />
 
 <div class="mx-auto flex min-h-[100svh] w-full max-w-[90rem] flex-col px-4 pb-16 pt-24 sm:px-6 sm:pb-24 sm:pt-28 md:pt-32 lg:px-10 xl:px-14" dir={isAr ? "rtl" : "ltr"}>

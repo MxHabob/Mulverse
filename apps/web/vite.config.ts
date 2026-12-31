@@ -1,8 +1,32 @@
+import { existsSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import adapter from "@sveltejs/adapter-vercel";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+/**
+ * Ensures apps/web serves its dynamic /robots.txt route instead of the shared
+ * static robots.txt inside packages/content/src/projects/assets.
+ */
+function webDynamicRobotsPlugin(): Plugin {
+  return {
+    name: "web-dynamic-robots",
+    enforce: "post",
+    closeBundle() {
+      for (const rel of [
+        ".svelte-kit/output/client/robots.txt",
+        ".vercel/output/static/robots.txt",
+      ]) {
+        const target = resolve(process.cwd(), rel);
+        if (existsSync(target)) {
+          rmSync(target, { force: true });
+        }
+      }
+    },
+  };
+}
 
 export default defineConfig({
   ssr: {
@@ -25,8 +49,10 @@ export default defineConfig({
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/lib/paraglide",
-      strategy: ["cookie", "preferredLanguage", "baseLocale"],
+      strategy: ["url", "cookie", "preferredLanguage", "baseLocale"],
       emitTsDeclarations: true,
     }),
+
+    webDynamicRobotsPlugin(),
   ],
 });
