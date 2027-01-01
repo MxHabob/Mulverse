@@ -86,7 +86,6 @@ const visibleCategories = $derived.by(() => {
   const seen = new Set<string>();
   return categories.filter((cat) => {
     if (!cat?.id || seen.has(cat.id)) return false;
-    if (!uniquePosts.some((p) => p.category_id === cat.id)) return false;
     seen.add(cat.id);
     return true;
   });
