@@ -6,6 +6,7 @@ import type {
   MediaCategory,
   MediaTag,
   PaginatedEditorialPostsResponse,
+  PublicCheckUpdatesResponse,
 } from "@mulverse/sdk";
 
 export type EditorialBlock =
@@ -167,6 +168,107 @@ export async function getPublicJobs(
   fetchFn: typeof fetch = fetch,
 ): Promise<JobPosting[]> {
   return fetchJson<JobPosting[]>("/careers", [], fetchFn);
+}
+
+export type PlatformDownload = {
+  label: string;
+  platform: string;
+  architecture: string;
+  version?: string;
+  download_url: string;
+  sha256?: string;
+};
+
+const DOWNLOAD_TARGETS = [
+  { platform: "windows", arch: "x86_64", label: "Windows" },
+  { platform: "macos", arch: "aarch64", label: "macOS" },
+  { platform: "linux", arch: "x86_64", label: "Linux" },
+  { platform: "android", arch: "universal", label: "Android (APK)" },
+  { platform: "android", arch: "aarch64", label: "Android (APK)" },
+  { platform: "android", arch: "arm64-v8a", label: "Android (APK)" },
+] as const;
+
+const DOWNLOADS_CACHE_TTL_MS = 300_000;
+const downloadsCache = new Map<
+  string,
+  { expiresAt: number; data: PlatformDownload[] }
+>();
+const inFlightDownloads = new Map<string, Promise<PlatformDownload[]>>();
+
+export async function getPublicProductDownloads(
+  applicationKey: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<PlatformDownload[]> {
+  const key = applicationKey.trim().toUpperCase();
+  if (!key) return [];
+
+  const now = Date.now();
+  const cached = downloadsCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+
+  const pending = inFlightDownloads.get(key);
+  if (pending) {
+    return pending;
+  }
+
+  const requestPromise = (async () => {
+    try {
+      const results = await Promise.allSettled(
+        DOWNLOAD_TARGETS.map(async (target) => {
+          const qs = new URLSearchParams({
+            application_key: key,
+            channel: "stable",
+            current_version: "0.0.0",
+            platform: target.platform,
+            architecture: target.arch,
+          });
+          const res = await fetchFn(
+            `${API_BASE}/api/v1/public/updates/check?${qs.toString()}`,
+            {
+              headers: { Accept: "application/json" },
+              signal: AbortSignal.timeout(3000),
+            },
+          );
+          if (!res.ok) return null;
+          const data = (await res.json()) as PublicCheckUpdatesResponse;
+          if (!data?.artifact?.download_url) return null;
+          return {
+            label: target.label,
+            platform: target.platform,
+            architecture: target.arch,
+            version: data.latest_version ?? undefined,
+            download_url: data.artifact.download_url,
+            sha256: data.artifact.checksum_sha256 ?? undefined,
+          } satisfies PlatformDownload;
+        }),
+      );
+
+      const seenPlatforms = new Set<string>();
+      const list: PlatformDownload[] = [];
+      for (const r of results) {
+        if (r.status === "fulfilled" && r.value) {
+          if (seenPlatforms.has(r.value.platform)) continue;
+          seenPlatforms.add(r.value.platform);
+          list.push(r.value);
+        }
+      }
+
+      downloadsCache.set(key, {
+        expiresAt: Date.now() + DOWNLOADS_CACHE_TTL_MS,
+        data: list,
+      });
+      return list;
+    } catch {
+      return [];
+    } finally {
+      inFlightDownloads.delete(key);
+    }
+  })();
+
+  inFlightDownloads.set(key, requestPromise);
+  return requestPromise;
 }
 
 export async function submitJobApplication(

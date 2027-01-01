@@ -300,7 +300,7 @@ onMount(() => {
 							</div>
 						</div>
 
-						<ProductDownloads applicationKey={project.id.toUpperCase()} />
+						<ProductDownloads downloads={data.downloads} />
 					</div>
 
 					<div class="intro-showcase">
@@ -471,18 +471,21 @@ onMount(() => {
 	.intro-panel {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+		align-self: stretch;
 		align-items: center;
-		gap: clamp(2rem, 4.5vw, 5rem);
+		align-content: safe center;
+		gap: clamp(1.75rem, 4vw, 4.5rem);
 		width: calc(100vw - var(--layout-margin) * 2);
-		padding-top: calc(var(--nav-height, 4.5rem) + 1rem);
-		padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+		padding-top: max(5.75rem, calc(var(--nav-height, 5.25rem) + 1.25rem));
+		padding-bottom: clamp(1.25rem, 2.5vw, 2.25rem);
 		flex: 0 0 auto;
 	}
 
 	.intro-info {
 		display: flex;
 		flex-direction: column;
-		gap: clamp(1.5rem, 2.8vw, 2.75rem);
+		gap: clamp(1.1rem, 2.1vw, 2.25rem);
+		min-width: 0;
 	}
 
 	.project-brand-header {
@@ -519,7 +522,7 @@ onMount(() => {
 
 	.project-title {
 		margin: 0;
-		font-size: clamp(2.6rem, 5.2vw, 5.25rem);
+		font-size: clamp(2.15rem, 4.4vw, 4.75rem);
 		font-weight: var(--font-weight-regular);
 		letter-spacing: var(--tracking-display);
 		line-height: 1.04;
@@ -840,6 +843,18 @@ onMount(() => {
 		border-color: var(--project-accent);
 		background-color: var(--project-accent);
 		color: #ffffff;
+	}
+
+	@media (max-width: 1120px) and (min-width: 812px) {
+		.intro-panel {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+			gap: clamp(1.5rem, 3vw, 2.5rem);
+		}
+
+		.intro-columns {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.25rem;
+		}
 	}
 
 	@media (max-width: 811px) {
