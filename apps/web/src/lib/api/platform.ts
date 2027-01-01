@@ -25,6 +25,135 @@ export type EditorialBlock =
   | { id: string; type: "video"; url: string; caption?: string }
   | { id: string; type: "product_card"; productSlug: string; note?: string }
   | { id: string; type: "experiment_embed"; slug: string; title?: string; note?: string }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  | {
+      id: string;
+      type: "table";
+      headers: string[];
+      rows: string[][];
+      alignments?: Array<"left" | "center" | "right">;
+      caption?: string;
+    }
+  | {
+      id: string;
+      type: "table";
+      headers: string[];
+      rows: string[][];
+      alignments?: Array<"left" | "center" | "right">;
+      caption?: string;
+    }
   | { id: string; type: "divider" };
 
 const API_BASE = (

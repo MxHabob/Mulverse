@@ -29,6 +29,9 @@ import {
   Send,
   Settings2,
   Sparkles,
+
+  Table,
+  Table,
   Upload,
   X,
 } from "@lucide/svelte";
@@ -285,6 +288,48 @@ function formatInlineMarkdown(raw: string): string {
   return out;
 }
 
+type TableAlignment = "left" | "center" | "right" | null;
+
+function splitTableRow(line: string): string[] {
+  const stripped = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells: string[] = [];
+  let current = "";
+  for (let i = 0; i < stripped.length; i++) {
+    if (stripped[i] === "\\" && stripped[i + 1] === "|") {
+      current += "|";
+      i++;
+    } else if (stripped[i] === "|") {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += stripped[i];
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function parseTableAlignments(line: string): TableAlignment[] | null {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|")) return null;
+  const cells = splitTableRow(trimmed);
+  if (cells.length === 0) return null;
+  const alignments: TableAlignment[] = [];
+  for (const cell of cells) {
+    if (!/^:?-{3,}:?$/.test(cell)) return null;
+    if (cell.startsWith(":") && cell.endsWith(":")) {
+      alignments.push("center");
+    } else if (cell.endsWith(":")) {
+      alignments.push("right");
+    } else if (cell.startsWith(":")) {
+      alignments.push("left");
+    } else {
+      alignments.push(null);
+    }
+  }
+  return alignments;
+}
+
 function markdownToEditorHtml(md: string): string {
   if (!md || !md.trim()) return "";
   const lines = md.replace(/\r\n/g, "\n").split("\n");
@@ -300,7 +345,8 @@ function markdownToEditorHtml(md: string): string {
     }
   };
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (line.trimStart().startsWith("```")) {
       closeList();
       if (!inCode) {
@@ -321,6 +367,37 @@ function markdownToEditorHtml(md: string): string {
     const trimmed = line.trim();
     if (!trimmed) {
       closeList();
+      continue;
+    }
+    const nextAlignments =
+      i + 1 < lines.length ? parseTableAlignments(lines[i + 1]) : null;
+    if (trimmed.includes("|") && nextAlignments) {
+      closeList();
+      const headers = splitTableRow(trimmed);
+      const colCount = Math.max(headers.length, nextAlignments.length);
+      const ths = Array.from({ length: colCount }, (_, idx) => {
+        const align = nextAlignments[idx];
+        const style = align ? ` style="text-align:${align}"` : "";
+        return `<th${style}>${formatInlineMarkdown(headers[idx] ?? "")}</th>`;
+      }).join("");
+      const trs: string[] = [];
+      let rowIdx = i + 2;
+      while (rowIdx < lines.length) {
+        const rowLine = lines[rowIdx].trim();
+        if (!rowLine || !rowLine.includes("|") || /^```/.test(rowLine)) break;
+        const cells = splitTableRow(rowLine);
+        const tds = Array.from({ length: colCount }, (_, idx) => {
+          const align = nextAlignments[idx];
+          const style = align ? ` style="text-align:${align}"` : "";
+          return `<td${style}>${formatInlineMarkdown(cells[idx] ?? "")}</td>`;
+        }).join("");
+        trs.push(`<tr>${tds}</tr>`);
+        rowIdx++;
+      }
+      out.push(
+        `<table><thead><tr>${ths}</tr></thead><tbody>${trs.join("")}</tbody></table>`,
+      );
+      i = rowIdx - 1;
       continue;
     }
     if (/^---+$/.test(trimmed)) {
@@ -455,6 +532,40 @@ function blockNodeToMarkdown(node: Node): string {
           .join("\n")
       : "";
   }
+  if (tag === "table") {
+    const rows = Array.from(el.querySelectorAll("tr"));
+    if (rows.length === 0) return "";
+    const serializeCell = (cell: Element) =>
+      Array.from(cell.childNodes)
+        .map(inlineNodeToMarkdown)
+        .join("")
+        .replace(/\|/g, "\\|")
+        .replace(/\n+/g, " ")
+        .trim();
+    const headerRow = rows[0];
+    const headerCells = Array.from(headerRow.children);
+    if (headerCells.length === 0) return "";
+    const headers = headerCells.map(serializeCell);
+    const separator = headerCells.map((cell) => {
+      const align = (cell as HTMLElement).style?.textAlign;
+      if (align === "center") return ":---:";
+      if (align === "right") return "---:";
+      if (align === "left") return ":---";
+      return "---";
+    });
+    const bodyRows = rows.slice(1).map((tr) => {
+      const cells = Array.from(tr.children);
+      return headerCells.map((_, idx) =>
+        cells[idx] ? serializeCell(cells[idx]) : "",
+      );
+    });
+    const lines = [
+      `| ${headers.join(" | ")} |`,
+      `| ${separator.join(" | ")} |`,
+      ...bodyRows.map((cells) => `| ${cells.join(" | ")} |`),
+    ];
+    return lines.join("\n");
+  }
   if (tag === "ul") {
     return Array.from(el.children)
       .map(
@@ -553,6 +664,12 @@ function insertHtmlBlock(html: string): void {
   document.execCommand("insertHTML", false, html);
   syncFromEditor();
   captureSelectionRange();
+}
+
+function insertTable(): void {
+  insertHtmlBlock(
+    "<table><thead><tr><th>Column 1</th><th>Column 2</th><th>Column 3</th></tr></thead><tbody><tr><td>Value 1</td><td>Value 2</td><td>Value 3</td></tr><tr><td>Value 4</td><td>Value 5</td><td>Value 6</td></tr></tbody></table><p><br></p>",
+  );
 }
 
 function toggleInlineCode(): void {
@@ -893,6 +1010,7 @@ async function savePost(nextStatus?: string): Promise<void> {
             { label: m.editorial_elem_quote(), icon: Quote, fn: () => execRichCommand("formatBlock", "<blockquote>") },
             { label: m.editorial_elem_list(), icon: List, fn: () => execRichCommand("insertUnorderedList") },
             { label: m.editorial_elem_olist(), icon: ListOrdered, fn: () => execRichCommand("insertOrderedList") },
+            { label: "Table", icon: Table, fn: insertTable },
             { label: m.editorial_elem_code(), icon: Code, fn: toggleInlineCode },
             { label: m.editorial_elem_link(), icon: Link2, fn: insertLink },
           ] as tool (tool.label)}
@@ -1786,6 +1904,29 @@ async function savePost(nextStatus?: string): Promise<void> {
     color: var(--color-primary);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .prose-editor :global(table) {
+    width: 100%;
+    margin: 1.5rem 0;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .prose-editor :global(th),
+  .prose-editor :global(td) {
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.65rem 0.9rem;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .prose-editor :global(thead th) {
+    background: var(--color-muted);
+    font-weight: 600;
   }
 
   @media (max-width: 1024px) {
