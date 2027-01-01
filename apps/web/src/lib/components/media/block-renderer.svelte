@@ -39,6 +39,56 @@ function formatInlineMarkdown(raw: string): string {
   return out;
 }
 
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim();
+  const stripped = trimmed.replace(/^\|/, "").replace(/\|$/, "");
+  const cells: string[] = [];
+  let current = "";
+  for (let i = 0; i < stripped.length; i++) {
+    if (stripped[i] === "\\" && stripped[i + 1] === "|") {
+      current += "|";
+      i++;
+    } else if (stripped[i] === "|") {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += stripped[i];
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+type TableAlignment = "left" | "center" | "right" | null;
+
+function parseTableAlignments(line: string): TableAlignment[] | null {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|")) return null;
+  const cells = splitTableRow(trimmed);
+  if (cells.length === 0) return null;
+  const alignments: TableAlignment[] = [];
+  for (const cell of cells) {
+    if (!/^:?-{3,}:?$/.test(cell)) return null;
+    if (cell.startsWith(":") && cell.endsWith(":")) {
+      alignments.push("center");
+    } else if (cell.endsWith(":")) {
+      alignments.push("right");
+    } else if (cell.startsWith(":")) {
+      alignments.push("left");
+    } else {
+      alignments.push(null);
+    }
+  }
+  return alignments;
+}
+
+function getAlignmentClass(align: TableAlignment | undefined): string {
+  if (align === "center") return "text-center";
+  if (align === "right") return "text-right";
+  if (align === "left") return "text-left";
+  return "text-start";
+}
+
 function parseMarkdownToHtml(md: string): string {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   const out: string[] = [];
@@ -54,7 +104,8 @@ function parseMarkdownToHtml(md: string): string {
     }
   };
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (line.trimStart().startsWith("```")) {
       closeList();
       if (!inCode) {
@@ -83,6 +134,40 @@ function parseMarkdownToHtml(md: string): string {
     const trimmed = line.trim();
     if (!trimmed) {
       closeList();
+      continue;
+    }
+
+    const nextAlignments =
+      i + 1 < lines.length ? parseTableAlignments(lines[i + 1]) : null;
+    if (trimmed.includes("|") && nextAlignments) {
+      closeList();
+      const headers = splitTableRow(trimmed);
+      const colCount = Math.max(headers.length, nextAlignments.length);
+      const theadCells = Array.from({ length: colCount }, (_, idx) => {
+        const alignClass = getAlignmentClass(nextAlignments[idx]);
+        const cellHtml = formatInlineMarkdown(headers[idx] ?? "");
+        return `<th class="border-b border-current/15 px-4 py-3 font-medium ${alignClass}">${cellHtml}</th>`;
+      }).join("");
+
+      const bodyRows: string[] = [];
+      let rowIdx = i + 2;
+      while (rowIdx < lines.length) {
+        const rowLine = lines[rowIdx].trim();
+        if (!rowLine || !rowLine.includes("|") || /^```/.test(rowLine)) break;
+        const cells = splitTableRow(rowLine);
+        const tds = Array.from({ length: colCount }, (_, idx) => {
+          const alignClass = getAlignmentClass(nextAlignments[idx]);
+          const cellHtml = formatInlineMarkdown(cells[idx] ?? "");
+          return `<td class="border-b border-current/10 px-4 py-3 align-top tabular-nums ${alignClass}">${cellHtml}</td>`;
+        }).join("");
+        bodyRows.push(`<tr class="last:[&>td]:border-b-0">${tds}</tr>`);
+        rowIdx++;
+      }
+
+      out.push(
+        `<div class="my-6 overflow-x-auto rounded-xl border border-current/15"><table class="w-full border-collapse text-sm"><thead class="bg-current/[0.04]"><tr>${theadCells}</tr></thead><tbody class="opacity-90">${bodyRows.join("")}</tbody></table></div>`,
+      );
+      i = rowIdx - 1;
       continue;
     }
 
@@ -272,6 +357,36 @@ const markdownHtml = $derived(
           </div>
           <span class="font-mono text-sm opacity-70" aria-hidden="true">↗</span>
         </a>
+      {:else if block.type === "table"}
+        <figure class="my-6 space-y-2">
+          <div class="overflow-x-auto rounded-xl border border-current/15">
+            <table class="w-full border-collapse text-sm">
+              <thead class="bg-current/[0.04]">
+                <tr>
+                  {#each block.headers as header, colIdx (colIdx)}
+                    <th class="border-b border-current/15 px-4 py-3 font-medium {getAlignmentClass(block.alignments?.[colIdx] ?? null)}">
+                      {@html formatInlineMarkdown(header)}
+                    </th>
+                  {/each}
+                </tr>
+              </thead>
+              <tbody class="opacity-90">
+                {#each block.rows as row, rowIdx (rowIdx)}
+                  <tr class="last:[&>td]:border-b-0">
+                    {#each block.headers as _, colIdx (colIdx)}
+                      <td class="border-b border-current/10 px-4 py-3 align-top tabular-nums {getAlignmentClass(block.alignments?.[colIdx] ?? null)}">
+                        {@html formatInlineMarkdown(row[colIdx] ?? "")}
+                      </td>
+                    {/each}
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+          {#if block.caption}
+            <figcaption class="text-xs opacity-60">{block.caption}</figcaption>
+          {/if}
+        </figure>
       {:else if block.type === "divider"}
         <hr class="my-6 border-current/15" />
       {/if}
