@@ -56,8 +56,8 @@ let {
   }
 
   .downloads-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.55rem;
     width: 100%;
   }
@@ -66,11 +66,11 @@ let {
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
-    width: 100%;
-    min-width: 0;
+    flex: 1 1 10.5rem;
+    min-width: max-content;
     height: 2.5rem;
-    gap: 0.5rem;
-    padding: 0 0.9rem;
+    gap: 0.65rem;
+    padding: 0 1.05rem;
     border-radius: var(--radius-control);
     border: 0;
     background-color: var(--project-accent, var(--brand-primary));

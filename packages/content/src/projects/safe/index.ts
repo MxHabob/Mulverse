@@ -5,15 +5,15 @@ const safe: ProjectContent = {
   id: "safe",
   title: "Mulverse Safe",
   logo: "/projects/safe/logo.svg",
-  category: "Cybersecurity / Digital Protection",
+  category: "Cybersecurity / Digital Defense",
   tags: ["Security", "Privacy", "SaaS"],
-  tagline: "Quiet, complete protection for people and organizations.",
+  tagline: "Unified security for people and organizations.",
   summary:
-    "A unified cybersecurity platform combining personal protection—message, link, and QR scanning, an encrypted password vault, and digital legacy—with enterprise device, network, and compliance defense.",
+    "An integrated cybersecurity platform uniting personal digital protection, private credential management, and enterprise network and endpoint defense in one system.",
   story:
-    "Digital threats move faster than ever, yet security tools often force people and teams to choose between complexity and safety. Mulverse Safe brings personal privacy and enterprise defense together in one calm, dependable experience.",
+    "Modern digital life demands protection that works seamlessly across every device and network. Mulverse Safe was built to bring personal privacy and institutional security together in one unified platform.",
   vision:
-    "Digital safety that protects every message, credential, device, and network—without compromising privacy or slowing anyone down.",
+    "A safer digital world where individuals and organizations stay protected everywhere—with complete clarity, privacy, and control.",
   company: "Mulverse",
   image: "/projects/safe/desktop-overview.png",
   primary: "#D32F2F",
@@ -25,24 +25,24 @@ const safe: ProjectContent = {
   },
   legal: safeLegal,
   description: [
-    "For individuals, Mulverse Safe inspects suspicious messages, links, calls, and QR codes right on the device, alongside Mulverse Pass for encrypted passwords, verification codes, and trusted digital legacy.",
-    "For organizations, it unifies endpoint visibility, live network threat alerts, compliance auditing, and one-click agent deployment in a single command workspace.",
+    "Mulverse Safe brings personal digital safety and organizational defense together—protecting accounts, communications, devices, and networks from a single trusted platform.",
+    "From everyday mobile privacy and credential security to continuous enterprise monitoring and rapid response, every layer works as one.",
   ],
   features: [
     {
-      title: "Mulverse Pass & Digital Legacy",
+      title: "Personal Privacy & Vault",
       description:
-        "Encrypted vault for passwords, verification codes, private notes, and trusted emergency recovery.",
+        "Protects sensitive credentials, private records, and trusted recovery in one encrypted space.",
     },
     {
-      title: "Instant Scam, Call & QR Shield",
+      title: "Proactive Threat Prevention",
       description:
-        "Immediate on-device protection against phishing links, fraudulent messages, and suspicious calls.",
+        "Detects and blocks suspicious links, messages, and digital fraud before they reach the user.",
     },
     {
-      title: "Unified Enterprise Defense",
+      title: "Enterprise Defense & Governance",
       description:
-        "Real-time device monitoring, network threat detection, software compliance checks, and rapid response.",
+        "Unifies device visibility, network monitoring, compliance checks, and incident response.",
     },
   ],
   media: [
