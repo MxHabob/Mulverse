@@ -26,7 +26,6 @@ export const GET: RequestHandler = async () => {
         .join("\n");
       return `### ${p.title} (${p.category})
 - URL: ${siteConfig.url}/p/${p.id}
-- Arabic URL: ${siteConfig.url}/ar/p/${p.id}
 - Platforms: ${p.platforms.join(", ")}
 ${p.liveLink ? `- Live Product: ${p.liveLink}\n` : ""}- Summary: ${p.summary}
 - Vision: ${p.vision}

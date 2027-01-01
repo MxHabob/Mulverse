@@ -46,7 +46,7 @@ let {
   noindex = false,
   breadcrumbs = [],
   extraSchemas = [],
-  localizedUrls = true,
+  localizedUrls = false,
 }: Props = $props();
 
 let currentLocale = $derived<"en" | "ar">(

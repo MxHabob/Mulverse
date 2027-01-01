@@ -31,7 +31,7 @@ export const GET: RequestHandler = async ({ fetch }) => {
 > ${siteConfig.promise} ${mulverse.description}
 
 - Website: ${siteConfig.url}
-- Arabic Edition: ${siteConfig.url}/ar
+- Languages: English & Arabic (switchable via site locale)
 - Vision: ${siteConfig.vision}
 - Mission: ${siteConfig.mission}
 - Brand Essence: ${siteConfig.essence}

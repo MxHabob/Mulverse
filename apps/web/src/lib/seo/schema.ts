@@ -13,10 +13,8 @@ export function toAbsoluteUrl(pathOrUrl: string): string {
   return new URL(pathOrUrl, siteConfig.url).href;
 }
 
-export function localizePath(path: string, locale: "en" | "ar"): string {
-  const normalized = path.startsWith("/") ? path : `/${path}`;
-  if (locale === "en") return normalized;
-  return normalized === "/" ? "/ar" : `/ar${normalized}`;
+export function localizePath(path: string, _locale: "en" | "ar"): string {
+  return path.startsWith("/") ? path : `/${path}`;
 }
 
 export function buildOrganizationSchema(): Record<string, unknown> {
