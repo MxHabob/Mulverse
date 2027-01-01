@@ -1,6 +1,6 @@
 import { projects } from "@mulverse/content/projects";
 import { getPublicJobs, getPublicPosts } from "#lib/api/platform.js";
-import { localizePath, toAbsoluteUrl } from "#lib/seo/schema.js";
+import { toAbsoluteUrl } from "#lib/seo/schema.js";
 import type { RequestHandler } from "./$types";
 
 export const prerender = false;
@@ -90,15 +90,8 @@ export const GET: RequestHandler = async () => {
 
   const allEntries = [...staticEntries, ...dynamicEntries];
 
-  const urlBlocks = allEntries.flatMap((entry) => {
-    const enHref = toAbsoluteUrl(localizePath(entry.path, "en"));
-    const arHref = toAbsoluteUrl(localizePath(entry.path, "ar"));
-    const alternates = [
-      `    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enHref)}" />`,
-      `    <xhtml:link rel="alternate" hreflang="ar" href="${escapeXml(arHref)}" />`,
-      `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enHref)}" />`,
-    ].join("\n");
-
+  const urlBlocks = allEntries.map((entry) => {
+    const loc = toAbsoluteUrl(entry.path);
     const meta = [
       entry.lastmod ? `    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : "",
       entry.changefreq
@@ -109,15 +102,11 @@ export const GET: RequestHandler = async () => {
       .filter(Boolean)
       .join("\n");
 
-    return [enHref, arHref].map(
-      (loc) =>
-        `  <url>\n    <loc>${escapeXml(loc)}</loc>\n${alternates}${meta ? `\n${meta}` : ""}\n  </url>`,
-    );
+    return `  <url>\n    <loc>${escapeXml(loc)}</loc>${meta ? `\n${meta}` : ""}\n  </url>`;
   });
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urlBlocks.join("\n")}
 </urlset>
 `;
