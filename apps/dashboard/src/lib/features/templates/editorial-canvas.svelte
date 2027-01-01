@@ -29,8 +29,6 @@ import {
   Send,
   Settings2,
   Sparkles,
-
-  Table,
   Table,
   Upload,
   X,
